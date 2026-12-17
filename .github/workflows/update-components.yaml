@@ -24,6 +24,8 @@ concurrency:
 
 jobs:
   update:
+    # The job mints the App token. Without the variable it is skipped, not failed.
+    if: vars.GH_APP_DEPENDENCIES_CLIENT_ID != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
