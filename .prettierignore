@@ -1,0 +1,11 @@
+# The upstream components are overwritten by the update job and never edited by hand.
+app/components/ui/
+pnpm-lock.yaml
+.nuxt/
+.output/
+.playground/.nuxt/
+.playground/.output/
+node_modules/
+licenses/
+LICENSE
+NOTICE

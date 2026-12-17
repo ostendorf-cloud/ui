@@ -1,13 +1,64 @@
 # SPDX-License-Identifier: Apache-2.0
-version: "3"
+version: '3'
 
 tasks:
+  install:
+    desc: Install the packages from the lockfile
+    run: once
+    sources:
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+    generates:
+      - node_modules/.pnpm-workspace-state-v1.json
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  prepare:
+    desc: Generate the Nuxt types of the layer and of the playground
+    run: once
+    deps: [install]
+    cmds:
+      - pnpm exec nuxt prepare
+      - pnpm exec nuxt prepare .playground
+
+  dev:
+    desc: Start the playground with reload
+    deps: [prepare]
+    cmds:
+      - pnpm exec nuxt dev .playground
+
+  build:
+    desc: Build the playground as static files
+    deps: [prepare]
+    cmds:
+      - pnpm exec nuxt generate .playground
+
+  generate:
+    desc: Replace the upstream components with the output of the pinned shadcn-vue CLI
+    deps: [prepare]
+    cmds:
+      # The directory is removed first, so that a component removed upstream disappears.
+      - rm -rf app/components/ui
+      - pnpm exec shadcn-vue add --all --overwrite --yes
+      - python scripts/ui_manifest.py write
+
+  clean:
+    desc: Remove build output and generated types
+    cmds:
+      - rm -rf .nuxt .output dist .playground/.nuxt .playground/.output .playground/dist
+
   check:
     desc: Every check, in parallel
     deps:
       - check:commits
       - check:scripts-lint
       - check:scripts-test
+      - check:upstream
+      - check:web-lint
+      - check:web-format
+      - check:web-typecheck
+      - check:web-build
 
   check:commits:
     desc: Commit messages of a range, by default origin/main to HEAD
@@ -28,8 +79,39 @@ tasks:
     cmds:
       - python -m unittest discover -s tests -p "test_*.py"
 
-  fmt:
-    desc: Format the Python scripts
+  check:web-lint:
+    desc: ESLint of the layer and of the playground
+    deps: [prepare]
     cmds:
+      - pnpm exec eslint .
+
+  check:web-format:
+    desc: Prettier format check
+    deps: [install]
+    cmds:
+      - pnpm exec prettier --check .
+
+  check:web-typecheck:
+    desc: Type check of the layer and of the playground with vue-tsc
+    deps: [prepare]
+    cmds:
+      - pnpm exec nuxt typecheck .playground
+
+  check:web-build:
+    desc: The playground builds as static files and the Tailwind classes of the layer are in the CSS
+    cmds:
+      - task: build
+      - python scripts/check_build.py .playground/.output/public
+
+  check:upstream:
+    desc: The upstream components match the checksum manifest, so nobody edited them by hand
+    cmds:
+      - python scripts/ui_manifest.py check
+
+  fmt:
+    desc: Format everything
+    deps: [install]
+    cmds:
+      - pnpm exec prettier --write .
       - ruff format .
       - ruff check --fix .
