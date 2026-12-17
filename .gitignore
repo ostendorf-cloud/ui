@@ -6,7 +6,7 @@ node_modules/
 .data/
 .nitro/
 .cache/
-dist/
+dist
 .task/
 *.tgz
 .env

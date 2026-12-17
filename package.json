@@ -21,9 +21,8 @@
     "licenses"
   ],
   "engines": {
-    "node": ">=24.15"
+    "node": ">=26"
   },
-  "packageManager": "pnpm@12.29.0",
   "peerDependencies": {
     "nuxt": "^4.7.1",
     "typescript": ">=5.0.0 <7",

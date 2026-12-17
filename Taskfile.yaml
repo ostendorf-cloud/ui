@@ -4,6 +4,7 @@ version: '3'
 tasks:
   install:
     desc: Install the packages from the lockfile
+    run: once
     sources:
       - package.json
       - pnpm-lock.yaml
@@ -15,6 +16,7 @@ tasks:
 
   prepare:
     desc: Generate the Nuxt types of the layer and of the playground
+    run: once
     deps: [install]
     cmds:
       - pnpm exec nuxt prepare
@@ -33,15 +35,18 @@ tasks:
       - pnpm exec nuxt generate .playground
 
   generate:
-    desc: Overwrite the upstream components with the pinned shadcn-vue CLI
+    desc: Replace the upstream components with the output of the pinned shadcn-vue CLI
     deps: [prepare]
     cmds:
+      # The directory is removed first, so that a component removed upstream disappears.
+      - rm -rf app/components/ui
       - pnpm exec shadcn-vue add --all --overwrite --yes
+      - python scripts/ui_manifest.py write
 
   clean:
     desc: Remove build output and generated types
     cmds:
-      - rm -rf .nuxt .output .playground/.nuxt .playground/.output
+      - rm -rf .nuxt .output dist .playground/.nuxt .playground/.output .playground/dist
 
   check:
     desc: Every check, in parallel
@@ -49,6 +54,7 @@ tasks:
       - check:commits
       - check:scripts-lint
       - check:scripts-test
+      - check:upstream
       - check:web-lint
       - check:web-format
       - check:web-typecheck
@@ -93,10 +99,14 @@ tasks:
 
   check:web-build:
     desc: The playground builds as static files and the Tailwind classes of the layer are in the CSS
-    deps: [prepare]
     cmds:
-      - pnpm exec nuxt generate .playground
+      - task: build
       - python scripts/check_build.py .playground/.output/public
+
+  check:upstream:
+    desc: The upstream components match the checksum manifest, so nobody edited them by hand
+    cmds:
+      - python scripts/ui_manifest.py check
 
   fmt:
     desc: Format everything
