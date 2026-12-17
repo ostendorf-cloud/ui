@@ -14,6 +14,7 @@ task dev
 ## Documentation
 
 - [Use the library in an app](docs/using-in-an-app.md)
+- [Releases and updates](docs/releases.md)
 
 ## Licence
 
