@@ -81,9 +81,9 @@ tasks:
       - python -m unittest discover -s tests -p "test_*.py"
 
   check:fixed-text:
-    desc: The own components hold no fixed text, every label is a prop
+    desc: The own components hold no fixed text, every upstream text is wrapped or a known gap
     cmds:
-      - python scripts/check_fixed_text.py app/components/custom
+      - python scripts/check_fixed_text.py app/components/custom --upstream app/components/ui --known scripts/upstream_text.json
 
   check:web-lint:
     desc: ESLint of the layer and of the playground
