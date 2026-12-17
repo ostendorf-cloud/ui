@@ -15,7 +15,7 @@ The commit hook needs `python3` on the path.
 task check
 ```
 
-Each check is its own task named `check:<name>`. CI runs one job per check. The job `all` is the required status.
+Each check is its own task named `check:<name>`. CI runs one job per check, named like the check. Every check job is a required status of the default branch.
 
 ## Commits and pull requests
 
