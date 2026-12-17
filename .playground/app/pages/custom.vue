@@ -116,6 +116,7 @@ const messages = ['One', 'Two', 'Three']
           v-model:open="commandOpen"
           title="Command palette"
           description="Search for a command."
+          close-label="Close"
         >
           <UiCommandInput placeholder="Type a command" />
           <UiCommandList>
