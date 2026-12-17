@@ -23,12 +23,12 @@ from collections.abc import Mapping
 from pathlib import Path
 
 REGISTRY_KEY = "//npm.pkg.github.com/:_authToken"
-TAG = re.compile(r"^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$")
+TAG = re.compile(r"v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)")
 
 
 def tag_version(tag: str) -> str | None:
     """The version of a release tag such as v1.2.3, or None when it is no version tag."""
-    match = TAG.match(tag)
+    match = TAG.fullmatch(tag)
     return match.group(1) if match else None
 
 

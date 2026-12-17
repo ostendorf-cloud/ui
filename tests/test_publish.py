@@ -24,6 +24,10 @@ class TagVersionTest(unittest.TestCase):
         for text in ("", "main", "v1.2", "v1.2.3; rm -rf", "../v1.2.3"):
             self.assertIsNone(publish.tag_version(text), text)
 
+    def test_trailing_newline_is_no_version_tag(self) -> None:
+        self.assertIsNone(publish.tag_version("v1.2.3\n"))
+        self.assertIsNone(publish.tag_version("v1.2.3\nv1.2.4"))
+
 
 class ProblemsTest(unittest.TestCase):
     def test_good_environment(self) -> None:
