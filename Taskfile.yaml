@@ -44,10 +44,9 @@ tasks:
       - python scripts/ui_manifest.py write
 
   publish:
-    desc: Publish the package to GitHub Packages, the token comes from NODE_AUTH_TOKEN
-    deps: [install]
+    desc: Publish the package to GitHub Packages from GitHub Actions, add --dry-run after a double dash
     cmds:
-      - pnpm publish --no-git-checks
+      - python scripts/publish.py {{.CLI_ARGS}}
 
   clean:
     desc: Remove build output and generated types
