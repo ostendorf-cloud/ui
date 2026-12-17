@@ -7,7 +7,7 @@
 # A manual run with a tag runs only the publish job for that existing tag, for example to repeat a
 # publish that failed.
 #
-# Needs the variable APP_CLIENT_ID and the secret APP_PRIVATE_KEY of a GitHub App that is
+# Needs the variable GH_APP_RELEASE_CLIENT_ID and the secret GH_APP_RELEASE_PRIVATE_KEY of a GitHub App that is
 # installed on this repository with write access to contents, pull requests and issues.
 name: release
 
@@ -26,8 +26,9 @@ on:
 permissions:
   contents: read
 
+# A label event has a group of its own, so it never cancels or displaces a publishing run.
 concurrency:
-  group: release
+  group: ${{ github.event_name == 'pull_request' && 'release-label' || 'release' }}
   cancel-in-progress: false
 
 jobs:
@@ -55,14 +56,17 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.APP_CLIENT_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          client-id: ${{ vars.GH_APP_RELEASE_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_RELEASE_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
           permission-issues: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
+          # release-me creates branches, commits, tags and releases through the API with its own
+          # token, so the checkout keeps no credential in the git configuration.
+          persist-credentials: false
           # A label event checks out the base branch, never the merge ref.
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref || github.sha }}
           fetch-depth: 0
@@ -75,9 +79,10 @@ jobs:
   publish:
     needs: release
     # The release job is skipped on a manual run, so the condition does not wait for it.
-    # A manual run publishes only when it was started on the default branch.
+    # A manual run publishes only when it was started on the default branch. A pull request event
+    # (a label on a release pull request) never publishes.
     if: >-
-      !cancelled() &&
+      !cancelled() && github.event_name != 'pull_request' &&
       (needs.release.outputs.released == 'true' ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest

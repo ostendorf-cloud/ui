@@ -16,4 +16,7 @@ The check `fixed-text` fails when an upstream component has fixed text that is n
 
 ## Needs in the repository
 
-Both workflows need the variable `APP_CLIENT_ID` and the secret `APP_PRIVATE_KEY` of a GitHub App. The update workflow asks for the rights contents and pull requests. The release workflow asks for contents, pull requests and issues.
+Each workflow needs the variable and the secret of a GitHub App.
+
+- The release workflow uses the variable `GH_APP_RELEASE_CLIENT_ID` and the secret `GH_APP_RELEASE_PRIVATE_KEY`. Its App needs the rights contents, pull requests and issues.
+- The update workflow uses the variable `GH_APP_DEPENDENCIES_CLIENT_ID` and the secret `GH_APP_DEPENDENCIES_PRIVATE_KEY`. Its App needs the rights contents and pull requests.
