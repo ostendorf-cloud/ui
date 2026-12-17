@@ -9,7 +9,7 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: "41 4 * * 3"
+    - cron: '41 4 * * 3'
 
 permissions:
   contents: read
