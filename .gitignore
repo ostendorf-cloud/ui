@@ -1,2 +1,14 @@
 __pycache__/
 .ruff_cache/
+node_modules/
+.nuxt/
+.output/
+.data/
+.nitro/
+.cache/
+dist/
+.task/
+*.tgz
+.env
+.env.*
+!.env.example
