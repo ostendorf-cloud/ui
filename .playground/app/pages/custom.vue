@@ -5,6 +5,8 @@ const locales = [
   { code: 'de-DE', name: 'Deutsch' },
 ]
 const page = ref(3)
+const commandOpen = ref(false)
+const messages = ['One', 'Two', 'Three']
 </script>
 
 <template>
@@ -57,29 +59,141 @@ const page = ref(3)
         v-model:page="page"
         :total="120"
         :items-per-page="10"
+        show-edges
+        label="Pagination"
+        :page-label="(n: number) => `Page ${n}`"
         previous-label="Previous"
         next-label="Next"
+        first-label="First page"
+        last-label="Last page"
         ellipsis-label="More pages"
       />
     </section>
 
     <section class="space-y-4">
-      <h2 class="text-lg font-medium">Dialog with a labelled close button</h2>
-      <UiDialog>
-        <UiDialogTrigger as-child><UiButton variant="outline">Open</UiButton></UiDialogTrigger>
-        <CustomDialogContent close-label="Close">
-          <UiDialogHeader>
-            <UiDialogTitle>Edit name</UiDialogTitle>
-            <UiDialogDescription>The name is shown to everyone in the project.</UiDialogDescription>
-          </UiDialogHeader>
-        </CustomDialogContent>
-      </UiDialog>
+      <h2 class="text-lg font-medium">Dialog, scrolling dialog, sheet and command dialog</h2>
+      <div class="flex flex-wrap gap-3">
+        <UiDialog>
+          <UiDialogTrigger as-child><UiButton variant="outline">Dialog</UiButton></UiDialogTrigger>
+          <CustomDialogContent close-label="Close">
+            <UiDialogHeader>
+              <UiDialogTitle>Edit name</UiDialogTitle>
+              <UiDialogDescription>
+                The name is shown to everyone in the project.
+              </UiDialogDescription>
+            </UiDialogHeader>
+            <CustomDialogFooter close-label="Cancel">
+              <UiButton>Save</UiButton>
+            </CustomDialogFooter>
+          </CustomDialogContent>
+        </UiDialog>
+
+        <UiDialog>
+          <UiDialogTrigger as-child>
+            <UiButton variant="outline">Scrolling dialog</UiButton>
+          </UiDialogTrigger>
+          <CustomDialogScrollContent close-label="Close">
+            <UiDialogHeader>
+              <UiDialogTitle>Terms</UiDialogTitle>
+              <UiDialogDescription>A long text scrolls with the page.</UiDialogDescription>
+            </UiDialogHeader>
+            <p v-for="n in 12" :key="n" class="text-sm">Paragraph {{ n }}</p>
+          </CustomDialogScrollContent>
+        </UiDialog>
+
+        <UiSheet>
+          <UiSheetTrigger as-child><UiButton variant="outline">Sheet</UiButton></UiSheetTrigger>
+          <CustomSheetContent close-label="Close">
+            <UiSheetHeader>
+              <UiSheetTitle>Filters</UiSheetTitle>
+              <UiSheetDescription>Narrow the list.</UiSheetDescription>
+            </UiSheetHeader>
+          </CustomSheetContent>
+        </UiSheet>
+
+        <UiButton variant="outline" @click="commandOpen = true">Command dialog</UiButton>
+        <CustomCommandDialog
+          v-model:open="commandOpen"
+          title="Command palette"
+          description="Search for a command."
+        >
+          <UiCommandInput placeholder="Type a command" />
+          <UiCommandList>
+            <UiCommandEmpty>Nothing found.</UiCommandEmpty>
+            <UiCommandGroup heading="Actions">
+              <UiCommandItem value="new">New task</UiCommandItem>
+            </UiCommandGroup>
+          </UiCommandList>
+        </CustomCommandDialog>
+      </div>
     </section>
 
     <section class="space-y-4">
-      <h2 class="text-lg font-medium">Sidebar trigger</h2>
+      <h2 class="text-lg font-medium">Carousel</h2>
+      <CustomCarousel role-description="gallery" class="mx-12 max-w-xs">
+        <UiCarouselContent>
+          <CustomCarouselItem v-for="n in 3" :key="n" role-description="picture">
+            <div class="flex h-24 items-center justify-center rounded-md border tabular-nums">
+              {{ n }}
+            </div>
+          </CustomCarouselItem>
+        </UiCarouselContent>
+        <CustomCarouselPrevious label="Previous slide" />
+        <CustomCarouselNext label="Next slide" />
+      </CustomCarousel>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-lg font-medium">Message scroller</h2>
+      <div class="h-40 max-w-sm rounded-md border">
+        <UiMessageScrollerProvider auto-scroll default-scroll-position="last-anchor">
+          <UiMessageScroller>
+            <CustomMessageScrollerViewport label="Message list">
+              <UiMessageScrollerContent class="gap-2 p-3">
+                <UiMessageScrollerItem v-for="m in messages" :key="m" :message-id="m">
+                  <p class="text-sm">{{ m }}</p>
+                </UiMessageScrollerItem>
+              </UiMessageScrollerContent>
+            </CustomMessageScrollerViewport>
+            <CustomMessageScrollerButton direction="end" label="Scroll to the end" />
+          </UiMessageScroller>
+        </UiMessageScrollerProvider>
+      </div>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-lg font-medium">Questionnaire navigation</h2>
+      <UiQuestionnaire
+        class="max-w-lg"
+        :items="[
+          { name: 'a', required: false },
+          { name: 'b', required: false },
+        ]"
+      >
+        <CustomQuestionnaireProgress
+          label="Progress"
+          :format="(current: number, total: number) => `Question ${current} of ${total}`"
+        />
+        <UiQuestionnaireItem name="a">
+          <UiQuestionnaireTitle>First question</UiQuestionnaireTitle>
+        </UiQuestionnaireItem>
+        <UiQuestionnaireItem name="b">
+          <UiQuestionnaireTitle>Second question</UiQuestionnaireTitle>
+        </UiQuestionnaireItem>
+        <UiQuestionnaireActions>
+          <CustomQuestionnairePrevious label="Previous" />
+          <CustomQuestionnaireSkip label="Skip" />
+          <CustomQuestionnaireNext label="Next" />
+          <CustomQuestionnaireSubmit label="Submit" />
+        </UiQuestionnaireActions>
+      </UiQuestionnaire>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-lg font-medium">Sidebar trigger and rail</h2>
       <UiSidebarProvider class="min-h-0">
         <CustomSidebarTrigger label="Toggle the sidebar" />
+        <CustomSidebarRail label="Toggle the sidebar" />
       </UiSidebarProvider>
     </section>
   </div>
