@@ -5,7 +5,8 @@
 # GitHub App token, so that the checks run on it. A pull request made with GITHUB_TOKEN would not
 # start any workflow.
 #
-# Needs the variable APP_CLIENT_ID and the secret APP_PRIVATE_KEY of a GitHub App that is
+# Needs the variable GH_APP_DEPENDENCIES_CLIENT_ID and the secret GH_APP_DEPENDENCIES_PRIVATE_KEY
+# of a GitHub App that is
 # installed on this repository with write access to contents and pull requests.
 name: update-components
 
@@ -23,6 +24,8 @@ concurrency:
 
 jobs:
   update:
+    # The job mints the App token. Without the variable it is skipped, not failed.
+    if: vars.GH_APP_DEPENDENCIES_CLIENT_ID != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,8 +39,8 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.APP_CLIENT_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          client-id: ${{ vars.GH_APP_DEPENDENCIES_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_DEPENDENCIES_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
       # With sign-commits the action ignores the inputs author and committer. GitHub signs the
