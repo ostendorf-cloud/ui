@@ -1,5 +1,43 @@
 # Use the library in an app
 
+## Get the package
+
+The package is published to GitHub Packages under the scope `@ostendorf-cloud`. The app maps the scope to the registry in its own `.npmrc`. The file holds no credential:
+
+```ini
+@ostendorf-cloud:registry=https://npm.pkg.github.com
+```
+
+pnpm does not expand environment variables in credential keys of a repository `.npmrc`. It ignores such a line and warns, because a repository could otherwise send the token of a build to another registry. The token has to come from outside the repository, in one of the ways that pnpm supports, see [pnpm.io/npmrc](https://pnpm.io/npmrc). The token needs the `read:packages` scope.
+
+- On a machine of a person, save the token to the user configuration of pnpm. It stays out of the repository:
+
+  ```sh
+  pnpm config set //npm.pkg.github.com/:_authToken "$TOKEN"
+  ```
+
+- In GitHub Actions, run the same command in a step before the install, with the token from the environment of the job. Give the job `packages: read`:
+
+  ```yaml
+  - run: pnpm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  ```
+
+- In a container build, pass the token as a build secret and give it to the install command only, through an environment variable named after the key. This keeps it out of the image:
+
+  ```sh
+  env "pnpm_config_//npm.pkg.github.com/:_authToken=$(cat /run/secrets/npm_token)" pnpm install
+  ```
+
+Then add the package:
+
+```sh
+pnpm add @ostendorf-cloud/ui
+```
+
+## Extend the layer
+
 The library is a Nuxt layer. An app extends it:
 
 ```ts
@@ -9,7 +47,7 @@ export default defineNuxtConfig({
 ```
 
 - The app needs `typescript` as a dependency, because Vue resolves the prop types of the components with it.
-- The upstream components are available as `UiButton`, `UiCard` and so on.
+- The upstream components are available as `UiButton`, `UiCard` and so on. The own components are available as `CustomThemeSwitch` and so on. They hold no text: every label is a prop.
 - The layer loads Tailwind 4 and scans its own components, so the app needs no extra source rule for the library.
 - The app sets its brand by overriding the CSS variables of the tokens in its own CSS, loaded after the layer. It never changes a component. The tokens are in `app/assets/css/tokens.css`.
 - Colours are semantic variables with a light and a dark value. The theme is set by `@nuxtjs/color-mode` with the class `dark` on the `html` element.

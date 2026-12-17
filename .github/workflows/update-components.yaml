@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Keeps the upstream shadcn-vue components current. The job runs the pinned CLI through the task
+# `generate` and opens a pull request when the files changed. The pull request is opened with a
+# GitHub App token, so that the checks run on it. A pull request made with GITHUB_TOKEN would not
+# start any workflow.
+#
+# Needs the variable APP_CLIENT_ID and the secret APP_PRIVATE_KEY of a GitHub App that is
+# installed on this repository with write access to contents and pull requests.
+name: update-components
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-components
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: task generate
+      # The token is minted as late as possible and has only the rights this step needs.
+      - name: Mint an app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      # With sign-commits the action ignores the inputs author and committer. GitHub signs the
+      # commit as the app.
+      - name: Open or update the pull request
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          branch: build/update-components
+          delete-branch: true
+          sign-commits: true
+          signoff: true
+          commit-message: |
+            fix: update the upstream components
+
+            Replaced by the output of the pinned shadcn-vue CLI. The files in
+            app/components/ui are never edited by hand.
+          title: 'fix: update the upstream components'
+          body: |
+            What: the upstream shadcn-vue components, replaced by the output of the pinned CLI (`task generate`).
+
+            Why: keep the library current.
+
+            Before you merge, read the diff. When a prop changed or a component was removed, change the title to `feat!: update the upstream components` and add the footer `BREAKING CHANGE: <what changed>` to the squash message, so that the release is a major version.
