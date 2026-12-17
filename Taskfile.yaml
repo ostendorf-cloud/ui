@@ -58,6 +58,7 @@ tasks:
     deps:
       - check:commits
       - check:fixed-text
+      - check:gitignore
       - check:scripts-lint
       - check:scripts-test
       - check:upstream
@@ -90,6 +91,11 @@ tasks:
     cmds:
       - python scripts/check_fixed_text.py app/components/custom --upstream app/components/ui --known scripts/upstream_text.json
 
+  check:gitignore:
+    desc: The .gitignore matches the stacks of its managed region
+    cmds:
+      - gitignore-sync check
+
   check:web-lint:
     desc: ESLint of the layer and of the playground
     deps: [prepare]
@@ -118,6 +124,11 @@ tasks:
     desc: The upstream components match the checksum manifest, so nobody edited them by hand
     cmds:
       - python scripts/ui_manifest.py check
+
+  gitignore:sync:
+    desc: Render the managed region of the .gitignore again
+    cmds:
+      - gitignore-sync sync
 
   fmt:
     desc: Format everything
