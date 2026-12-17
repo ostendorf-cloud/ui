@@ -75,9 +75,11 @@ jobs:
   publish:
     needs: release
     # The release job is skipped on a manual run, so the condition does not wait for it.
+    # A manual run publishes only when it was started on the default branch.
     if: >-
       !cancelled() &&
-      (needs.release.outputs.released == 'true' || github.event_name == 'workflow_dispatch')
+      (needs.release.outputs.released == 'true' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
