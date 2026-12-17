@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { DialogContentEmits, DialogContentProps } from 'reka-ui'
 import type { HTMLAttributes } from 'vue'
-import { X } from '@lucide/vue'
-import { DialogClose, useForwardPropsEmits } from 'reka-ui'
+import { useForwardPropsEmits } from 'reka-ui'
 import { reactiveOmit } from '@vueuse/core'
 
 // The upstream dialog content has a close button with a fixed English label.
@@ -22,12 +21,6 @@ const forwarded = useForwardPropsEmits(reactiveOmit(props, 'class', 'closeLabel'
 <template>
   <UiDialogContent v-bind="forwarded" :class="props.class" :show-close-button="false">
     <slot />
-    <DialogClose
-      data-slot="dialog-close"
-      :aria-label="closeLabel"
-      class="absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
-    >
-      <X class="size-4" />
-    </DialogClose>
+    <CustomDialogClose :label="closeLabel" />
   </UiDialogContent>
 </template>
