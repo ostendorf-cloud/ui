@@ -17,6 +17,8 @@ task check
 
 Each check is its own task named `check:<name>`. CI runs one job per check, named like the check. Every check job is a required status of the default branch.
 
+`check:gitignore` fails when the `.gitignore` differs from the stacks in its managed region. `task gitignore:sync` renders the region again after a tool update. Add own lines below the region, with a comment that says why.
+
 ## Commits and pull requests
 
 - Conventional Commit: `type(scope): subject`, at most 72 characters.
