@@ -92,6 +92,40 @@ class FindFixedTextTest(unittest.TestCase):
     def test_file_without_template(self) -> None:
         self.assertEqual(findings("<script></script>"), [])
 
+    def test_v_text_with_a_literal_is_reported(self) -> None:
+        source = "<template>\n  <span v-text=\"'Close'\" />\n</template>\n"
+        self.assertEqual(findings(source), [(2, "string literal in v-text: Close")])
+
+    def test_v_text_with_a_variable_is_fine(self) -> None:
+        source = '<template>\n  <span v-text="label" />\n</template>\n'
+        self.assertEqual(findings(source), [])
+
+    def test_constant_shown_in_an_interpolation_is_reported(self) -> None:
+        source = (
+            '<script setup lang="ts">\nconst title = "Close"\n</script>\n\n'
+            "<template>\n  <p>{{ title }}</p>\n</template>\n"
+        )
+        self.assertEqual(findings(source), [(2, "constant shown in the template: title = Close")])
+
+    def test_constant_shown_in_a_text_attribute_is_reported(self) -> None:
+        source = (
+            "<script setup>\nconst name = 'Close'\n</script>\n\n"
+            '<template>\n  <button :aria-label="name" />\n</template>\n'
+        )
+        self.assertEqual(len(findings(source)), 1)
+
+    def test_constant_that_the_template_does_not_show_is_fine(self) -> None:
+        source = (
+            '<script setup>\nconst variant = "ghost"\n</script>\n\n'
+            '<template>\n  <UiButton :variant="variant" />\n</template>\n'
+        )
+        self.assertEqual(findings(source), [])
+
+    def test_constant_without_letters_is_fine(self) -> None:
+        script = '<script setup>\nconst sep = "/"\n</script>\n\n'
+        source = script + "<template>\n  <p>{{ sep }}</p>\n</template>\n"
+        self.assertEqual(findings(source), [])
+
 
 class MainTest(unittest.TestCase):
     def setUp(self) -> None:

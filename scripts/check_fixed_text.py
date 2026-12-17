@@ -8,7 +8,14 @@ template of each Vue file and reports:
 - static text attributes such as `aria-label="Close"`,
 - string literals in bound text attributes such as `:aria-label="a ? 'Open' : 'Close'"`,
 - string literals in interpolations such as `{{ a ? "Open" : "" }}`,
-- string literals for text-like props in `withDefaults`, such as `title: "Search"`.
+- string literals in `v-text`, such as `v-text="'Close'"`,
+- string literals for text-like props in `withDefaults`, such as `title: "Search"`,
+- a script constant with letters that the template shows, such as `const label = "Close"` used in
+  `{{ label }}`, `v-text` or a bound text attribute.
+
+What it cannot see: text that comes from an import, from a computed value, from an object or an
+array of labels, from a constant that spans several lines, or from `v-html`. It is a safety net
+for the usual mistakes, not a proof that a component holds no text.
 
 Usage:
     check_fixed_text.py <directory>
@@ -44,6 +51,9 @@ STRING_LITERAL = re.compile(r"""(["'`])((?:\\.|(?!\1).)*)\1""", re.S)
 ATTRIBUTE = re.compile(r"""([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?""")
 TEMPLATE_OPEN = re.compile(r"^<template(?:\s[^>]*)?>", re.M)
 WITH_DEFAULTS = re.compile(r"withDefaults\(")
+CONSTANT = re.compile(
+    r"""^[ \t]*const\s+(\w+)\s*=\s*(["'`])((?:\\.|(?!\2).)*)\2[ \t]*;?[ \t]*$""", re.M
+)
 DEFAULT_PAIR = re.compile(r"""(\w+)\s*:\s*(["'`])((?:\\.|(?!\2).)*)\2""", re.S)
 
 
@@ -87,8 +97,8 @@ def literals(expression: str) -> list[str]:
     return [m.group(2) for m in STRING_LITERAL.finditer(expression) if LETTERS.search(m.group(2))]
 
 
-def tag_findings(tag: str, line: int) -> list[tuple[int, str]]:
-    """Findings in the attributes of one tag."""
+def tag_findings(tag: str, line: int, shown: list[str]) -> list[tuple[int, str]]:
+    """Findings in the attributes of one tag. Expressions that show text go to `shown`."""
     findings: list[tuple[int, str]] = []
     body = re.sub(r"^</?[^\s/>]*", "", tag)
     for match in ATTRIBUTE.finditer(body):
@@ -96,20 +106,21 @@ def tag_findings(tag: str, line: int) -> list[tuple[int, str]]:
         value = match.group(2) if match.group(2) is not None else match.group(3)
         if value is None:
             continue
-        bound = name.startswith(":") or name.startswith("v-bind:")
+        bound = name.startswith(":") or name.startswith("v-bind:") or name == "v-text"
         base = re.sub(r"^(?::|v-bind:)", "", name)
-        if base not in TEXT_ATTRIBUTES:
+        if base not in TEXT_ATTRIBUTES and name != "v-text":
             continue
         if bound:
+            shown.append(value)
             for found in literals(value):
-                findings.append((line, f"string literal in :{base}: {found}"))
+                findings.append((line, f"string literal in {name}: {found}"))
         elif LETTERS.search(value):
             findings.append((line, f'static attribute: {base}="{value}"'))
     return findings
 
 
-def template_findings(template: str, first_line: int) -> list[tuple[int, str]]:
-    """Pairs of line number and finding for a template."""
+def template_findings(template: str, first_line: int, shown: list[str]) -> list[tuple[int, str]]:
+    """Pairs of line number and finding for a template. Expressions that show text go to `shown`."""
     findings: list[tuple[int, str]] = []
 
     def line_at(index: int) -> int:
@@ -128,6 +139,7 @@ def template_findings(template: str, first_line: int) -> list[tuple[int, str]]:
         if template.startswith("{{", index):
             end = template.find("}}", index)
             end = len(template) if end == -1 else end
+            shown.append(template[index + 2 : end])
             for found in literals(template[index + 2 : end]):
                 findings.append((line_at(index), f"string literal in an interpolation: {found}"))
             index = end + 2
@@ -140,7 +152,8 @@ def template_findings(template: str, first_line: int) -> list[tuple[int, str]]:
                 index = len(template) if end == -1 else end + 3
             else:
                 end = read_tag(template, index)
-                findings.extend(tag_findings(template[index : end + 1], line_at(index)))
+                found_in_tag = tag_findings(template[index : end + 1], line_at(index), shown)
+                findings.extend(found_in_tag)
                 index = end + 1
             continue
         if not text:
@@ -172,10 +185,25 @@ def script_findings(source: str) -> list[tuple[int, str]]:
     return findings
 
 
+def constant_findings(source: str, shown: list[str]) -> list[tuple[int, str]]:
+    """Findings for single line string constants of the script that the template shows."""
+    opening = TEMPLATE_OPEN.search(source)
+    script = source[: opening.start()] if opening else source
+    findings: list[tuple[int, str]] = []
+    for match in CONSTANT.finditer(script):
+        name, text = match.group(1), match.group(3)
+        if LETTERS.search(text) and any(re.search(rf"\b{name}\b", e) for e in shown):
+            line = script.count("\n", 0, match.start()) + 1
+            findings.append((line, f"constant shown in the template: {name} = {text}"))
+    return findings
+
+
 def find_fixed_text(source: str) -> list[tuple[int, str]]:
     """Pairs of line number and finding for a Vue file, sorted by line."""
     template, first_line = template_of(source)
-    return sorted(template_findings(template, first_line) + script_findings(source))
+    shown: list[str] = []
+    found = template_findings(template, first_line, shown)
+    return sorted(found + script_findings(source) + constant_findings(source, shown))
 
 
 def vue_files(directory: Path) -> list[Path]:
