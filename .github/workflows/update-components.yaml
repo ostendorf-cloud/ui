@@ -26,17 +26,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: task generate
+      # The token is minted as late as possible and has only the rights this step needs.
       - name: Mint an app token
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-      - run: task generate
+          permission-contents: write
+          permission-pull-requests: write
+      # With sign-commits the action ignores the inputs author and committer. GitHub signs the
+      # commit as the app.
       - name: Open or update the pull request
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
@@ -45,17 +50,15 @@ jobs:
           delete-branch: true
           sign-commits: true
           signoff: true
-          author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
-          committer: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
           commit-message: |
-            build: update the upstream components
+            fix: update the upstream components
 
-            Overwritten by the pinned shadcn-vue CLI. The files in app/components/ui are
-            never edited by hand.
-          title: 'build: update the upstream components'
+            Replaced by the output of the pinned shadcn-vue CLI. The files in
+            app/components/ui are never edited by hand.
+          title: 'fix: update the upstream components'
           body: |
-            What: the upstream shadcn-vue components, overwritten by the pinned CLI (`task generate`).
+            What: the upstream shadcn-vue components, replaced by the output of the pinned CLI (`task generate`).
 
-            Why: keep the library current. A changed prop or a removed component is a major version, see the skill ui-library.
+            Why: keep the library current.
 
-            Check the diff for changed props and removed components before you merge.
+            Before you merge, read the diff. When a prop changed or a component was removed, change the title to `feat!: update the upstream components` and add the footer `BREAKING CHANGE: <what changed>` to the squash message, so that the release is a major version.

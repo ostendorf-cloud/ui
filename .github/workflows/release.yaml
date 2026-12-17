@@ -4,6 +4,9 @@
 # approval: this workflow then tags the commit and creates the release, and the publish job
 # publishes the package to GitHub Packages. Nobody runs a release by hand.
 #
+# A manual run with a tag runs only the publish job for that existing tag, for example to repeat a
+# publish that failed.
+#
 # Needs the variable APP_CLIENT_ID and the secret APP_PRIVATE_KEY of a GitHub App that is
 # installed on this repository with write access to contents, pull requests and issues.
 name: release
@@ -13,6 +16,12 @@ on:
     branches: [main]
   pull_request:
     types: [labeled, unlabeled]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The existing release tag to publish, for example v1.2.3
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -27,9 +36,11 @@ jobs:
     timeout-minutes: 15
     # A label event only counts on a release pull request of this repository. The list is the
     # default of release-me.yaml, spelled out: a condition cannot read the configuration.
+    # A manual run skips this job.
     if: >-
       github.event_name == 'push' ||
-      (github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
       startsWith(github.event.pull_request.head.ref, 'release-me/') &&
       contains(
         fromJSON('["release: pending", "release: tagged", "release: alpha", "release: beta", "release: rc"]'),
@@ -39,12 +50,16 @@ jobs:
       released: ${{ steps.release-me.outputs.released }}
       tag: ${{ fromJSON(steps.release-me.outputs.components).main.tag }}
     steps:
+      # The token is the credential of the checkout and of release-me, so it is minted first.
       - name: Mint an app token
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
@@ -59,16 +74,21 @@ jobs:
 
   publish:
     needs: release
-    if: needs.release.outputs.released == 'true'
+    # The release job is skipped on a manual run, so the condition does not wait for it.
+    if: >-
+      !cancelled() &&
+      (needs.release.outputs.released == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       packages: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || needs.release.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release.outputs.tag }}
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: task publish
