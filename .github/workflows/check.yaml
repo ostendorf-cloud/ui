@@ -21,6 +21,20 @@ jobs:
   scripts-lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        check:
+          [
+            fixed-text,
+            scripts-lint,
+            scripts-test,
+            upstream,
+            web-lint,
+            web-format,
+            web-typecheck,
+            web-build,
+          ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
