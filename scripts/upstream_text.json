@@ -1,0 +1,37 @@
+{
+  "wrapped": {
+    "breadcrumb/Breadcrumb.vue": "CustomBreadcrumb",
+    "carousel/Carousel.vue": "CustomCarousel",
+    "carousel/CarouselItem.vue": "CustomCarouselItem",
+    "carousel/CarouselNext.vue": "CustomCarouselNext",
+    "carousel/CarouselPrevious.vue": "CustomCarouselPrevious",
+    "command/CommandDialog.vue": "CustomCommandDialog",
+    "dialog/DialogContent.vue": "CustomDialogContent",
+    "dialog/DialogFooter.vue": "CustomDialogFooter",
+    "dialog/DialogScrollContent.vue": "CustomDialogScrollContent",
+    "message-scroller/MessageScrollerButton.vue": "CustomMessageScrollerButton",
+    "message-scroller/MessageScrollerViewport.vue": "CustomMessageScrollerViewport",
+    "pagination/PaginationEllipsis.vue": "CustomPagination",
+    "pagination/PaginationFirst.vue": "CustomPagination",
+    "pagination/PaginationLast.vue": "CustomPagination",
+    "pagination/PaginationNext.vue": "CustomPagination",
+    "pagination/PaginationPrevious.vue": "CustomPagination",
+    "questionnaire/QuestionnaireNext.vue": "CustomQuestionnaireNext",
+    "questionnaire/QuestionnairePrevious.vue": "CustomQuestionnairePrevious",
+    "questionnaire/QuestionnaireProgress.vue": "CustomQuestionnaireProgress",
+    "questionnaire/QuestionnaireSkip.vue": "CustomQuestionnaireSkip",
+    "questionnaire/QuestionnaireSubmit.vue": "CustomQuestionnaireSubmit",
+    "sheet/SheetContent.vue": "CustomSheetContent",
+    "sidebar/SidebarRail.vue": "CustomSidebarRail",
+    "sidebar/SidebarTrigger.vue": "CustomSidebarTrigger",
+    "spinner/Spinner.vue": "CustomSpinner"
+  },
+  "gaps": {
+    "breadcrumb/BreadcrumbEllipsis.vue": "The text sits in an element that is hidden from assistive technology with aria-hidden, so it is never announced. A wrapper would change nothing a person can perceive.",
+    "calendar/Calendar.vue": "False positive. The word is an Intl format option for the month name, not text.",
+    "chart/ChartStyle.vue": "False positive. The literal is the CSS template of the chart colours, not text.",
+    "code-block/CodeBlockCopyButton.vue": "The accessible name and the live region text are fixed in the component and no prop or slot changes them. It needs a change upstream or a copy of the component.",
+    "code-block/CodeBlockLine.vue": "False positive. The literal is a newline character, not text.",
+    "sidebar/Sidebar.vue": "The title and the description of the mobile sheet are fixed inside the component. A wrapper would have to copy the whole component."
+  }
+}

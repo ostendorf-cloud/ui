@@ -7,7 +7,15 @@
     </p>
     <ul class="grid gap-3 sm:grid-cols-2">
       <li
-        v-for="group in ['actions', 'forms', 'overlays', 'navigation', 'data', 'conversation']"
+        v-for="group in [
+          'actions',
+          'forms',
+          'overlays',
+          'navigation',
+          'data',
+          'conversation',
+          'custom',
+        ]"
         :key="group"
       >
         <UiButton variant="outline" class="w-full justify-start" as-child>
