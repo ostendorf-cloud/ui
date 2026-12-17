@@ -43,6 +43,12 @@ tasks:
       - pnpm exec shadcn-vue add --all --overwrite --yes
       - python scripts/ui_manifest.py write
 
+  publish:
+    desc: Publish the package to GitHub Packages, the token comes from NODE_AUTH_TOKEN
+    deps: [install]
+    cmds:
+      - pnpm publish --no-git-checks
+
   clean:
     desc: Remove build output and generated types
     cmds:
