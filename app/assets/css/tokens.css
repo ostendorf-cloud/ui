@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
- * The token file. This is the only place with colour values.
- * A grey ramp with a slight cool tint, one restrained accent (primary) and one signal colour
+ * The token file. This is the only place with color values.
+ * A gray ramp with a slight cool tint, one restrained accent (primary) and one signal color
  * (destructive). An app overrides these variables in its own CSS, loaded after this file.
  */
 
