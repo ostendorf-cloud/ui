@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 const groups = [
   { to: '/actions', label: 'Actions' },

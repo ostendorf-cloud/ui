@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 // The upstream viewport names its region with a fixed English word.
 defineProps<{

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { FileText } from '@lucide/vue'
 import { useHighlightedCode } from '#ui/components/ui/code-block'
