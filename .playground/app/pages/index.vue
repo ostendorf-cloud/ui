@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <template>
   <div class="space-y-6">
     <h1 class="text-2xl font-semibold">Playground</h1>

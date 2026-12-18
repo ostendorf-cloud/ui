@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { Folder, Home, Settings } from '@lucide/vue'
 import { navigationMenuTriggerStyle } from '#ui/components/ui/navigation-menu'
