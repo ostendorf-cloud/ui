@@ -63,6 +63,7 @@ tasks:
       - check:license-spdx
       - check:scripts-lint
       - check:scripts-test
+      - check:spelling
       - check:upstream
       - check:web-lint
       - check:web-format
@@ -87,6 +88,11 @@ tasks:
     desc: Unit tests of the Python scripts
     cmds:
       - python -m unittest discover -s tests -p "test_*.py"
+
+  check:spelling:
+    desc: English text uses American spelling. A line marked spelling-ok with a reason is exempt
+    cmds:
+      - python scripts/check_spelling.py
 
   check:fixed-text:
     desc: The own components hold no fixed text, every upstream text is wrapped or a known gap
