@@ -1,5 +1,5 @@
 ui
 
 This product includes components of shadcn-vue (https://github.com/unovue/shadcn-vue),
-which are licensed under the MIT licence. They live under app/components/ui/.
-The licence text is in licenses/shadcn-vue-MIT.txt.
+which are licensed under the MIT license. They live under app/components/ui/.
+The license text is in licenses/shadcn-vue-MIT.txt.
