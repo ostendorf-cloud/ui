@@ -2,8 +2,7 @@
 #
 # release-me opens and updates the release pull request. The merge of that pull request is the
 # approval: this workflow then tags the commit and creates the release, and the publish job
-# publishes the package to GitHub Packages and, with the variable NPMJS_PUBLISH set to true, to
-# npmjs.com. Nobody runs a release by hand.
+# publishes the package to GitHub Packages and to npmjs.com. Nobody runs a release by hand.
 #
 # A manual run with a tag runs only the publish job for that existing tag, for example to repeat a
 # publish that failed. A registry that already has the version is skipped.
@@ -113,8 +112,6 @@ jobs:
         run: task publish:github
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # Runs once the variable NPMJS_PUBLISH is true, after the package and its trusted publisher
-      # exist on npmjs.com. Until then the release does not depend on npmjs.com.
+      # Needs the trusted publisher of this repository on npmjs.com (see docs/releases.md).
       - name: Publish to npmjs.com
-        if: vars.NPMJS_PUBLISH == 'true'
         run: task publish:npmjs

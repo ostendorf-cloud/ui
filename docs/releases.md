@@ -10,14 +10,14 @@ To repeat a publish that failed, run the workflow `release` by hand and give the
 
 ## Publish to npmjs.com
 
-The step uses npm Trusted Publishing: the job proves its identity with an OIDC token, so the repository stores no npm token. npm adds a provenance statement to the version. The step runs only when the repository variable `NPMJS_PUBLISH` is `true`.
+The step uses npm Trusted Publishing: the job proves its identity with an OIDC token, so the repository stores no npm token. npm adds a provenance statement to the version. Every release publishes to npmjs.com.
 
 To set it up:
 
 1. Create the organization `ostendorf-cloud` on npmjs.com.
-2. Publish the package once by hand, because a trusted publisher can only be added to a package that exists. Log in with `npm login`, then run `npm publish --access public` in an empty folder with a `package.json` that holds the name `@ostendorf-cloud/ui` and the version `0.0.0`. The first real version then goes through the workflow and has provenance.
-3. In the settings of the package on npmjs.com, add a trusted publisher of type GitHub Actions: organization `ostendorf-cloud`, repository `ui`, workflow `release.yaml`, no environment. Allow `npm publish`. The entry must complete its first publish within 2 days, or it expires.
-4. Set the repository variable `NPMJS_PUBLISH` to `true`.
+2. In the settings of the organization or the package on npmjs.com, add a trusted publisher of type GitHub Actions: organization `ostendorf-cloud`, repository `ui`, workflow `release.yaml`, no environment. npmjs.com accepts the entry before the package exists and shows it as pending until the first publish.
+
+No manual first publish and no repository variable are needed: the first release through the workflow creates the package with provenance.
 
 The workflow file name, the repository and `repository.url` in `package.json` must match what npmjs.com holds, with the same case. npm does not check the entry when you save it, so a mismatch shows up as a failed publish.
 
