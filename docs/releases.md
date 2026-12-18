@@ -2,11 +2,24 @@
 
 ## Releases
 
-Releases are cut with `release-me`, which is pinned in `mise.toml`. It keeps one release pull request open with the version and the changelog from the commits. The merge of that pull request creates the tag and the release. The publish job of the same workflow then publishes the package to GitHub Packages.
+Releases are cut with `release-me`, which is pinned in `mise.toml`. It keeps one release pull request open with the version and the changelog from the commits. The merge of that pull request creates the tag and the release. The publish job of the same workflow then publishes one tarball to GitHub Packages and to npmjs.com, each in its own step. A registry that already has the version is skipped, so a repeated run does not fail.
 
 The version comes from the Conventional Commits since the last tag. A changed prop or a removed component is a major version: the squash commit of that change has `!` after the type and a `BREAKING CHANGE:` footer.
 
 To repeat a publish that failed, run the workflow `release` by hand and give the existing tag. Only the publish job runs. The job fails when the version in `package.json` differs from the tag.
+
+## Publish to npmjs.com
+
+The step uses npm Trusted Publishing: the job proves its identity with an OIDC token, so the repository stores no npm token. npm adds a provenance statement to the version. The step runs only when the repository variable `NPMJS_PUBLISH` is `true`.
+
+To set it up:
+
+1. Create the organization `ostendorf-cloud` on npmjs.com.
+2. Publish the package once by hand, because a trusted publisher can only be added to a package that exists. Log in with `npm login`, then run `npm publish --access public` in an empty folder with a `package.json` that holds the name `@ostendorf-cloud/ui` and the version `0.0.0`. The first real version then goes through the workflow and has provenance.
+3. In the settings of the package on npmjs.com, add a trusted publisher of type GitHub Actions: organization `ostendorf-cloud`, repository `ui`, workflow `release.yaml`, no environment. Allow `npm publish`. The entry must complete its first publish within 2 days, or it expires.
+4. Set the repository variable `NPMJS_PUBLISH` to `true`.
+
+The workflow file name, the repository and `repository.url` in `package.json` must match what npmjs.com holds, with the same case. npm does not check the entry when you save it, so a mismatch shows up as a failed publish.
 
 ## Update of the upstream components
 

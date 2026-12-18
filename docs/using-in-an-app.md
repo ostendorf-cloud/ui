@@ -2,7 +2,15 @@
 
 ## Get the package
 
-The package is published to GitHub Packages under the scope `@ostendorf-cloud`. The app maps the scope to the registry in its own `.npmrc`. The file holds no credential:
+The package is published to npmjs.com and to GitHub Packages under the scope `@ostendorf-cloud`, with the same version on both.
+
+From npmjs.com, add the package. The install needs no token and no `.npmrc`. Each version on npmjs.com carries a provenance statement that links it to the release workflow and the commit:
+
+```sh
+pnpm add @ostendorf-cloud/ui
+```
+
+The rest of this section is for GitHub Packages, which asks for a token on every install. The app maps the scope to the registry in its own `.npmrc`. The file holds no credential:
 
 ```ini
 @ostendorf-cloud:registry=https://npm.pkg.github.com

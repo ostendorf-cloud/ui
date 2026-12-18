@@ -43,10 +43,20 @@ tasks:
       - pnpm exec shadcn-vue add --all --overwrite --yes
       - python scripts/ui_manifest.py write
 
-  publish:
-    desc: Publish the package to GitHub Packages from GitHub Actions, add --dry-run after a double dash
+  publish:pack:
+    desc: Build the tarball in dist/ that both registries get, from GitHub Actions
     cmds:
-      - python scripts/publish.py {{.CLI_ARGS}}
+      - python scripts/publish.py pack
+
+  publish:github:
+    desc: Publish the tarball to GitHub Packages from GitHub Actions, add --dry-run after a double dash
+    cmds:
+      - python scripts/publish.py github {{.CLI_ARGS}}
+
+  publish:npmjs:
+    desc: Publish the tarball to npmjs.com with provenance from GitHub Actions, add --dry-run after a double dash
+    cmds:
+      - python scripts/publish.py npmjs {{.CLI_ARGS}}
 
   clean:
     desc: Remove build output and generated types
