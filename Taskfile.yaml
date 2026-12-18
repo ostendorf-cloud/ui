@@ -56,7 +56,9 @@ tasks:
   check:
     desc: Every check, in parallel
     deps:
-      - check:commits
+      - check:commit-signatures
+      - check:commit-signoff
+      - check:commit-subjects
       - check:fixed-text
       - check:gitignore
       - check:license-headers
@@ -70,13 +72,26 @@ tasks:
       - check:web-typecheck
       - check:web-build
 
-  check:commits:
-    desc: Commit messages of a range, by default origin/main to HEAD
+  check:commit-signatures:
+    desc: GitHub reports every commit of the pull request as verified. Skipped outside a pull request
+    cmds:
+      - python scripts/check_commit_signatures.py
+
+  check:commit-signoff:
+    desc: Every commit of a range has a Signed-off-by line, by default origin/main to HEAD
     vars:
       BASE: '{{.BASE | default "origin/main"}}'
       HEAD: '{{.HEAD | default "HEAD"}}'
     cmds:
-      - python scripts/check_commits.py "{{.BASE}}" "{{.HEAD}}"
+      - python scripts/check_commits.py signoff "{{.BASE}}" "{{.HEAD}}"
+
+  check:commit-subjects:
+    desc: Every commit of a range has a Conventional Commit subject, by default origin/main to HEAD
+    vars:
+      BASE: '{{.BASE | default "origin/main"}}'
+      HEAD: '{{.HEAD | default "HEAD"}}'
+    cmds:
+      - python scripts/check_commits.py subjects "{{.BASE}}" "{{.HEAD}}"
 
   check:scripts-lint:
     desc: Lint and format check of the Python scripts
