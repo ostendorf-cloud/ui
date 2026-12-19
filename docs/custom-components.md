@@ -1,0 +1,193 @@
+# Own components
+
+The own components live in `app/components/custom/` and have the prefix `Custom`. None of them holds text. Every label, title and accessible name is a required prop, so the app passes the words of its active language. The playground page `.playground/app/pages/custom.vue` shows each one with English words.
+
+An own component wraps an upstream component. [Components of the library](components.md) says which one replaces which. Where a table below says an attribute passes through, the wrapper has one root component, so every attribute and every event listener you set lands on the upstream component.
+
+## Theme and language
+
+### CustomThemeSwitch
+
+A group of three toggle buttons for light, dark and system. It sets `useColorMode().preference` of `@nuxtjs/color-mode`, which stores the choice under the key `ui-color-mode`.
+
+| Prop          | Type     | Description                                       |
+| ------------- | -------- | ------------------------------------------------- |
+| `label`       | `string` | Accessible name of the group, for example "Theme" |
+| `lightLabel`  | `string` | Name of the light choice                          |
+| `darkLabel`   | `string` | Name of the dark choice                           |
+| `systemLabel` | `string` | Name of the choice that follows the system        |
+
+```vue
+<CustomThemeSwitch label="Theme" light-label="Light" dark-label="Dark" system-label="System" />
+```
+
+### CustomLanguageSwitch
+
+A select with one entry per language. It reports the chosen code and does not navigate. The app changes its route or its locale itself.
+
+| Prop      | Type                               | Description                                                               |
+| --------- | ---------------------------------- | ------------------------------------------------------------------------- |
+| `v-model` | `string`                           | Code of the active language. Required                                     |
+| `label`   | `string`                           | Accessible name of the select, for example "Language"                     |
+| `locales` | `{ code: string; name: string }[]` | The languages, each with its code and its own name, for example `Deutsch` |
+
+```vue
+<CustomLanguageSwitch
+  v-model="locale"
+  label="Language"
+  :locales="[
+    { code: 'en-US', name: 'English' },
+    { code: 'de-DE', name: 'Deutsch' },
+  ]"
+/>
+```
+
+## Navigation
+
+### CustomBreadcrumb
+
+Wraps `UiBreadcrumb`. The default slot takes `UiBreadcrumbList` and its parts.
+
+| Prop    | Type                      | Description                                                          |
+| ------- | ------------------------- | -------------------------------------------------------------------- |
+| `label` | `string`                  | Accessible name of the navigation landmark, for example "Breadcrumb" |
+| `class` | `HTMLAttributes['class']` | Optional class                                                       |
+
+### CustomPagination
+
+Page buttons built from the upstream pagination parts. It has no slot.
+
+| Prop            | Type                       | Default  | Description                                                 |
+| --------------- | -------------------------- | -------- | ----------------------------------------------------------- |
+| `v-model:page`  | `number`                   | `1`      | Current page                                                |
+| `total`         | `number`                   | required | Number of items in total                                    |
+| `itemsPerPage`  | `number`                   | required | Number of items on one page                                 |
+| `label`         | `string`                   | required | Accessible name of the navigation, for example "Pagination" |
+| `pageLabel`     | `(page: number) => string` | required | Accessible name of a page button, for example "Page 3"      |
+| `previousLabel` | `string`                   | required | Text of the previous button                                 |
+| `nextLabel`     | `string`                   | required | Text of the next button                                     |
+| `firstLabel`    | `string`                   | required | Accessible name of the button for the first page            |
+| `lastLabel`     | `string`                   | required | Accessible name of the button for the last page             |
+| `ellipsisLabel` | `string`                   | required | Hidden text of the ellipsis between page numbers            |
+| `showEdges`     | `boolean`                  | `false`  | Shows the buttons for the first and the last page           |
+| `siblingCount`  | `number`                   | `1`      | Page buttons on each side of the current page               |
+| `class`         | `HTMLAttributes['class']`  | none     | Optional class                                              |
+
+### CustomSidebarTrigger
+
+A button that toggles the sidebar. Use it inside `UiSidebarProvider`, because it calls `useSidebar()`.
+
+| Prop    | Type                      | Description                                                     |
+| ------- | ------------------------- | --------------------------------------------------------------- |
+| `label` | `string`                  | Accessible name of the button, for example "Toggle the sidebar" |
+| `class` | `HTMLAttributes['class']` | Optional class                                                  |
+
+### CustomSidebarRail
+
+Wraps `UiSidebarRail`. The prop `label` sets its accessible name and its title, for example "Toggle the sidebar".
+
+## Dialogs and sheets
+
+### CustomDialogContent, CustomDialogScrollContent and CustomSheetContent
+
+They replace `UiDialogContent`, `UiDialogScrollContent` and `UiSheetContent`. Each hides the upstream close button and draws one with the label you pass. The default slot is the content. Every prop of the Reka UI `DialogContent` passes through, and so do its events: `escapeKeyDown`, `pointerDownOutside`, `focusOutside`, `interactOutside`, `openAutoFocus` and `closeAutoFocus`.
+
+| Prop         | Type                                     | Default   | Description                                              |
+| ------------ | ---------------------------------------- | --------- | -------------------------------------------------------- |
+| `closeLabel` | `string`                                 | required  | Accessible name of the close button, for example "Close" |
+| `class`      | `HTMLAttributes['class']`                | none      | Optional class                                           |
+| `side`       | `'top' \| 'right' \| 'bottom' \| 'left'` | `'right'` | Edge of the sheet. Only `CustomSheetContent`             |
+
+```vue
+<UiDialog>
+  <UiDialogTrigger as-child><UiButton>Open</UiButton></UiDialogTrigger>
+  <CustomDialogContent close-label="Close">
+    <UiDialogHeader>
+      <UiDialogTitle>Title</UiDialogTitle>
+      <UiDialogDescription>Description</UiDialogDescription>
+    </UiDialogHeader>
+  </CustomDialogContent>
+</UiDialog>
+```
+
+### CustomDialogClose
+
+A ghost icon button in the top right corner that closes the dialog. The dialog contents above use it. Use it alone in a custom dialog layout.
+
+| Prop    | Type     | Description                                        |
+| ------- | -------- | -------------------------------------------------- |
+| `label` | `string` | Accessible name of the button, for example "Close" |
+
+### CustomDialogFooter
+
+Wraps `UiDialogFooter`. The default slot takes the buttons.
+
+| Prop         | Type                      | Description                                                                                           |
+| ------------ | ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `closeLabel` | `string`                  | Optional. Text of an outline button that closes the dialog. Without it the footer has no close button |
+| `class`      | `HTMLAttributes['class']` | Optional class                                                                                        |
+
+### CustomCommandDialog
+
+A command palette in a dialog. The dialog has a hidden title and a hidden description for screen readers. The default slot sits inside `UiCommand` and takes `UiCommandInput`, `UiCommandList` and their parts. It receives the slot props of `UiDialog`. The props `open`, `defaultOpen` and `modal` of the Reka UI dialog root pass through, and the event `update:open` reports changes, so `v-model:open` works.
+
+| Prop          | Type     | Description                                              |
+| ------------- | -------- | -------------------------------------------------------- |
+| `title`       | `string` | Hidden title, for example "Command palette"              |
+| `description` | `string` | Hidden description                                       |
+| `closeLabel`  | `string` | Accessible name of the close button, for example "Close" |
+
+## Carousel
+
+`CustomCarousel` wraps `UiCarousel` and the other three wrap its parts. Put `CustomCarouselItem` elements in a `UiCarouselContent`.
+
+| Component                | Prop              | Description                                                       |
+| ------------------------ | ----------------- | ----------------------------------------------------------------- |
+| `CustomCarousel`         | `roleDescription` | Role description that screen readers read, for example "carousel" |
+| `CustomCarouselItem`     | `roleDescription` | Role description of one slide, for example "slide"                |
+| `CustomCarouselPrevious` | `label`           | Accessible name of the button, for example "Previous slide"       |
+| `CustomCarouselNext`     | `label`           | Accessible name of the button, for example "Next slide"           |
+
+The props `opts`, `plugins`, `orientation` and `class` of `UiCarousel` pass through to `CustomCarousel`, and so does its event `init-api`. Its default slot receives `canScrollNext`, `canScrollPrev`, `carouselApi`, `carouselRef`, `orientation`, `scrollNext` and `scrollPrev`.
+
+```vue
+<CustomCarousel role-description="carousel">
+  <UiCarouselContent>
+    <CustomCarouselItem role-description="slide">One</CustomCarouselItem>
+    <CustomCarouselItem role-description="slide">Two</CustomCarouselItem>
+  </UiCarouselContent>
+  <CustomCarouselPrevious label="Previous slide" />
+  <CustomCarouselNext label="Next slide" />
+</CustomCarousel>
+```
+
+## Conversation
+
+| Component                       | Prop    | Description                                                                                          |
+| ------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `CustomMessageScrollerViewport` | `label` | Accessible name of the scrolling region, for example "Messages". The default slot holds the messages |
+| `CustomMessageScrollerButton`   | `label` | Accessible name of the button, for example "Scroll to the end"                                       |
+
+The props of `UiMessageScrollerButton` pass through to `CustomMessageScrollerButton`. `direction` is `'start'` or `'end'` and defaults to `'end'`.
+
+## Questionnaire
+
+Each component wraps the upstream part of the same name and renders its `label` as the text. The props of the upstream part pass through.
+
+| Component                     | Prop     | Description                                                                                                                                 |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CustomQuestionnairePrevious` | `label`  | Text of the button, for example "Previous"                                                                                                  |
+| `CustomQuestionnaireNext`     | `label`  | Text of the button, for example "Next"                                                                                                      |
+| `CustomQuestionnaireSkip`     | `label`  | Text of the button, for example "Skip"                                                                                                      |
+| `CustomQuestionnaireSubmit`   | `label`  | Text of the button, for example "Submit"                                                                                                    |
+| `CustomQuestionnaireProgress` | `label`  | Accessible name of the progress, for example "Progress"                                                                                     |
+| `CustomQuestionnaireProgress` | `format` | `(current: number, total: number) => string`. Builds the text, for example "Question 1 of 2". It sets the visible text and `aria-valuetext` |
+
+## Status
+
+### CustomSpinner
+
+| Prop    | Type                      | Description                                           |
+| ------- | ------------------------- | ----------------------------------------------------- |
+| `label` | `string`                  | Accessible name of the spinner, for example "Loading" |
+| `class` | `HTMLAttributes['class']` | Optional class                                        |

@@ -70,6 +70,9 @@ Run `pnpm nuxt dev`. The page shows a button in the neutral default tokens.
 ## 📚 Documentation
 
 - [Use the library in an app](docs/using-in-an-app.md)
+- [Components of the library](docs/components.md)
+- [Own components](docs/custom-components.md)
+- [Composables](docs/composables.md)
 - [Releases and updates](docs/releases.md)
 
 ## 🤝 Contributing

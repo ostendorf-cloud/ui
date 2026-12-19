@@ -59,3 +59,9 @@ export default defineNuxtConfig({
 - The layer loads Tailwind 4 and scans its own components, so the app needs no extra source rule for the library.
 - The app sets its brand by overriding the CSS variables of the tokens in its own CSS, loaded after the layer. It never changes a component. The tokens are in `app/assets/css/tokens.css`.
 - Colors are semantic variables with a light and a dark value. The theme is set by `@nuxtjs/color-mode` with the class `dark` on the `html` element.
+
+## Next
+
+- [Components of the library](components.md) lists the upstream groups and which own component replaces which.
+- [Own components](custom-components.md) has the props of every `Custom` component.
+- [Composables](composables.md) has the hooks such as `useSidebar`.
