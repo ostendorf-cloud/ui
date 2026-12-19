@@ -32,7 +32,22 @@ const messages = ['One', 'Two', 'Three']
       <h2 class="text-lg font-medium">Language switch</h2>
       <div class="flex flex-wrap items-center gap-4">
         <CustomLanguageSwitch v-model="locale" label="Language" :locales="locales" />
+        <CustomLanguageSwitch
+          v-model="locale"
+          show-name
+          label="Language: with name"
+          :locales="locales"
+        />
         <span class="text-sm text-muted-foreground">Chosen: {{ locale }}</span>
+      </div>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-lg font-medium">Locale flag</h2>
+      <div class="flex flex-wrap items-center gap-4">
+        <CustomLocaleFlag code="de-DE" />
+        <CustomLocaleFlag code="en-US" />
+        <CustomLocaleFlag code="xx-XX" />
       </div>
     </section>
 
