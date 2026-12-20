@@ -23,23 +23,38 @@ A group of three toggle buttons for light, dark and system. It sets `useColorMod
 
 ### CustomLanguageSwitch
 
-A select with one entry per language. It reports the chosen code and does not navigate. The app changes its route or its locale itself.
+A ghost button that shows the flag of the active language and opens a dropdown menu with one radio item per language. Each item shows the flag and the name of the language. It reports the chosen code and does not navigate. The app changes its route or its locale itself.
 
-| Prop      | Type                               | Description                                                               |
-| --------- | ---------------------------------- | ------------------------------------------------------------------------- |
-| `v-model` | `string`                           | Code of the active language. Required                                     |
-| `label`   | `string`                           | Accessible name of the select, for example "Language"                     |
-| `locales` | `{ code: string; name: string }[]` | The languages, each with its code and its own name, for example `Deutsch` |
+It is a dropdown menu and not a select, because the select writes a style element at run time, and a strict content security policy forbids that.
+
+| Prop       | Type                               | Default  | Description                                                               |
+| ---------- | ---------------------------------- | -------- | ------------------------------------------------------------------------- |
+| `v-model`  | `string`                           | required | Code of the active language                                               |
+| `label`    | `string`                           | required | Accessible name and title of the button, for example "Language: Deutsch"  |
+| `locales`  | `{ code: string; name: string }[]` | required | The languages, each with its code and its own name, for example `Deutsch` |
+| `showName` | `boolean`                          | `false`  | Show the name of the active language next to its flag, in a wider button  |
 
 ```vue
 <CustomLanguageSwitch
   v-model="locale"
-  label="Language"
+  label="Language: Deutsch"
   :locales="[
     { code: 'en-US', name: 'English' },
     { code: 'de-DE', name: 'Deutsch' },
   ]"
 />
+```
+
+### CustomLocaleFlag
+
+A small flag for a locale code, as inline SVG. The switch uses it, and you can use it in your own menus. It holds no text. It is decoration and hidden from assistive technology, so show the name of the language next to it.
+
+| Prop   | Type     | Description                                                                       |
+| ------ | -------- | --------------------------------------------------------------------------------- |
+| `code` | `string` | The locale code. `de-DE` and `en-US` have a flag, any other code shows a gray box |
+
+```vue
+<CustomLocaleFlag code="de-DE" />
 ```
 
 ## Navigation
