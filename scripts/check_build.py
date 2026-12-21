@@ -20,6 +20,16 @@ REQUIRED = [
     ".bg-destructive",
     ".border-border",
     ".rounded-md",
+    ".bg-severity-critical",
+    ".text-severity-critical-foreground",
+    ".bg-severity-high",
+    ".text-severity-high-foreground",
+    ".bg-severity-medium",
+    ".text-severity-medium-foreground",
+    ".bg-severity-low",
+    ".text-severity-low-foreground",
+    ".bg-severity-none",
+    ".text-severity-none-foreground",
 ]
 
 

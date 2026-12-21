@@ -69,6 +69,7 @@ tasks:
       - check:commit-signatures
       - check:commit-signoff
       - check:commit-subjects
+      - check:contrast
       - check:fixed-text
       - check:gitignore
       - check:license-headers
@@ -103,6 +104,11 @@ tasks:
       HEAD: '{{.HEAD | default "HEAD"}}'
     cmds:
       - python scripts/check_commits.py subjects "{{.BASE}}" "{{.HEAD}}"
+
+  check:contrast:
+    desc: Every severity token pair in tokens.css has at least 4.5:1 contrast in light and dark
+    cmds:
+      - python scripts/check_contrast.py
 
   check:scripts-lint:
     desc: Lint and format check of the Python scripts
