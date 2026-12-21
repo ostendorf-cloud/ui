@@ -57,6 +57,23 @@ A small flag for a locale code, as inline SVG. The switch uses it, and you can u
 <CustomLocaleFlag code="de-DE" />
 ```
 
+## Status
+
+### CustomSeverityBadge
+
+A badge for the severity of a vulnerability. It wraps `UiBadge` and gives each level one color from the severity tokens, in light and in dark. The label comes from the default slot, so the app passes it in its own language. Color alone does not carry the meaning, so the label must name the level.
+
+| Prop       | Type                                                  | Description                                |
+| ---------- | ----------------------------------------------------- | ------------------------------------------ |
+| `severity` | `'critical' \| 'high' \| 'medium' \| 'low' \| 'none'` | The level, which sets the colors. Required |
+| `class`    | `HTMLAttributes['class']`                             | Optional class                             |
+
+```vue
+<CustomSeverityBadge severity="high">High</CustomSeverityBadge>
+```
+
+The colors are the tokens `--severity-<level>` and `--severity-<level>-foreground` in `tokens.css`. An app can override them in its own CSS. It should then keep a contrast of 4.5:1 between each pair, which `task check:contrast` checks for the tokens of the library.
+
 ## Navigation
 
 ### CustomBreadcrumb

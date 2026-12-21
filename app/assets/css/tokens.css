@@ -2,7 +2,9 @@
 /*
  * The token file. This is the only place with color values.
  * A gray ramp with a slight cool tint, one restrained accent (primary) and one signal color
- * (destructive). An app overrides these variables in its own CSS, loaded after this file.
+ * (destructive). The severity colors (critical, high, medium, low, none) are pairs of a background
+ * and a foreground that pass 4.5:1 in light and dark, which `task check:contrast` checks. An app
+ * overrides these variables in its own CSS, loaded after this file.
  */
 
 :root {
@@ -31,6 +33,17 @@
   --accent-foreground: oklch(0.21 0.01 260);
   --destructive: oklch(0.5 0.19 27);
   --destructive-foreground: oklch(0.985 0 0);
+
+  --severity-critical: oklch(0.5 0.19 27);
+  --severity-critical-foreground: oklch(0.985 0 0);
+  --severity-high: oklch(0.5 0.14 50);
+  --severity-high-foreground: oklch(0.985 0 0);
+  --severity-medium: oklch(0.83 0.16 85);
+  --severity-medium-foreground: oklch(0.25 0.05 85);
+  --severity-low: oklch(0.5 0.13 255);
+  --severity-low-foreground: oklch(0.985 0 0);
+  --severity-none: oklch(0.5 0.01 260);
+  --severity-none-foreground: oklch(0.985 0 0);
 
   --border: oklch(0.915 0.004 260);
   --input: oklch(0.62 0.01 260);
@@ -71,6 +84,17 @@
   --accent-foreground: oklch(0.96 0.003 260);
   --destructive: oklch(0.7 0.16 25);
   --destructive-foreground: oklch(0.17 0.01 260);
+
+  --severity-critical: oklch(0.7 0.16 25);
+  --severity-critical-foreground: oklch(0.17 0.01 260);
+  --severity-high: oklch(0.75 0.15 55);
+  --severity-high-foreground: oklch(0.17 0.01 260);
+  --severity-medium: oklch(0.85 0.15 90);
+  --severity-medium-foreground: oklch(0.17 0.01 260);
+  --severity-low: oklch(0.75 0.11 250);
+  --severity-low-foreground: oklch(0.17 0.01 260);
+  --severity-none: oklch(0.72 0.01 260);
+  --severity-none-foreground: oklch(0.17 0.01 260);
 
   --border: oklch(0.3 0.006 260);
   --input: oklch(0.56 0.01 260);

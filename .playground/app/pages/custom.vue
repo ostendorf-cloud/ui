@@ -207,6 +207,17 @@ const messages = ['One', 'Two', 'Three']
     </section>
 
     <section class="space-y-4">
+      <h2 class="text-lg font-medium">Severity badge</h2>
+      <div class="flex flex-wrap gap-2">
+        <CustomSeverityBadge severity="critical">Critical</CustomSeverityBadge>
+        <CustomSeverityBadge severity="high">High</CustomSeverityBadge>
+        <CustomSeverityBadge severity="medium">Medium</CustomSeverityBadge>
+        <CustomSeverityBadge severity="low">Low</CustomSeverityBadge>
+        <CustomSeverityBadge severity="none">None</CustomSeverityBadge>
+      </div>
+    </section>
+
+    <section class="space-y-4">
       <h2 class="text-lg font-medium">Sidebar trigger and rail</h2>
       <UiSidebarProvider class="min-h-0">
         <CustomSidebarTrigger label="Toggle the sidebar" />
