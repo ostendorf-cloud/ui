@@ -30,6 +30,7 @@ tasks:
 
   build:
     desc: Build the playground as static files
+    run: once
     deps: [prepare]
     cmds:
       - pnpm exec nuxt generate .playground
@@ -82,6 +83,7 @@ tasks:
       - check:web-format
       - check:web-typecheck
       - check:web-build
+      - check:web-csp
       - check:wording
 
   check:commit-signatures:
@@ -174,6 +176,13 @@ tasks:
     cmds:
       - task: build
       - python scripts/check_build.py .playground/.output/public
+
+  check:web-csp:
+    desc: The playground works in Chromium under the content security policy of static-server 0.2.0
+    cmds:
+      - task: build
+      - pnpm exec playwright install chromium
+      - node scripts/check_csp.ts
 
   check:upstream:
     desc: The upstream components match the checksum manifest, so nobody edited them by hand

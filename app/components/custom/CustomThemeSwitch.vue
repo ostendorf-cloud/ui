@@ -2,10 +2,14 @@
 <script setup lang="ts">
 import { Monitor, Moon, Sun } from '@lucide/vue'
 
-// Light, dark or system. The choice is kept by @nuxtjs/color-mode and stored by it.
+// Light, dark or system as one icon button with a menu. The choice is kept by @nuxtjs/color-mode.
+// The button holds all three icons and the stylesheet of the layer shows the one that matches
+// `data-theme-preference` on the html element. A script in the head sets that attribute from the
+// stored choice before the first paint, so the icon is right at once and the server and the client
+// render the same DOM. System is never shown as the resolved light or dark.
 // The component holds no text: every label comes from the caller.
 const props = defineProps<{
-  /** The accessible name of the whole group, for example "Theme". */
+  /** The accessible name and the title of the button, for example "Theme". */
   label: string
   /** The name of the light choice. */
   lightLabel: string
@@ -24,28 +28,39 @@ const options = computed(() => [
 ])
 
 function choose(value: unknown) {
-  // A single toggle group reports an empty value when the active item is pressed again.
-  if (typeof value === 'string' && value !== '') colorMode.preference = value
+  if (typeof value !== 'string' || value === '') return
+  colorMode.preference = value
 }
+
+// Whoever sets the preference, a second switch or a settings page, the icon follows it.
+watch(
+  () => colorMode.preference,
+  (value) => {
+    document.documentElement.dataset.themePreference = value
+  },
+)
 </script>
 
 <template>
-  <UiToggleGroup
-    type="single"
-    variant="outline"
-    size="sm"
-    :aria-label="label"
-    :model-value="colorMode.preference"
-    @update:model-value="choose"
-  >
-    <UiToggleGroupItem
-      v-for="option in options"
-      :key="option.value"
-      :value="option.value"
-      :aria-label="option.label"
-      :title="option.label"
-    >
-      <component :is="option.icon" />
-    </UiToggleGroupItem>
-  </UiToggleGroup>
+  <UiDropdownMenu>
+    <UiDropdownMenuTrigger as-child>
+      <UiButton variant="ghost" size="icon" :aria-label="label" :title="label">
+        <Sun class="theme-icon theme-icon-light" />
+        <Moon class="theme-icon theme-icon-dark" />
+        <Monitor class="theme-icon theme-icon-system" />
+      </UiButton>
+    </UiDropdownMenuTrigger>
+    <UiDropdownMenuContent align="end" class="min-w-40">
+      <UiDropdownMenuRadioGroup :model-value="colorMode.preference" @update:model-value="choose">
+        <UiDropdownMenuRadioItem
+          v-for="option in options"
+          :key="option.value"
+          :value="option.value"
+        >
+          <component :is="option.icon" />
+          {{ option.label }}
+        </UiDropdownMenuRadioItem>
+      </UiDropdownMenuRadioGroup>
+    </UiDropdownMenuContent>
+  </UiDropdownMenu>
 </template>

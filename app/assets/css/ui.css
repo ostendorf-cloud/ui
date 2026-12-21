@@ -70,3 +70,15 @@
     @apply bg-background text-foreground font-sans antialiased;
   }
 }
+
+/* The icon of the theme switch. Every icon is hidden, and the one that matches the stored choice shows.
+   A script in the head sets the attribute before the first paint. Without it the choice is system. */
+.theme-icon {
+  display: none;
+}
+:root:not([data-theme-preference]) .theme-icon-system,
+[data-theme-preference='light'] .theme-icon-light,
+[data-theme-preference='dark'] .theme-icon-dark,
+[data-theme-preference='system'] .theme-icon-system {
+  display: block;
+}

@@ -30,9 +30,11 @@ const locales = [
             <NuxtLink :to="group.to">{{ group.label }}</NuxtLink>
           </UiButton>
         </nav>
-        <CustomLanguageSwitch v-model="locale" label="Language" :locales="locales" />
-        <CustomThemeSwitch
-          label="Theme"
+        <CustomHeaderControls
+          v-model="locale"
+          :locales="locales"
+          language-label="Language"
+          theme-label="Theme"
           light-label="Light"
           dark-label="Dark"
           system-label="System"

@@ -8,14 +8,14 @@ An own component wraps an upstream component. [Components of the library](compon
 
 ### CustomThemeSwitch
 
-A group of three toggle buttons for light, dark and system. It sets `useColorMode().preference` of `@nuxtjs/color-mode`, which stores the choice under the key `ui-color-mode`.
+One ghost icon button that opens a dropdown menu with a radio item for light, dark and system. The icon of the button is the stored choice: a sun, a moon or a monitor. System shows the monitor, never the resolved light or dark. The component sets `useColorMode().preference` of `@nuxtjs/color-mode`, which stores the choice under the key `ui-color-mode`. A script in the head, which the layer adds, sets `data-theme-preference` on the `html` element before the first paint, so the icon is right after a reload.
 
-| Prop          | Type     | Description                                       |
-| ------------- | -------- | ------------------------------------------------- |
-| `label`       | `string` | Accessible name of the group, for example "Theme" |
-| `lightLabel`  | `string` | Name of the light choice                          |
-| `darkLabel`   | `string` | Name of the dark choice                           |
-| `systemLabel` | `string` | Name of the choice that follows the system        |
+| Prop          | Type     | Description                                                  |
+| ------------- | -------- | ------------------------------------------------------------ |
+| `label`       | `string` | Accessible name and title of the button, for example "Theme" |
+| `lightLabel`  | `string` | Name of the light choice                                     |
+| `darkLabel`   | `string` | Name of the dark choice                                      |
+| `systemLabel` | `string` | Name of the choice that follows the system                   |
 
 ```vue
 <CustomThemeSwitch label="Theme" light-label="Light" dark-label="Dark" system-label="System" />
@@ -23,16 +23,15 @@ A group of three toggle buttons for light, dark and system. It sets `useColorMod
 
 ### CustomLanguageSwitch
 
-A ghost button that shows the flag of the active language and opens a dropdown menu with one radio item per language. Each item shows the flag and the name of the language. It reports the chosen code and does not navigate. The app changes its route or its locale itself.
+A ghost icon button that shows only the flag of the active language, never its name or its code, and opens a dropdown menu with one radio item per language. Each item shows the flag and the name of the language. It reports the chosen code and does not navigate. The app changes its route or its locale itself.
 
 It is a dropdown menu and not a select, because the select writes a style element at run time, and a strict content security policy forbids that.
 
-| Prop       | Type                               | Default  | Description                                                               |
-| ---------- | ---------------------------------- | -------- | ------------------------------------------------------------------------- |
-| `v-model`  | `string`                           | required | Code of the active language                                               |
-| `label`    | `string`                           | required | Accessible name and title of the button, for example "Language: Deutsch"  |
-| `locales`  | `{ code: string; name: string }[]` | required | The languages, each with its code and its own name, for example `Deutsch` |
-| `showName` | `boolean`                          | `false`  | Show the name of the active language next to its flag, in a wider button  |
+| Prop      | Type                               | Default  | Description                                                               |
+| --------- | ---------------------------------- | -------- | ------------------------------------------------------------------------- |
+| `v-model` | `string`                           | required | Code of the active language                                               |
+| `label`   | `string`                           | required | Accessible name and title of the button, for example "Language: Deutsch"  |
+| `locales` | `{ code: string; name: string }[]` | required | The languages, each with its code and its own name, for example `Deutsch` |
 
 ```vue
 <CustomLanguageSwitch
@@ -44,6 +43,37 @@ It is a dropdown menu and not a select, because the select writes a style elemen
   ]"
 />
 ```
+
+### CustomHeaderControls
+
+The language switch and the theme switch of a header as one group. The gap between them is fixed in the package, so a site cannot place them wrong. A header uses this group and not the two controls. With fewer than two locales it shows only the theme switch.
+
+| Prop            | Type                               | Default  | Description                                        |
+| --------------- | ---------------------------------- | -------- | -------------------------------------------------- |
+| `v-model`       | `string`                           | required | Code of the active language                        |
+| `locales`       | `{ code: string; name: string }[]` | required | The languages, each with its code and its own name |
+| `languageLabel` | `string`                           | required | Accessible name of the language switch             |
+| `themeLabel`    | `string`                           | required | Accessible name of the theme switch                |
+| `lightLabel`    | `string`                           | required | Name of the light choice                           |
+| `darkLabel`     | `string`                           | required | Name of the dark choice                            |
+| `systemLabel`   | `string`                           | required | Name of the choice that follows the system         |
+
+```vue
+<CustomHeaderControls
+  v-model="locale"
+  :locales="[
+    { code: 'en-US', name: 'English' },
+    { code: 'de-DE', name: 'Deutsch' },
+  ]"
+  language-label="Language"
+  theme-label="Theme"
+  light-label="Light"
+  dark-label="Dark"
+  system-label="System"
+/>
+```
+
+The controls add no inline style element and no style attribute, so they work under the content security policy of [static-server](https://github.com/ostendorf-cloud/static-server). The check `web-csp` proves it in Chromium.
 
 ### CustomLocaleFlag
 

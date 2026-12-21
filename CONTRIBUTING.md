@@ -19,6 +19,8 @@ Each check is its own task named `check:<name>`. CI runs one job per check, name
 
 `check:gitignore` fails when the `.gitignore` differs from the stacks in its managed region. `task gitignore:sync` renders the region again after a tool update. Add own lines below the region, with a comment that says why.
 
+`check:web-csp` serves the built playground under the content security policy of static-server 0.2.0 and drives the header controls in Chromium. `pnpm exec playwright install chromium` downloads the browser. On a CI runner, `pnpm exec playwright install-deps chromium` installs its system libraries.
+
 ## Commits and pull requests
 
 - Conventional Commit: `type(scope): subject`, at most 72 characters.
