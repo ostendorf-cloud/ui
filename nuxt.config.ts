@@ -6,6 +6,9 @@ import tailwindcss from '@tailwindcss/vite'
 // also from node_modules, so every path is built from the location of this file.
 const appDir = fileURLToPath(new URL('./app', import.meta.url))
 
+// The key under which @nuxtjs/color-mode stores the choice. The script in the head reads the same key.
+const colorModeKey = 'ui-color-mode'
+
 export default defineNuxtConfig({
   modules: ['shadcn-nuxt', '@nuxtjs/color-mode'],
 
@@ -17,6 +20,19 @@ export default defineNuxtConfig({
 
   // Tokens and Tailwind in one entry file. It also tells Tailwind to scan the layer source.
   css: [`${appDir}/assets/css/ui.css`],
+
+  // Sets the stored choice on the html element before the first paint, so the icon of the theme switch is
+  // right at once. The script is static, so static-server hashes it for the policy.
+  app: {
+    head: {
+      script: [
+        {
+          innerHTML: `try{document.documentElement.dataset.themePreference=localStorage.getItem('${colorModeKey}')||'system'}catch(e){document.documentElement.dataset.themePreference='system'}`,
+          tagPosition: 'head',
+        },
+      ],
+    },
+  },
 
   vite: {
     plugins: [tailwindcss()],
@@ -32,6 +48,6 @@ export default defineNuxtConfig({
     classSuffix: '',
     preference: 'system',
     fallback: 'light',
-    storageKey: 'ui-color-mode',
+    storageKey: colorModeKey,
   },
 })

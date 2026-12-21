@@ -55,7 +55,7 @@ export default defineNuxtConfig({
 ```
 
 - The app needs `typescript` as a dependency, because Vue resolves the prop types of the components with it.
-- The upstream components are available as `UiButton`, `UiCard` and so on. The own components are available as `CustomThemeSwitch` and so on. They hold no text: every label is a prop.
+- The upstream components are available as `UiButton`, `UiCard` and so on. The own components are available as `CustomThemeSwitch` and so on. They hold no text: every label is a prop. A header places the language switch and the theme switch with `CustomHeaderControls`, not as two separate controls. If the app wraps the theme switch in `ClientOnly` with a fallback of a fixed width, the fallback is one icon button now (`size-9`).
 - The layer loads Tailwind 4 and scans its own components, so the app needs no extra source rule for the library.
 - The app sets its brand by overriding the CSS variables of the tokens in its own CSS, loaded after the layer. It never changes a component. The tokens are in `app/assets/css/tokens.css`.
 - Colors are semantic variables with a light and a dark value. The theme is set by `@nuxtjs/color-mode` with the class `dark` on the `html` element.
