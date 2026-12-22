@@ -9,6 +9,8 @@ git config core.hooksPath hooks/git
 
 The commit hook needs `python3` on the path.
 
+The rules for changing a component are in [`.claude/skills/ui-library/SKILL.md`](.claude/skills/ui-library/SKILL.md), and Claude Code loads them by itself.
+
 ## Checks
 
 ```sh
