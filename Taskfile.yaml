@@ -84,6 +84,7 @@ tasks:
       - check:web-typecheck
       - check:web-build
       - check:web-csp
+      - check:web-pages
       - check:wording
 
   check:commit-signatures:
@@ -183,6 +184,13 @@ tasks:
       - task: build
       - pnpm exec playwright install chromium
       - node scripts/check_csp.ts
+
+  check:web-pages:
+    desc: Every page of the playground renders in Chromium without an error
+    cmds:
+      - task: build
+      - pnpm exec playwright install chromium
+      - node scripts/check_pages.ts
 
   check:upstream:
     desc: The upstream components match the checksum manifest, so nobody edited them by hand

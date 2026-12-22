@@ -18,31 +18,33 @@ const locales = [
 </script>
 
 <template>
-  <div class="min-h-screen">
-    <header class="sticky top-0 z-40 border-b bg-background">
-      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-        <NuxtLink to="/" class="text-sm font-semibold">UI library</NuxtLink>
-        <nav
-          aria-label="Groups"
-          class="order-last flex basis-full flex-wrap items-center gap-1 lg:order-none lg:flex-1 lg:basis-auto"
-        >
-          <UiButton v-for="group in groups" :key="group.to" variant="ghost" size="sm" as-child>
-            <NuxtLink :to="group.to">{{ group.label }}</NuxtLink>
-          </UiButton>
-        </nav>
-        <CustomHeaderControls
-          v-model="locale"
-          :locales="locales"
-          language-label="Language"
-          theme-label="Theme"
-          light-label="Light"
-          dark-label="Dark"
-          system-label="System"
-        />
-      </div>
-    </header>
-    <main class="mx-auto max-w-6xl px-4 py-10">
-      <NuxtPage />
-    </main>
-  </div>
+  <UiTooltipProvider>
+    <div class="min-h-screen">
+      <header class="sticky top-0 z-40 border-b bg-background">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+          <NuxtLink to="/" class="text-sm font-semibold">UI library</NuxtLink>
+          <nav
+            aria-label="Groups"
+            class="order-last flex basis-full flex-wrap items-center gap-1 lg:order-none lg:flex-1 lg:basis-auto"
+          >
+            <UiButton v-for="group in groups" :key="group.to" variant="ghost" size="sm" as-child>
+              <NuxtLink :to="group.to">{{ group.label }}</NuxtLink>
+            </UiButton>
+          </nav>
+          <CustomHeaderControls
+            v-model="locale"
+            :locales="locales"
+            language-label="Language"
+            theme-label="Theme"
+            light-label="Light"
+            dark-label="Dark"
+            system-label="System"
+          />
+        </div>
+      </header>
+      <main class="mx-auto max-w-6xl px-4 py-10">
+        <NuxtPage />
+      </main>
+    </div>
+  </UiTooltipProvider>
 </template>
