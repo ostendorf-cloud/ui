@@ -74,7 +74,9 @@ export default defineNuxtConfig({
 
 ## Content security policy
 
-The charts work under a policy whose `style-src` has no `'unsafe-inline'`, such as `style-src 'self'`. The layer does this with a Vite plugin that replaces the modules of the charts which write styles. The app configures nothing for it. This section covers the charts: the scroll area and the resizable panels still write styles that such a policy blocks.
+The charts, the resizable panels, the scroll area, the select and the combobox work under the content security policy of [static-server](https://github.com/ostendorf-cloud/static-server): `style-src 'self'` plus the hashes of the served document. The app configures nothing for it.
+
+For the charts, a Vite plugin of the layer replaces the modules which write styles, so they work without a hash. For the other four, the layer adds `<style media="not all">` elements to the head. They style nothing, and their hashes allow the elements with the same text that reka-ui adds at run time. A policy that does not hash the document needs the hashes of these elements added by hand. The splitter still reports one violation for an empty style element when it sets a cursor, and the cursor changes all the same.
 
 At run time, `componentToString` returns an element, although its type says `string`. Pass the result to the `template` of `UiChartCrosshair`, or use it as a function in the `triggers` of `UiChartTooltip`. Both accept an element. Do not treat it as text.
 

@@ -25,8 +25,6 @@ One ghost icon button that opens a dropdown menu with a radio item for light, da
 
 A ghost icon button that shows only the flag of the active language, never its name or its code, and opens a dropdown menu with one radio item per language. Each item shows the flag and the name of the language. It reports the chosen code and does not navigate. The app changes its route or its locale itself.
 
-It is a dropdown menu and not a select, because the select writes a style element at run time, and a strict content security policy forbids that.
-
 | Prop      | Type                               | Default  | Description                                                               |
 | --------- | ---------------------------------- | -------- | ------------------------------------------------------------------------- |
 | `v-model` | `string`                           | required | Code of the active language                                               |
