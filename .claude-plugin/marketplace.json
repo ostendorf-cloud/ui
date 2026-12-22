@@ -1,0 +1,15 @@
+{
+  "name": "ui",
+  "owner": {
+    "name": "ostendorf-cloud"
+  },
+  "metadata": {
+    "description": "Skills for the UI library @ostendorf-cloud/ui"
+  },
+  "plugins": [
+    {
+      "name": "ui",
+      "source": "./"
+    }
+  ]
+}

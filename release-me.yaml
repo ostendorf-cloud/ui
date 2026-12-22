@@ -9,3 +9,6 @@ files:
   - path: package.json
     updater: json
     key: version
+  - path: .claude-plugin/plugin.json
+    updater: json
+    key: version

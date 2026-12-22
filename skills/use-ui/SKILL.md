@@ -1,0 +1,33 @@
+---
+name: use-ui
+description: 'How a Nuxt app uses the package @ostendorf-cloud/ui: install, layer, component names, labels, tokens. Use when adding the library to an app or when a screen of such an app needs a component.'
+license: Apache-2.0
+---
+
+# use-ui
+
+## Set up
+
+- Add the package from npmjs.com: `pnpm add @ostendorf-cloud/ui`. It needs no `.npmrc` and no token.
+- Only an install from GitHub Packages needs `@ostendorf-cloud:registry=https://npm.pkg.github.com` in the `.npmrc` of the app and a token. The token never goes into the repository.
+- Extend the layer in `nuxt.config.ts`: `extends: ['@ostendorf-cloud/ui']`.
+- The app has `typescript` 5 or 6 as a dependency.
+- The layer brings Tailwind 4 and registers its own source. Add no `@source` for the library and no second Tailwind setup.
+
+## Components
+
+- Components need no import. Upstream shadcn-vue components are `Ui<File>`, for example `UiButton`. Own components are `Custom<File>`, for example `CustomThemeSwitch`.
+- Look for a component in the [list of components](https://github.com/ostendorf-cloud/ui/blob/main/docs/components.md) first.
+- Where that page names a `Custom` component for a `Ui` component with fixed English text, use the `Custom` one.
+- `Custom` components hold no text. Pass every label as a prop, and the label of `CustomSeverityBadge` in its default slot. The props are in [Own components](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md).
+- Import a composable from `#ui/components/ui/<group>`, for example `useSidebar` from `#ui/components/ui/sidebar`. The path of each one is in [Composables](https://github.com/ostendorf-cloud/ui/blob/main/docs/composables.md).
+- Put the language and the theme switch in a header with `CustomHeaderControls`.
+
+## Brand
+
+- Override the CSS variables of `app/assets/css/tokens.css` of the package in a CSS file of the app, for light in `:root` and for dark in `.dark`.
+- `@nuxtjs/color-mode` comes with the layer and sets the class `dark` on `html`. Do not configure it again.
+
+## Never
+
+- Edit or copy a file of the package.

@@ -2,7 +2,7 @@
 
 ## Releases
 
-Releases are cut with `release-me`, which is pinned in `mise.toml`. It keeps one release pull request open with the version and the changelog from the commits. The merge of that pull request creates the tag and the release. The publish job of the same workflow then publishes one tarball to GitHub Packages and to npmjs.com, each in its own step. A registry that already has the version is skipped, so a repeated run does not fail.
+Releases are cut with `release-me`, which is pinned in `mise.toml`. It keeps one release pull request open with the version and the changelog from the commits. The merge of that pull request creates the tag and the release. The publish job of the same workflow then publishes one tarball to GitHub Packages and to npmjs.com, each in its own step. A registry that already has the version is skipped, so a repeated run does not fail. A release also raises the version in `.claude-plugin/plugin.json`, and plugin users get a changed skill with that release.
 
 The version comes from the Conventional Commits since the last tag. A changed prop or a removed component is a major version: the squash commit of that change has `!` after the type and a `BREAKING CHANGE:` footer.
 

@@ -60,6 +60,23 @@ export default defineNuxtConfig({
 - The app sets its brand by overriding the CSS variables of the tokens in its own CSS, loaded after the layer. It never changes a component. The tokens are in `app/assets/css/tokens.css`.
 - Colors are semantic variables with a light and a dark value. The theme is set by `@nuxtjs/color-mode` with the class `dark` on the `html` element.
 
+## Skill for coding agents
+
+The skill `use-ui` tells a coding agent how an app uses the library: install, layer, component names, labels and tokens. Install it in one of two ways, one of them is enough.
+
+As a plugin, for Claude Code:
+
+```sh
+claude plugin marketplace add ostendorf-cloud/ui
+claude plugin install ui@ui
+```
+
+With `npx skills`, run in the folder of the app, for Claude Code, Codex and Antigravity:
+
+```sh
+npx skills add ostendorf-cloud/ui --skill use-ui -a claude-code -a codex -a antigravity
+```
+
 ## Next
 
 - [Components of the library](components.md) lists the upstream groups and which own component replaces which.

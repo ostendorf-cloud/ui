@@ -74,6 +74,7 @@ Run `pnpm nuxt dev`. The page shows a button in the neutral default tokens.
 - [Own components](docs/custom-components.md)
 - [Composables](docs/composables.md)
 - [Releases and updates](docs/releases.md)
+- [Skill for coding agents](docs/using-in-an-app.md#skill-for-coding-agents)
 
 ## 🤝 Contributing
 

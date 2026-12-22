@@ -1,0 +1,10 @@
+{
+  "name": "ui",
+  "version": "0.2.0",
+  "description": "How a Nuxt app uses the UI library @ostendorf-cloud/ui",
+  "author": {
+    "name": "ostendorf-cloud"
+  },
+  "repository": "https://github.com/ostendorf-cloud/ui",
+  "license": "Apache-2.0"
+}
