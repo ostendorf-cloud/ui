@@ -21,7 +21,7 @@ Each check is its own task named `check:<name>`. CI runs one job per check, name
 
 `check:gitignore` fails when the `.gitignore` differs from the stacks in its managed region. `task gitignore:sync` renders the region again after a tool update. Add own lines below the region, with a comment that says why.
 
-`check:web-csp` serves the built playground under the content security policy of static-server 0.2.0 and drives the header controls in Chromium. `pnpm exec playwright install chromium` downloads the browser. On a CI runner, `pnpm exec playwright install-deps chromium` installs its system libraries.
+`check:web-csp` serves the built playground under the content security policy of static-server 0.2.0 and drives the header controls and the chart page in Chromium. `pnpm exec playwright install chromium` downloads the browser. On a CI runner, `pnpm exec playwright install-deps chromium` installs its system libraries.
 
 `check:web-pages` opens every page under `.playground/app/pages` of the built playground in Chromium, without a content security policy. It fails on a console error, a page error, a failed request, a response of 400 or more, and on a page without exactly one `h1` inside `main`. It also fails on a dynamic route such as `[id].vue`, because it has no value for the parameter. It needs the same browser as `check:web-csp`.
 

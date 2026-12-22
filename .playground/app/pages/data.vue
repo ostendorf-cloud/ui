@@ -1,23 +1,12 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import { VisAxis, VisLine, VisXYContainer } from '@unovis/vue'
 import { Inbox, Info } from '@lucide/vue'
-import type { ChartConfig } from '#ui/components/ui/chart'
 
 const rows = [
   { id: 'T-1', title: 'Write the contract', status: 'Done', amount: 12 },
   { id: 'T-2', title: 'Build the runner', status: 'Running', amount: 48 },
   { id: 'T-3', title: 'Review the plan', status: 'Waiting', amount: 7 },
 ]
-
-const points = [
-  { x: 0, y: 4 },
-  { x: 1, y: 9 },
-  { x: 2, y: 6 },
-  { x: 3, y: 12 },
-  { x: 4, y: 10 },
-]
-const chartConfig = { value: { label: 'Value', color: 'var(--chart-1)' } } satisfies ChartConfig
 
 const open = ref(true)
 </script>
@@ -181,21 +170,6 @@ const open = ref(true)
         <UiCarouselPrevious />
         <UiCarouselNext />
       </UiCarousel>
-    </section>
-
-    <section class="space-y-4">
-      <h2 class="text-lg font-medium">Chart</h2>
-      <UiChartContainer :config="chartConfig" class="h-48 max-w-lg">
-        <VisXYContainer :data="points">
-          <VisLine
-            :x="(d: (typeof points)[number]) => d.x"
-            :y="(d: (typeof points)[number]) => d.y"
-            color="var(--color-value)"
-          />
-          <VisAxis type="x" />
-          <VisAxis type="y" />
-        </VisXYContainer>
-      </UiChartContainer>
     </section>
   </div>
 </template>

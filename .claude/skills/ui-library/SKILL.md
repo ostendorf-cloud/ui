@@ -1,7 +1,7 @@
 ---
 name: ui-library
 description: 'Rules for changing this library: upstream shadcn-vue components, own components, tokens, updates, releases. Use when adding, changing or updating a component.'
-paths: 'app/components/**, app/assets/css/**, .playground/**, components.json, scripts/upstream_text.json'
+paths: 'app/components/**, app/csp/**, app/assets/css/**, .playground/**, components.json, scripts/upstream_text.json'
 license: Apache-2.0
 metadata:
   internal: true
@@ -14,6 +14,7 @@ metadata:
 - The library is a Nuxt layer that ships its source files. It is published to npmjs.com and GitHub Packages with the same version.
 - `app/components/ui/` holds the unmodified output of the pinned shadcn-vue CLI. Only `task generate` changes it.
 - `app/components/custom/` holds the own components, with the prefix `Custom`.
+- `app/csp/` holds replacements for modules that write styles, which a strict content security policy blocks. `app/csp/plugin.ts` swaps them in. When an update changes `ui/chart/ChartStyle.vue`, `ui/chart/utils.ts` or `styles/css.js` of unovis, compare the replacement.
 - `app/assets/css/tokens.css` is the only place with color values. Every token has a light and a dark value.
 - An upstream component with fixed text is wrapped in `app/components/custom/`, and the text becomes a required prop. A part that cannot be wrapped is listed with a reason under `gaps` in `scripts/upstream_text.json`.
 

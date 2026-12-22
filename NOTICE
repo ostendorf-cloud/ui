@@ -3,3 +3,9 @@ ui
 This product includes components of shadcn-vue (https://github.com/unovue/shadcn-vue),
 which are licensed under the MIT license. They live under app/components/ui/.
 The license text is in licenses/shadcn-vue-MIT.txt.
+
+app/csp/ChartStyle.vue and app/csp/chart-utils.ts are based on components of shadcn-vue,
+under the same MIT license.
+
+app/csp/unovis-css.ts is based on styles/css.js of unovis (https://github.com/f5/unovis),
+which is licensed under the Apache License 2.0. The license text is in LICENSE.

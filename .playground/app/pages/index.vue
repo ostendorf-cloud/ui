@@ -14,6 +14,7 @@
           'overlays',
           'navigation',
           'data',
+          'charts',
           'conversation',
           'custom',
         ]"

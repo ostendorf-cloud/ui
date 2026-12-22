@@ -72,6 +72,12 @@ export default defineNuxtConfig({
 
 `UiSidebarProvider` brings its own provider, so tooltips inside it work without this one.
 
+## Content security policy
+
+The charts work under a policy whose `style-src` has no `'unsafe-inline'`, such as `style-src 'self'`. The layer does this with a Vite plugin that replaces the modules of the charts which write styles. The app configures nothing for it. This section covers the charts: the scroll area and the resizable panels still write styles that such a policy blocks.
+
+At run time, `componentToString` returns an element, although its type says `string`. Pass the result to the `template` of `UiChartCrosshair`, or use it as a function in the `triggers` of `UiChartTooltip`. Both accept an element. Do not treat it as text.
+
 ## Skill for coding agents
 
 The skill `use-ui` tells a coding agent how an app uses the library: install, layer, component names, labels and tokens. Install it in one of two ways, one of them is enough.
