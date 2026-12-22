@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
+import { cspReplacements } from './app/csp/plugin'
 
 // The layer is a directory of source files. An app that extends it reads them in place,
 // also from node_modules, so every path is built from the location of this file.
@@ -34,8 +35,11 @@ export default defineNuxtConfig({
     },
   },
 
+  // The policy of static-server has no 'unsafe-inline'. The plugin swaps the modules that write styles.
+  // `nuxt dev` bundles unovis ahead of time, so the dependency optimizer needs the plugin as well.
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), cspReplacements()],
+    optimizeDeps: { rolldownOptions: { plugins: [cspReplacements()] } },
   },
 
   shadcn: {

@@ -6,6 +6,7 @@ const groups = [
   { to: '/overlays', label: 'Overlays' },
   { to: '/navigation', label: 'Navigation' },
   { to: '/data', label: 'Data display' },
+  { to: '/charts', label: 'Charts' },
   { to: '/conversation', label: 'Conversation' },
   { to: '/custom', label: 'Custom' },
 ]

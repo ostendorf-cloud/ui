@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Serves the built playground under the Content-Security-Policy of static-server 0.2.0 and drives the
-// header controls in Chromium. It fails on a policy violation, a console error, a page error or a
-// failed request. At the end it adds a style element on purpose and must see the violation, so the
-// check cannot pass while it is blind.
+// header controls and the chart page in Chromium. It checks the series color and the tooltip. It fails
+// on a policy violation, a console error, a page error or a failed request. At the end it adds a style
+// element on purpose and must see the violation, so the check cannot pass while it is blind.
 //
 // Usage: node scripts/check_csp.ts [directory]
 import { createHash } from 'node:crypto'
@@ -208,6 +208,41 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.themePreference === 'light')
   await expectIcon('light', 'after the preference was set from outside')
 
+  // The chart page, opened through its link: the line and the tooltip have the series color.
+  await page.getByRole('link', { name: 'Charts', exact: true }).click()
+  const chart = page.locator('[data-slot="chart"]')
+  const line = chart.locator('path[stroke="var(--color-value)"]').first()
+  await line.waitFor()
+  // The computed value of --chart-1, as the browser writes it for a color property.
+  const series = await page.evaluate(() => {
+    const probe = document.createElement('div')
+    probe.style.color = 'var(--chart-1)'
+    document.body.append(probe)
+    const { color } = getComputedStyle(probe)
+    probe.remove()
+    return color
+  })
+  const stroke = await line.evaluate((path) => getComputedStyle(path).stroke)
+  if (stroke !== series) problems.push(`the stroke of the line is ${stroke}, not ${series}`)
+  if ((await page.locator('style[data-unovis]').count()) !== 0) {
+    problems.push('unovis added a style element')
+  }
+
+  const box = await chart.boundingBox()
+  if (!box) throw new Error('the chart has no box')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  // The tooltip of the middle point: its label is the x value 2, its value 6.
+  const tooltip = chart.locator('div.shadow-xl')
+  await tooltip.waitFor({ state: 'visible' })
+  const text = (await tooltip.innerText()).split(/\s+/).join(' ').trim()
+  if (text !== '2 Value 6') problems.push(`the tooltip says "${text}", not "2 Value 6"`)
+  const indicator = await tooltip
+    .locator('div[style*="--color-bg"]')
+    .evaluate((element) => getComputedStyle(element).backgroundColor)
+  if (indicator !== series) {
+    problems.push(`the indicator of the tooltip is ${indicator}, not ${series}`)
+  }
+
   // Self-test: a style element added at run time must be blocked.
   const before = violations.length
   selfTest = true
@@ -237,5 +272,5 @@ if (problems.length > 0) {
   process.exit(1)
 }
 console.log(
-  'check_csp: no violation, no error and no failed request, and the self-test saw its style violation',
+  'check_csp: no violation, no error and no failed request, the chart and its tooltip have the series color, and the self-test saw its style violation',
 )
