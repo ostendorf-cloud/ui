@@ -13,6 +13,7 @@ license: Apache-2.0
 - Extend the layer in `nuxt.config.ts`: `extends: ['@ostendorf-cloud/ui']`.
 - The app has `typescript` 5 or 6 as a dependency.
 - The layer brings Tailwind 4 and registers its own source. Add no `@source` for the library and no second Tailwind setup.
+- Put `UiTooltipProvider` once around the content in `app.vue`. A `UiTooltip` with no provider above it fails with error 500. `UiSidebarProvider` brings its own.
 
 ## Components
 

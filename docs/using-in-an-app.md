@@ -60,6 +60,18 @@ export default defineNuxtConfig({
 - The app sets its brand by overriding the CSS variables of the tokens in its own CSS, loaded after the layer. It never changes a component. The tokens are in `app/assets/css/tokens.css`.
 - Colors are semantic variables with a light and a dark value. The theme is set by `@nuxtjs/color-mode` with the class `dark` on the `html` element.
 
+`UiTooltip` needs a `UiTooltipProvider` above it. Without one, the page fails with error 500 and the message "Injection `Symbol(reka-ui…:TooltipProviderContext)` not found". Put the provider once around the content of the app in `app.vue`:
+
+```vue
+<template>
+  <UiTooltipProvider>
+    <NuxtPage />
+  </UiTooltipProvider>
+</template>
+```
+
+`UiSidebarProvider` brings its own provider, so tooltips inside it work without this one.
+
 ## Skill for coding agents
 
 The skill `use-ui` tells a coding agent how an app uses the library: install, layer, component names, labels and tokens. Install it in one of two ways, one of them is enough.
