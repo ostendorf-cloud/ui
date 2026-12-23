@@ -1,16 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Serves the built playground under the Content-Security-Policy of static-server 0.2.0 and drives the
-// header controls and the chart page in Chromium. It checks the series color and the tooltip. It fails
-// on a policy violation, a console error, a page error or a failed request. At the end it adds a style
-// element on purpose and must see the violation, so the check cannot pass while it is blind.
+// header controls, the chart page and the page /csp in Chromium. It checks the series color and the
+// tooltip of the chart. It fails on a policy violation, a console error, a page error or a failed
+// request. At the end it adds a style element on purpose and must see the violation, so the check
+// cannot pass while it is blind.
+//
+// Before the browser starts, it compares the style elements with media "not all" in the served head
+// with the texts that the installed reka-ui writes at run time.
+//
+// One violation is expected: the splitter appends an empty style element before it sets its text, and
+// static-server 0.2.0 hashes no empty element. It is ignored while the check drives the splitter.
 //
 // Usage: node scripts/check_csp.ts [directory]
 import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, resolve, sep } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from '@playwright/test'
 
 const root = resolve(process.argv[2] ?? '.playground/.output/public')
@@ -55,6 +63,77 @@ function inlineHashes(html: string): { scripts: string[]; styles: string[] } {
     }
   }
   return { scripts: [...scripts], styles: [...styles] }
+}
+
+const rekaDist = fileURLToPath(new URL('../node_modules/reka-ui/dist', import.meta.url))
+
+// The texts of the style elements in the templates of reka-ui. The layer does not use the generic
+// Viewport, and `vapor` is a second build of the same components.
+async function viewportStyles(): Promise<string[]> {
+  const texts: string[] = []
+  for (const name of await readdir(rekaDist, { recursive: true })) {
+    const file = name.split(sep).join('/')
+    if (!file.endsWith('.js') || file.startsWith('vapor/') || file === 'Viewport/Viewport.js') {
+      continue
+    }
+    const source = await readFile(join(rekaDist, file), 'utf8')
+    const elements = source.match(/as: "style"/g)?.length ?? 0
+    const found = [...source.matchAll(/as: "style"[\s\S]*?createTextVNode\(("(?:[^"\\]|\\.)*")/g)]
+    if (found.length !== elements) {
+      throw new Error(`reka-ui ${file}: ${elements} style elements, ${found.length} texts read`)
+    }
+    texts.push(...found.map((match) => JSON.parse(match[1]) as string))
+  }
+  return texts
+}
+
+// The texts that the splitter of reka-ui writes for the drag cursor, read by running its code with
+// a document that only keeps the text.
+async function splitterStyles(): Promise<string[]> {
+  const element = { textContent: '' }
+  const fake = {
+    createElement: () => element,
+    head: { appendChild: () => {}, removeChild: () => {} },
+  }
+  const url = pathToFileURL(join(rekaDist, 'utils/style.js')).href
+  const splitter = (await import(url)) as {
+    resetGlobalCursorStyle: () => void
+    setGlobalCursorStyle: (state: string, flags: number) => void
+  }
+  const texts = new Set<string>()
+  Object.assign(globalThis, { document: fake })
+  try {
+    for (const state of ['horizontal', 'vertical', 'intersection']) {
+      for (let flags = 0; flags < 16; flags++) {
+        splitter.resetGlobalCursorStyle()
+        splitter.setGlobalCursorStyle(state, flags)
+        texts.add(element.textContent)
+      }
+    }
+  } finally {
+    Reflect.deleteProperty(globalThis, 'document')
+  }
+  return [...texts]
+}
+
+// Compares both directions, so a copy that reka-ui no longer writes fails as well.
+async function compareStyles(html: string): Promise<string[]> {
+  const copies = new Set(
+    [...html.matchAll(/<style\b[^>]*\smedia="not all"[^>]*>([\s\S]*?)<\/style>/gi)].map(
+      (match) => match[1],
+    ),
+  )
+  const written = new Set([...(await viewportStyles()), ...(await splitterStyles())])
+  return [
+    ...[...written]
+      .filter((text) => !copies.has(text))
+      .map((text) => `nuxt.config.ts lacks this style text of reka-ui: ${JSON.stringify(text)}`),
+    ...[...copies]
+      .filter((text) => !written.has(text))
+      .map(
+        (text) => `nuxt.config.ts has a style text reka-ui does not write: ${JSON.stringify(text)}`,
+      ),
+  ]
 }
 
 const types: Record<string, string> = {
@@ -114,6 +193,11 @@ const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 const problems: string[] = []
 const violations: string[] = []
 let selfTest = false
+// The hash of the empty text. Chromium names the hash of a blocked element in its console message.
+const emptyHash = hashSource('')
+let splitterSteps = false
+let emptyReports = 0
+problems.push(...(await compareStyles(await (await fetch(`${origin}/csp`)).text())))
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage()
@@ -126,6 +210,12 @@ try {
     const text = message.text()
     if (text.startsWith('CSP violation: ')) {
       violations.push(text.slice('CSP violation: '.length))
+    } else if (
+      splitterSteps &&
+      message.type() === 'error' &&
+      text.includes(`a hash (${emptyHash})`)
+    ) {
+      emptyReports++
     } else if (message.type() === 'error' && !selfTest) {
       problems.push(`console error: ${text}`)
     }
@@ -243,6 +333,70 @@ try {
     problems.push(`the indicator of the tooltip is ${indicator}, not ${series}`)
   }
 
+  // The components for which reka-ui adds a style element at run time.
+  await page.goto(`${origin}/csp`, { waitUntil: 'networkidle' })
+  const expectSheet = async (component: string) => {
+    const style = page.locator(`[data-reka-${component}-viewport] + style`)
+    if (!(await style.evaluate((element: HTMLStyleElement) => element.sheet !== null))) {
+      problems.push(`the style element of the ${component} viewport has no stylesheet`)
+    }
+  }
+  await expectSheet('scroll-area')
+
+  const expectCursor = async (value: string, where: string) => {
+    try {
+      await page.waitForFunction(
+        (cursor) => getComputedStyle(document.body).cursor === cursor,
+        value,
+        { timeout: 2000 },
+      )
+    } catch {
+      const actual = await page.evaluate(() => getComputedStyle(document.body).cursor)
+      problems.push(`${where}: the cursor is ${actual}, not ${value}`)
+    }
+  }
+  const handle = await page.locator('[data-slot="resizable-handle"]').boundingBox()
+  const group = await page.locator('[data-slot="resizable-panel-group"]').boundingBox()
+  if (!handle || !group) throw new Error('/csp shows no resizable panels')
+  const x = handle.x + handle.width / 2
+  const y = handle.y + handle.height / 2
+  const violationsBefore = violations.length
+  splitterSteps = true
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 10, y, { steps: 5 })
+  await expectCursor('ew-resize', 'during the drag')
+  // The move that reaches a limit still resizes. The next move past it shows the limit cursor.
+  await page.mouse.move(group.x + group.width - 5, y, { steps: 5 })
+  await page.mouse.move(group.x + group.width - 2, y)
+  await expectCursor('w-resize', 'past the right limit')
+  await page.mouse.move(group.x + 5, y, { steps: 5 })
+  await page.mouse.move(group.x + 2, y)
+  await expectCursor('e-resize', 'past the left limit')
+  await page.mouse.up()
+  await page.mouse.move(group.x + group.width + 100, y, { steps: 5 })
+  await expectCursor('auto', 'after the release')
+  await page.waitForTimeout(500)
+  splitterSteps = false
+  // Each ignored console message has one violation event. Drop as many events as messages.
+  for (let index = violations.length - 1; index >= violationsBefore && emptyReports > 0; index--) {
+    if (violations[index] !== 'style-src-elem inline') continue
+    violations.splice(index, 1)
+    emptyReports--
+  }
+  if (emptyReports > 0) problems.push(`${emptyReports} console messages have no violation event`)
+
+  await page.getByRole('combobox', { name: 'Framework', exact: true }).click()
+  await page.getByRole('option', { name: 'Astro' }).waitFor()
+  await expectSheet('select')
+  await page.keyboard.press('Escape')
+  await page.getByRole('option', { name: 'Astro' }).waitFor({ state: 'detached' })
+
+  await page.getByText('Show all').click()
+  await page.getByRole('option', { name: 'Astro' }).waitFor()
+  await expectSheet('combobox')
+  await page.keyboard.press('Escape')
+
   // Self-test: a style element added at run time must be blocked.
   const before = violations.length
   selfTest = true
@@ -272,5 +426,5 @@ if (problems.length > 0) {
   process.exit(1)
 }
 console.log(
-  'check_csp: no violation, no error and no failed request, the chart and its tooltip have the series color, and the self-test saw its style violation',
+  'check_csp: the style texts match reka-ui, no violation but the empty splitter element, no error and no failed request, the chart and its tooltip have the series color, and the self-test saw its style violation',
 )

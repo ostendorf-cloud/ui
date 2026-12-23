@@ -10,6 +10,28 @@ const appDir = fileURLToPath(new URL('./app', import.meta.url))
 // The key under which @nuxtjs/color-mode stores the choice. The script in the head reads the same key.
 const colorModeKey = 'ui-color-mode'
 
+// reka-ui adds style elements with these texts at run time: the hidden scrollbars of the scroll area,
+// the select and the combobox, and the drag cursor of the splitter. A content security policy that
+// hashes the served document blocks them, unless the document has a style element with the same text.
+// The copies in the head match no medium, so they style nothing. The check `web-csp` compares them
+// with the installed reka-ui.
+const rekaStyles = [
+  ' /* Hide scrollbars cross-browser and enable momentum scroll for touch devices */ [data-reka-scroll-area-viewport] { scrollbar-width:none; -ms-overflow-style:none; -webkit-overflow-scrolling:touch; } [data-reka-scroll-area-viewport]::-webkit-scrollbar { display:none; } ',
+  ' /* Hide scrollbars cross-browser and enable momentum scroll for touch devices */ [data-reka-select-viewport] { scrollbar-width:none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch; } [data-reka-select-viewport]::-webkit-scrollbar { display: none; } ',
+  ' /* Hide scrollbars cross-browser and enable momentum scroll for touch devices */ [data-reka-combobox-viewport] { scrollbar-width:none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch; } [data-reka-combobox-viewport]::-webkit-scrollbar { display: none; } ',
+  '*{cursor: ew-resize!important;}',
+  '*{cursor: ns-resize!important;}',
+  '*{cursor: move!important;}',
+  '*{cursor: n-resize!important;}',
+  '*{cursor: e-resize!important;}',
+  '*{cursor: s-resize!important;}',
+  '*{cursor: w-resize!important;}',
+  '*{cursor: ne-resize!important;}',
+  '*{cursor: nw-resize!important;}',
+  '*{cursor: se-resize!important;}',
+  '*{cursor: sw-resize!important;}',
+]
+
 export default defineNuxtConfig({
   modules: ['shadcn-nuxt', '@nuxtjs/color-mode'],
 
@@ -32,6 +54,7 @@ export default defineNuxtConfig({
           tagPosition: 'head',
         },
       ],
+      style: rekaStyles.map((innerHTML) => ({ innerHTML, media: 'not all' })),
     },
   },
 

@@ -1,10 +1,9 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 // A switch for the language. The trigger is only the flag of the active language, never a name or
-// a code. It is built as a dropdown menu and not as a select: the select writes a style element at
-// run time, which a strict CSP forbids. It reports the chosen code and does not navigate: the app
-// owns the route and keeps the user on the same page. The component holds no text of its own. Each
-// language is listed under its own name, which the caller passes in `locales`.
+// a code. It reports the chosen code and does not navigate: the app owns the route and keeps the
+// user on the same page. The component holds no text of its own. Each language is listed under its
+// own name, which the caller passes in `locales`.
 defineProps<{
   /** The accessible name and the title of the trigger, for example "Language: Deutsch". */
   label: string
