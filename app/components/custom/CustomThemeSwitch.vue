@@ -2,8 +2,9 @@
 <script setup lang="ts">
 import { Monitor, Moon, Sun } from '@lucide/vue'
 
-// Light, dark or system as one icon button with a menu. The choice is kept by @nuxtjs/color-mode.
-// The button holds all three icons and the stylesheet of the layer shows the one that matches
+// Light, dark or system as one icon button with a menu. The choice is kept by @nuxtjs/color-mode and
+// stored at once by the plugin color-mode-storage. The button holds all three icons and the
+// stylesheet of the layer shows the one that matches
 // `data-theme-preference` on the html element. A script in the head sets that attribute from the
 // stored choice before the first paint, so the icon is right at once and the server and the client
 // render the same DOM. System is never shown as the resolved light or dark.
