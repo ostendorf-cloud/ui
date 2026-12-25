@@ -2,9 +2,10 @@
 
 // Serves the built playground under the Content-Security-Policy of static-server 0.2.0 and drives the
 // header controls, the chart page, the page /csp and the dialog footer on /custom in Chromium. It
-// checks the series color and the tooltip of the chart and the button order of the footer. It fails
-// on a policy violation, a console error, a page error or a failed request. At the end it adds a
-// style element on purpose and must see the violation, so the check cannot pass while it is blind.
+// checks the series color and the tooltip of the chart and the button order of the footer, and that
+// a chosen color mode is stored at once. It fails on a policy violation, a console error, a page
+// error or a failed request. At the end it adds a style element on purpose and must see the
+// violation, so the check cannot pass while it is blind.
 //
 // Before the browser starts, it compares the style elements with media "not all" in the served head
 // with the texts that the installed reka-ui writes at run time.
@@ -20,6 +21,7 @@ import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from '@playwright/test'
+import { colorModeKey } from '../app/color-mode.ts'
 
 const root = resolve(process.argv[2] ?? '.playground/.output/public')
 
@@ -298,6 +300,62 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.themePreference === 'light')
   await expectIcon('light', 'after the preference was set from outside')
 
+  // A choice is stored at once. On this page the idle callbacks wait until the check runs them, as in
+  // a browser that has no idle time before the reload.
+  const early = await browser.newPage()
+  early.on('pageerror', (error) => problems.push(`page error: ${error.message}`))
+  await early.addInitScript(() => {
+    const callbacks: IdleRequestCallback[] = []
+    window.requestIdleCallback = (callback) => callbacks.push(callback)
+    Object.assign(window, {
+      runIdleCallbacks: () => {
+        for (const callback of callbacks.splice(0)) {
+          callback({ didTimeout: false, timeRemaining: () => 50 })
+        }
+      },
+    })
+  })
+  const runIdleCallbacks = () =>
+    early.evaluate(() => (window as unknown as { runIdleCallbacks: () => void }).runIdleCallbacks())
+  const chooseEarly = async (name: string) => {
+    await early.getByRole('button', { name: 'Theme', exact: true }).click()
+    await early.getByRole('menuitemradio', { name }).click()
+  }
+  const expectStored = async (value: string | null, where: string) => {
+    const actual = await early.evaluate((key) => localStorage.getItem(key), colorModeKey)
+    if (actual !== value)
+      problems.push(`${where}: the stored color mode is ${actual}, not ${value}`)
+  }
+  const expectClass = async (dark: boolean, where: string) => {
+    const actual = await early.locator('html').evaluate((html) => html.classList.contains('dark'))
+    if (actual !== dark) problems.push(`${where}: the page is ${actual ? 'dark' : 'light'}`)
+  }
+
+  await early.goto(origin + '/', { waitUntil: 'networkidle' })
+  await expectStored(null, 'before a choice')
+  await chooseEarly('Dark')
+  await expectStored('dark', 'right after Dark')
+  await early.reload({ waitUntil: 'networkidle' })
+  await expectStored('dark', 'after an early reload')
+  await expectClass(true, 'after an early reload')
+
+  // A page that forces its mode keeps it, and a choice made there is stored as well. The module does
+  // not see that choice, so its idle callback must not put the old one back.
+  await early.evaluate(() => {
+    type Nuxt = { payload: { state: Record<string, { forced: boolean }> } }
+    const root = document.querySelector('#__nuxt') as unknown as {
+      __vue_app__: { config: { globalProperties: { $nuxt: Nuxt } } }
+    }
+    root.__vue_app__.config.globalProperties.$nuxt.payload.state['$scolor-mode'].forced = true
+  })
+  await expectStored('dark', 'on a page with a forced mode')
+  await chooseEarly('Light')
+  await expectStored('light', 'right after Light on a page with a forced mode')
+  await expectClass(true, 'after Light on a page with a forced mode')
+  await runIdleCallbacks()
+  await expectStored('light', 'after the idle callbacks on a page with a forced mode')
+  await early.close()
+
   // The chart page, opened through its link: the line and the tooltip have the series color.
   await page.getByRole('link', { name: 'Charts', exact: true }).click()
   const chart = page.locator('[data-slot="chart"]')
@@ -450,5 +508,5 @@ if (problems.length > 0) {
   process.exit(1)
 }
 console.log(
-  'check_csp: the style texts match reka-ui, no violation but the empty splitter element, no error and no failed request, the chart and its tooltip have the series color, the dialog footer has Cancel before the action, and the self-test saw its style violation',
+  'check_csp: the style texts match reka-ui, no violation but the empty splitter element, no error and no failed request, the chart and its tooltip have the series color, the dialog footer has Cancel before the action, a chosen color mode is stored at once, and the self-test saw its style violation',
 )

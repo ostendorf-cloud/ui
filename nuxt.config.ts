@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
+import { colorModeKey } from './app/color-mode'
 import { cspReplacements } from './app/csp/plugin'
 
 // The layer is a directory of source files. An app that extends it reads them in place,
 // also from node_modules, so every path is built from the location of this file.
 const appDir = fileURLToPath(new URL('./app', import.meta.url))
-
-// The key under which @nuxtjs/color-mode stores the choice. The script in the head reads the same key.
-const colorModeKey = 'ui-color-mode'
 
 // reka-ui adds style elements with these texts at run time: the hidden scrollbars of the scroll area,
 // the select and the combobox, and the drag cursor of the splitter. A content security policy that

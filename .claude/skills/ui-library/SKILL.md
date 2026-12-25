@@ -15,6 +15,7 @@ metadata:
 - `app/components/ui/` holds the unmodified output of the pinned shadcn-vue CLI. Only `task generate` changes it.
 - `app/components/custom/` holds the own components, with the prefix `Custom`.
 - `app/csp/` holds replacements for modules that write styles, which a strict content security policy blocks. `app/csp/plugin.ts` swaps them in. When an update changes `ui/chart/ChartStyle.vue`, `ui/chart/utils.ts` or `styles/css.js` of unovis, compare the replacement.
+- `app/plugins/` holds the Nuxt plugins that every app with the layer runs.
 - `app/assets/css/tokens.css` is the only place with color values. Every token has a light and a dark value.
 - An upstream component with fixed text is wrapped in `app/components/custom/`, and the text becomes a required prop. A part that cannot be wrapped is listed with a reason under `gaps` in `scripts/upstream_text.json`.
 
