@@ -180,7 +180,7 @@ A ghost icon button in the top right corner that closes the dialog. The dialog c
 
 ### CustomDialogFooter
 
-Wraps `UiDialogFooter`. The default slot takes the buttons.
+Wraps `UiDialogFooter`. The default slot takes the action buttons. The close button comes before them: left of the actions on a wide screen, below them on a phone.
 
 | Prop         | Type                      | Description                                                                                           |
 | ------------ | ------------------------- | ----------------------------------------------------------------------------------------------------- |

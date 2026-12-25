@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Serves the built playground under the Content-Security-Policy of static-server 0.2.0 and drives the
-// header controls, the chart page and the page /csp in Chromium. It checks the series color and the
-// tooltip of the chart. It fails on a policy violation, a console error, a page error or a failed
-// request. At the end it adds a style element on purpose and must see the violation, so the check
-// cannot pass while it is blind.
+// header controls, the chart page, the page /csp and the dialog footer on /custom in Chromium. It
+// checks the series color and the tooltip of the chart and the button order of the footer. It fails
+// on a policy violation, a console error, a page error or a failed request. At the end it adds a
+// style element on purpose and must see the violation, so the check cannot pass while it is blind.
 //
 // Before the browser starts, it compares the style elements with media "not all" in the served head
 // with the texts that the installed reka-ui writes at run time.
@@ -397,6 +397,30 @@ try {
   await expectSheet('combobox')
   await page.keyboard.press('Escape')
 
+  // The dialog footer: the close button is left of the action on a wide screen, below it on a phone.
+  await page.goto(`${origin}/custom`, { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: 'Dialog', exact: true }).click()
+  const footer = page.locator('[data-slot="dialog-footer"]')
+  const cancelButton = footer.getByRole('button', { name: 'Cancel', exact: true })
+  const saveButton = footer.getByRole('button', { name: 'Save', exact: true })
+  await saveButton.waitFor()
+  const viewport = page.viewportSize()
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    const cancel = await cancelButton.boundingBox()
+    const save = await saveButton.boundingBox()
+    if (!cancel || !save) throw new Error('the dialog footer lacks a button')
+    const ordered =
+      width === 1280 ? cancel.x + cancel.width <= save.x : cancel.y >= save.y + save.height
+    if (!ordered) {
+      const place = width === 1280 ? 'left of' : 'below'
+      problems.push(`the dialog footer at ${width} px: Cancel is not ${place} Save`)
+    }
+  }
+  if (viewport) await page.setViewportSize(viewport)
+  await page.keyboard.press('Escape')
+  await footer.waitFor({ state: 'detached' })
+
   // Self-test: a style element added at run time must be blocked.
   const before = violations.length
   selfTest = true
@@ -426,5 +450,5 @@ if (problems.length > 0) {
   process.exit(1)
 }
 console.log(
-  'check_csp: the style texts match reka-ui, no violation but the empty splitter element, no error and no failed request, the chart and its tooltip have the series color, and the self-test saw its style violation',
+  'check_csp: the style texts match reka-ui, no violation but the empty splitter element, no error and no failed request, the chart and its tooltip have the series color, the dialog footer has Cancel before the action, and the self-test saw its style violation',
 )

@@ -22,6 +22,7 @@ license: Apache-2.0
 - Where that page names a `Custom` component for a `Ui` component with fixed English text, use the `Custom` one.
 - `Custom` components hold no text. Pass every label as a prop, and the label of `CustomSeverityBadge` in its default slot. The props are in [Own components](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md).
 - Import a composable from `#ui/components/ui/<group>`, for example `useSidebar` from `#ui/components/ui/sidebar`. The path of each one is in [Composables](https://github.com/ostendorf-cloud/ui/blob/main/docs/composables.md).
+- In a dialog, Cancel comes before the action. `CustomDialogFooter` with `closeLabel` does this. In a `UiDialogFooter` or `UiAlertDialogFooter`, write Cancel first.
 - Put the language and the theme switch in a header with `CustomHeaderControls`.
 
 ## Brand

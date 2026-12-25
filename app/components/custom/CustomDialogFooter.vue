@@ -17,9 +17,9 @@ withDefaults(
 
 <template>
   <UiDialogFooter :class="$props.class">
-    <slot />
     <DialogClose v-if="closeLabel" as-child>
       <UiButton variant="outline">{{ closeLabel }}</UiButton>
     </DialogClose>
+    <slot />
   </UiDialogFooter>
 </template>
