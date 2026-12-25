@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.3.1](https://github.com/ostendorf-cloud/ui/compare/v0.3.0...v0.3.1) (2026-12-25)
+
+### Bug Fixes
+
+- **custom:** store a chosen color mode at once ([#33](https://github.com/ostendorf-cloud/ui/pull/33))
+
 ## [v0.3.0](https://github.com/ostendorf-cloud/ui/compare/v0.2.0...v0.3.0) (2026-12-25)
 
 ### Breaking Changes
