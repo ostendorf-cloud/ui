@@ -1,5 +1,24 @@
 # Changelog
 
+## [v0.3.0](https://github.com/ostendorf-cloud/ui/compare/v0.2.0...v0.3.0) (2026-12-25)
+
+### Breaking Changes
+
+- **custom:** compact theme and language switches in one header group ([#26](https://github.com/ostendorf-cloud/ui/pull/26))
+
+### Features
+
+- add skills for apps and for contributors ([#27](https://github.com/ostendorf-cloud/ui/pull/27))
+- **custom:** add a severity badge with a contrast check ([#25](https://github.com/ostendorf-cloud/ui/pull/25))
+- **custom:** add CustomLocaleFlag and flags in CustomLanguageSwitch ([#23](https://github.com/ostendorf-cloud/ui/pull/23))
+
+### Bug Fixes
+
+- **custom:** put Cancel before the action in CustomDialogFooter ([#32](https://github.com/ostendorf-cloud/ui/pull/32))
+- allow the reka-ui style elements under a strict CSP ([#29](https://github.com/ostendorf-cloud/ui/pull/29))
+- **chart:** make charts work under a strict content security policy ([#31](https://github.com/ostendorf-cloud/ui/pull/31))
+- document that UiTooltip needs a UiTooltipProvider ([#30](https://github.com/ostendorf-cloud/ui/pull/30))
+
 ## [v0.2.0](https://github.com/ostendorf-cloud/ui/compare/v0.1.0...v0.2.0) (2026-12-19)
 
 ### Features
