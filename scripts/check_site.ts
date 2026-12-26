@@ -453,6 +453,8 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         ['Sprache', 'English', 'en-US'],
         ['Language', 'Deutsch', 'de-DE'],
       ] as const) {
+        // Keep the nodes to catch remounts, which would lose focus and unsaved input.
+        const slotLinks = await page.locator('[data-slot-link]').elementHandles()
         await page.getByRole('button', { name: button, exact: true }).click()
         await page.getByRole('menuitemradio', { name }).click()
         // static-server redirects a directory to its address with a slash.
@@ -461,6 +463,14 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         await page.waitForLoadState('networkidle')
         const choice = await page.evaluate((key) => localStorage.getItem(key), localeKey)
         expect(choice === code, `${localeKey} is ${choice} after the choice of ${code}`)
+        const label = code === 'de-DE' ? 'Quellcode' : 'Source code'
+        for (const link of slotLinks) {
+          const text = await link.evaluate((element) => element.isConnected && element.textContent)
+          expect(
+            text === label,
+            `${kind}: changing language to ${code} did not update a dynamic slot link in place`,
+          )
+        }
         await legalPage(page, kind, code)
       }
       await load(page, `/en-US/${kind}`)

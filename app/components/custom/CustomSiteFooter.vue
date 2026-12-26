@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { cn } from 'cn'
+import { SlotContent } from '#ui/slot-content'
 
 // The footer of a site: the copyright line, the pages of the project and the legal pages. It holds no
 // text. A link shows when its address is set. An address may be a placeholder of static-server, which
@@ -9,6 +10,8 @@ import { cn } from 'cn'
 // and the browser omits the item for an empty address.
 // Render the slot function directly. When a slot holds only an empty list, <slot /> skips the
 // fragment comments that static-server leaves behind when it removes the last link.
+// Pass the function as a prop. With <component :is>, a new function for a dynamic slot would
+// remount its contents on a parent update and lose focus and input values.
 const props = withDefaults(
   defineProps<{
     /** The copyright line. The year of the browser may differ from the year of the build. */
@@ -95,7 +98,7 @@ const linkClass =
       "
     >
       <div class="flex flex-col gap-3 text-sm text-muted-foreground">
-        <div class="contents"><component :is="$slots.default" v-if="$slots.default" /></div>
+        <div class="contents"><SlotContent :content="$slots.default" /></div>
         <p data-allow-mismatch="text">{{ copyright }}</p>
       </div>
       <div class="flex flex-col gap-3 text-sm sm:items-end">
