@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.5.1](https://github.com/ostendorf-cloud/ui/compare/v0.5.0...v0.5.1) (2026-12-26)
+
+### Bug Fixes
+
+- **site:** hydrate empty lists in header and footer slots ([#43](https://github.com/ostendorf-cloud/ui/pull/43))
+- **legal:** keep privacy titles on one line on phones ([#42](https://github.com/ostendorf-cloud/ui/pull/42))
+
 ## [v0.5.0](https://github.com/ostendorf-cloud/ui/compare/v0.4.0...v0.5.0) (2026-12-26)
 
 ### Features
