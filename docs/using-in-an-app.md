@@ -341,7 +341,7 @@ A deployment sets these values as `STATIC_SERVER_VAR_<NAME>`:
 | `privacy_self_hosting`                                                                        | Shows hosting on your own hardware in Germany. If you set both hosting values, `privacy_hetzner_hosting` wins |
 | `privacy_hetzner_hosting`                                                                     | Shows hosting on a rented server in the European Union                                                        |
 | `privacy_cloudflare`                                                                          | Adds the Cloudflare block and explains where the encrypted connection ends and starts again                   |
-| `privacy_hetzner_mail`                                                                        | Adds a paragraph to the contact block: you run your mail server on a rented server in the European Union      |
+| `privacy_hetzner_mail`                                                                        | Adds a paragraph about your mail server at Hetzner Online GmbH to the contact block                           |
 | `imprint_url`, `privacy_url`                                                                  | The legal links of the footer                                                                                 |
 
 The values are ASCII only. Write `Beispielstrasse`, not `Beispielstraße`. The types are in the [settings of static-server](https://github.com/ostendorf-cloud/static-server/blob/main/docs/04.reference/1.settings.md).
@@ -354,7 +354,7 @@ Each of the four privacy settings is optional. Any non-empty string turns it on,
 | A rented server in the European Union                                                              | `privacy_hetzner_hosting`                                |
 | The host name goes through the proxy of Cloudflare, and Cloudflare connects to the server with TLS | Also set `privacy_cloudflare`                            |
 | Cloudflare only answers DNS queries                                                                | Leave `privacy_cloudflare` empty                         |
-| You run your mail server on a rented server in the European Union                                  | Also set `privacy_hetzner_mail`                          |
+| You run your mail server on a server rented from Hetzner Online GmbH                               | Also set `privacy_hetzner_mail`                          |
 | Any other hosting                                                                                  | Leave both hosting settings empty. No block describes it |
 
 Both hosting settings show the server log block. For own hardware, it says that the application and ingress logs are deleted within 30 days unless needed as evidence. For a rented server, it gives no deadline. Set only one hosting value. If you set both, the browser hides the text for own hardware, but it stays in the HTML.

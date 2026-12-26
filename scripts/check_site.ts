@@ -485,14 +485,31 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     await page.context().close()
   }
 
-  // The privacy page names no hosting company. The response counts, with its attributes and comments.
+  // Only the mail paragraph may name the provider. Count attributes and comments too, and
+  // check the paragraph before JavaScript can change the served page.
   const servedPrivacy = async () => {
+    const page = await open({ javaScriptEnabled: false })
     for (const language of ['de-DE', 'en-US']) {
-      const response = await fetch(`${site}/${language}/privacy/`)
-      expect(response.ok, `/${language}/privacy/ answered ${response.status}`)
-      const found = (await response.text()).match(/.{0,40}hetzner.{0,40}/i)
-      expect(!found, `/${language}/privacy/ names the hosting company: ${found?.[0]}`)
+      const path = `/${language}/privacy/`
+      const response = await page.goto(`${site}${path}`)
+      if (!response?.ok()) {
+        report(`${path} answered ${response?.status() ?? 'without a response'}`)
+        continue
+      }
+      const mentions = (await response.text()).match(/hetzner/gi)?.length ?? 0
+      const expected = Number(test.hetznerMail)
+      expect(mentions === expected, `${path} names Hetzner ${mentions} times, expected ${expected}`)
+      if (test.hetznerMail) {
+        const mail = page.locator('#contact-by-email p:visible').filter({
+          hasText: language === 'de-DE' ? 'Mailserver' : 'mail server',
+        })
+        expect(
+          (await mail.filter({ hasText: /Hetzner Online GmbH/ }).count()) === 1,
+          `${path} does not name Hetzner Online GmbH in the mail server paragraph`,
+        )
+      }
     }
+    await page.context().close()
   }
 
   // A browser in a later year than the build shows its own year, without a message.
