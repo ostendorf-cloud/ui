@@ -76,7 +76,7 @@ The components in `app/components/legal/` have the prefix `Legal`. Each takes `l
 | Component           | Sections                                                                         | Other props                      |
 | ------------------- | -------------------------------------------------------------------------------- | -------------------------------- |
 | `LegalController`   | Notes, controller, storage period, legal bases, recipients                       | `operator`                       |
-| `LegalHosting`      | Hosting on own hardware or on a rented server at Hetzner                         | `selfHosting`, `hetznerHosting?` |
+| `LegalHosting`      | Hosting on own hardware or on a rented server                                    | `selfHosting`, `hetznerHosting?` |
 | `LegalCloudflare`   | Delivery through Cloudflare                                                      | `cloudflare`                     |
 | `LegalServerLogs`   | Server log files                                                                 | `selfHosting`, `hetznerHosting?` |
 | `LegalEncryption`   | TLS encryption                                                                   | `cloudflare?`                    |
