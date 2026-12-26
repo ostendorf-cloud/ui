@@ -1,6 +1,6 @@
 {
   "name": "@ostendorf-cloud/ui",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Shared UI library for Nuxt web apps: shadcn-vue components, own components and neutral default tokens, shipped as a Nuxt layer.",
   "license": "Apache-2.0",
   "type": "module",
