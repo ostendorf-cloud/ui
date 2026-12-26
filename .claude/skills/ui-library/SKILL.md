@@ -14,6 +14,7 @@ metadata:
 - The library is a Nuxt layer that ships its source files. It is published to npmjs.com and GitHub Packages with the same version.
 - `app/components/ui/` holds the unmodified output of the pinned shadcn-vue CLI. Only `task generate` changes it.
 - `app/components/custom/` holds the own components, with the prefix `Custom`.
+- `app/components/legal/` and `app/legal/` hold legal text, all rights reserved. A changed sentence needs both languages, a `legal-change: <id>` comment in each and the confirmation of the owner.
 - `app/csp/` holds replacements for modules that write styles, which a strict content security policy blocks. `app/csp/plugin.ts` swaps them in. When an update changes `ui/chart/ChartStyle.vue`, `ui/chart/utils.ts` or `styles/css.js` of unovis, compare the replacement.
 - `app/plugins/` holds the Nuxt plugins that every app with the layer runs.
 - `app/assets/css/tokens.css` is the only place with color values. Every token has a light and a dark value.
@@ -22,7 +23,7 @@ metadata:
 ## An own component
 
 - Works with keyboard. Has a visible focus ring.
-- Takes every label from the caller. Holds no text of its own.
+- Takes every label from the caller. Holds no text of its own. The legal pages take their text from `app/legal/`.
 - Uses tokens only. Works in light and dark.
 - Is shown on `.playground/app/pages/custom.vue` with every variant and state.
 - Is described in `docs/custom-components.md`. One that replaces an upstream component is also in the table of `docs/components.md`.

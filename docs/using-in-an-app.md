@@ -72,6 +72,310 @@ export default defineNuxtConfig({
 
 `UiSidebarProvider` brings its own provider, so tooltips inside it work without this one.
 
+## Shared parts of a site
+
+The layer has parts that every site needs. Each one is optional: a site or an app switches it on by using it, and an update changes nothing for an app that uses none.
+
+| Part                                               | What it does                                                                                                                                                                         |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `#ui/locale`                                       | `storeLocale` keeps the language a visitor picked under `ui-locale` in the local storage. `preferredLocale` gives the stored language, else the one of the browser, else the default |
+| `#ui/start-page`                                   | The HTML of an address without a language, such as `/` or `/imprint`                                                                                                                 |
+| `CustomSiteHeader`                                 | A sticky header with the home link, the pages of the site, the language switch and the theme switch                                                                                  |
+| `CustomSiteFooter`                                 | The copyright line, the links of the project and the legal links                                                                                                                     |
+| `CustomLegalPage`, `CustomLegalOperator`, `Legal…` | An imprint and a privacy page in German and English                                                                                                                                  |
+| `#ui/operator`                                     | The type `Operator`, the placeholders of static-server for its values and `isComplete`                                                                                               |
+
+Import `#ui/locale`, `#ui/start-page` and `#ui/operator` by these paths. The components need no import. Their props are in [Own components](custom-components.md).
+
+Operator data is in no repository, no image and no default of the package. A deployment sets it at run time. An installation without it shows no imprint and no privacy page, or links to addresses of its own.
+
+The legal texts are all rights reserved, see `NOTICE`. They describe the sites of their author. If you run a site of your own, do not use the `Legal…` components. Set `imprint_url` and `privacy_url` to your own pages.
+
+The steps below switch a site with `@nuxtjs/i18n` and the strategy `prefix` to the shared parts, one part at a time. The library does not depend on `@nuxtjs/i18n`: your site keeps its routing and its messages.
+
+### 1. Language
+
+Turn off the detection of the module, so that it sets no cookie:
+
+```ts
+export default defineNuxtConfig({
+  extends: ['@ostendorf-cloud/ui'],
+  i18n: { strategy: 'prefix', detectBrowserLanguage: false },
+})
+```
+
+Delete the own storage key or cookie and the code that reads or writes it. The header of step 3 stores the choice. An app without a header and without a start page calls both functions itself:
+
+```ts
+import { preferredLocale, storeLocale } from '#ui/locale'
+
+const code = preferredLocale(['de-DE', 'en-US'], 'de-DE')
+// After the visitor picked a language:
+storeLocale('en-US')
+```
+
+A visitor who had chosen a language gets the language of the browser until the next choice. The old cookie or key is not read.
+
+### 2. Start page
+
+Add a server route for each address without a language. This one is `server/routes/imprint/index.html.ts`:
+
+```ts
+import { startPage } from '#ui/start-page'
+
+export default defineEventHandler((event) => {
+  setHeader(event, 'Content-Type', 'text/html; charset=utf-8')
+  const base = useRuntimeConfig(event).app.baseURL.replace(/\/+$/, '')
+  return startPage({
+    locales: [
+      { code: 'de-DE', name: 'Deutsch' },
+      { code: 'en-US', name: 'English' },
+    ],
+    defaultLocale: 'de-DE',
+    title: 'Impressum / Imprint',
+    path: '/imprint',
+    base,
+    siteUrl: `https://__ss_origin__.invalid${base}`,
+    icon: `${base}/favicon.svg`,
+  })
+})
+```
+
+Render the route at build time:
+
+```ts
+export default defineNuxtConfig({
+  nitro: { prerender: { routes: ['/index.html', '/imprint/index.html', '/privacy/index.html'] } },
+})
+```
+
+| Option          | Meaning                                                                            |
+| --------------- | ---------------------------------------------------------------------------------- |
+| `locales`       | `{ code, name }[]`, in the order of the links                                      |
+| `defaultLocale` | The language when nothing matches                                                  |
+| `title`         | Title and heading                                                                  |
+| `path`          | The part after the language, for example `/imprint` or `/vtech/`. Empty by default |
+| `base`          | The base path, for example `/__ss_base__`. Empty by default                        |
+| `siteUrl`       | When set, the page has the `alternate` links with `hreflang` and `x-default`       |
+| `icon`          | The address of the icon. Optional                                                  |
+
+The script takes the stored language, else the first match in `navigator.languages`, else `defaultLocale`. It keeps the query and the fragment. Each language also has a link that works without JavaScript. Script and style are inline, and static-server allows them by their hashes.
+
+Delete the own script, the own stylesheet and the own function that built these pages.
+
+### 3. Header and footer
+
+```vue
+<script setup lang="ts">
+const { t, locale, locales, setLocale } = useI18n()
+const localePath = useLocalePath()
+const config = useRuntimeConfig().public
+const year = new Date().getFullYear()
+
+const languages = computed(() =>
+  locales.value.map((item) => ({ code: item.code, name: item.name ?? item.code })),
+)
+const choice = computed({
+  get: () => locale.value as string,
+  set: (code: string) => void setLocale(code as typeof locale.value),
+})
+</script>
+
+<template>
+  <CustomSiteHeader
+    v-model="choice"
+    :home-to="localePath('/')"
+    :home-label="t('app.name')"
+    :nav-label="t('nav.label')"
+    :links="[{ to: localePath('/projects'), label: t('nav.projects') }]"
+    :locales="languages"
+    :language-label="t('preferences.language')"
+    :theme-label="t('preferences.theme')"
+    :light-label="t('theme.light')"
+    :dark-label="t('theme.dark')"
+    :system-label="t('theme.system')"
+  />
+  <main>
+    <NuxtPage />
+  </main>
+  <CustomSiteFooter
+    :copyright="t('footer.copyright', { year })"
+    :repository-url="config.repositoryUrl"
+    :docs-url="config.docsUrl"
+    :imprint-url="config.imprintUrl"
+    :privacy-url="config.privacyUrl"
+    :repository-label="t('footer.repository')"
+    :docs-label="t('footer.docs')"
+    :imprint-label="t('footer.imprint')"
+    :privacy-label="t('footer.privacy')"
+    :links-label="t('footer.linksLabel')"
+    :legal-label="t('footer.legalLabel')"
+    :links="[{ to: localePath('/terms'), label: t('footer.terms') }]"
+  />
+</template>
+```
+
+A static site writes placeholders of static-server into `runtimeConfig.public`:
+
+```ts
+export default defineNuxtConfig({
+  runtimeConfig: {
+    public: {
+      repositoryUrl: 'https://__ss_repository_url__.invalid',
+      docsUrl: 'https://__ss_docs_url__.invalid',
+      imprintUrl: 'https://__ss_imprint_url__.invalid',
+      privacyUrl: 'https://__ss_privacy_url__.invalid',
+    },
+  },
+})
+```
+
+A footer link shows when its address is set. A deployment with its own imprint and privacy pages sets `imprint_url` and `privacy_url` to their full addresses, for example `https://example.com/imprint`. Setting the operator data alone adds no link.
+
+### 4. Imprint and privacy page
+
+`pages/imprint.vue`:
+
+```vue
+<script setup lang="ts">
+import { operatorPlaceholders } from '#ui/operator'
+
+const { t, locale } = useI18n()
+const switchLocalePath = useSwitchLocalePath()
+</script>
+
+<template>
+  <CustomLegalPage
+    :title="t('imprint.title')"
+    :locale="locale"
+    :operator="operatorPlaceholders"
+    :missing-label="t('legal.missing')"
+    :german-to="switchLocalePath('de-DE')"
+  >
+    <CustomLegalOperator kind="imprint" :locale="locale" :operator="operatorPlaceholders" />
+  </CustomLegalPage>
+</template>
+```
+
+`pages/privacy.vue` puts the blocks the site needs in its own order, with its own sections between them:
+
+```vue
+<script setup lang="ts">
+import { operatorPlaceholders, selfHostingPlaceholder } from '#ui/operator'
+
+const { t, locale } = useI18n()
+const switchLocalePath = useSwitchLocalePath()
+</script>
+
+<template>
+  <CustomLegalPage
+    :title="t('privacy.title')"
+    :locale="locale"
+    :operator="operatorPlaceholders"
+    :missing-label="t('legal.missing')"
+    :german-to="switchLocalePath('de-DE')"
+  >
+    <LegalHosting :locale="locale" :self-hosting="selfHostingPlaceholder" />
+    <LegalController :locale="locale" :operator="operatorPlaceholders" />
+    <LegalRights :locale="locale" />
+    <LegalEncryption :locale="locale" />
+    <LegalLocalStorage :locale="locale">
+      <p v-if="locale === 'de-DE'">Außerdem speichert Ihr Browser …</p>
+      <p v-else>Your browser also stores …</p>
+    </LegalLocalStorage>
+    <LegalServerLogs :locale="locale" :self-hosting="selfHostingPlaceholder" />
+    <LegalContact :locale="locale" />
+  </CustomLegalPage>
+</template>
+```
+
+The last paragraph of `LegalLocalStorage` says that nothing else is stored. A site that stores more names it in the slot. A site that stores nothing more leaves the slot empty.
+
+Declare every variable in `static-server.yaml`. static-server refuses to start when a placeholder has no variable, and `operatorPlaceholders` brings all twelve into the build.
+
+```yaml
+variables:
+  repository_url: { type: url }
+  docs_url: { type: url }
+  imprint_url: { type: url }
+  privacy_url: { type: url }
+  privacy_self_hosting: { type: text }
+  operator_name: { type: text }
+  operator_street: { type: text }
+  operator_postal_code: { type: text }
+  operator_city: { type: text }
+  operator_email: { type: text }
+  operator_country: { type: text }
+  operator_phone: { type: text }
+  operator_representative: { type: text }
+  operator_register: { type: text }
+  operator_vat_id: { type: text }
+  operator_content_responsible: { type: text }
+  operator_data_protection: { type: text }
+```
+
+A deployment sets these values as `STATIC_SERVER_VAR_<NAME>`:
+
+| Setting                                                                                       | Effect                                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `operator_name`, `operator_street`, `operator_postal_code`, `operator_city`, `operator_email` | The legal pages show their text only when all five are set. Else they show the title and `missingLabel`                                                                           |
+| The other `operator_*`                                                                        | Each adds its line. The German text shows no country                                                                                                                              |
+| `privacy_self_hosting`                                                                        | Turns on the blocks on hosting and server logs. They state that you host on your own hardware in Germany and delete the logs after 30 days. Any value turns them on, also `false` |
+| `imprint_url`, `privacy_url`                                                                  | The legal links of the footer                                                                                                                                                     |
+
+The values are ASCII only. Write `Beispielstrasse`, not `Beispielstraße`. The types are in the [settings of static-server](https://github.com/ostendorf-cloud/static-server/blob/main/docs/04.reference/1.settings.md).
+
+A single page app has no placeholders in its build. Its `static-server.yaml` declares the variables as above and also lists them under `runtime_config`:
+
+```yaml
+runtime_config:
+  path: /config.json
+  variables:
+    [
+      imprint_url,
+      privacy_url,
+      privacy_self_hosting,
+      operator_name,
+      operator_street,
+      operator_postal_code,
+      operator_city,
+      operator_email,
+      operator_phone,
+    ]
+```
+
+A variable that is not set is missing in the file, so give each value a default. Pass `null` while the file loads:
+
+```ts
+import type { Operator } from '#ui/operator'
+
+const config = ref<Record<string, string> | null>(null)
+onMounted(async () => (config.value = await $fetch('/config.json')))
+
+const operator = computed<Operator | null>(() => {
+  const values = config.value
+  if (!values) return null
+  return {
+    name: values.operator_name ?? '',
+    street: values.operator_street ?? '',
+    postalCode: values.operator_postal_code ?? '',
+    city: values.operator_city ?? '',
+    email: values.operator_email ?? '',
+    phone: values.operator_phone ?? '',
+  }
+})
+const selfHosting = computed(() => config.value?.privacy_self_hosting ?? '')
+```
+
+Add `country`, `representative`, `register`, `vatId`, `contentResponsible` and `dataProtection` the same way when a deployment sets them, and list their variables.
+
+### 5. What to delete
+
+- The own header, footer and language storage.
+- The own start page script, its stylesheet and the function that built the pages.
+- The own frame of the legal pages, the own operator block and the copies of the shared text blocks. The sections that only your site has stay.
+- The own operator placeholders, the operator words and the tests of the deleted code.
+
 ## Content security policy
 
 The charts, the resizable panels, the scroll area, the select and the combobox work under the content security policy of [static-server](https://github.com/ostendorf-cloud/static-server): `style-src 'self'` plus the hashes of the served document. The app configures nothing for it.

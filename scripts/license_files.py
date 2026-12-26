@@ -29,6 +29,9 @@ EXEMPT_PATHS: tuple[str, ...] = (
     # The components of shadcn-vue, under the MIT license (see NOTICE). The check
     # `upstream` fails when one of these files differs from the checksum manifest.
     "app/components/ui",
+    # The legal texts: content, all rights reserved, not under the license (see NOTICE).
+    "app/components/legal",
+    "app/legal",
 )
 
 HEAD_LINES = 5

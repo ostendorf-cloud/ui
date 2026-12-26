@@ -1,0 +1,118 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<script setup lang="ts">
+import { cn } from 'cn'
+
+// The footer of a site: the copyright line, the pages of the project and the legal pages. It holds no
+// text. A link shows when its address is set. An address may be a placeholder of static-server, which
+// removes the element when the variable is empty. So no element here has a v-if: Vue expects a comment
+// where static-server leaves nothing, and hydration fails. Each element that can be removed is an item
+// of a list, and the list of the browser holds no item for an empty address.
+const props = withDefaults(
+  defineProps<{
+    /** The copyright line. The year of the browser may differ from the year of the build. */
+    copyright: string
+    repositoryUrl?: string
+    docsUrl?: string
+    imprintUrl?: string
+    privacyUrl?: string
+    repositoryLabel: string
+    docsLabel: string
+    imprintLabel: string
+    privacyLabel: string
+    /** The accessible name of the navigation with the pages of the project. */
+    linksLabel: string
+    /** The accessible name of the navigation with the legal pages. */
+    legalLabel: string
+    /** Own pages of the site, such as terms. */
+    links?: { to: string; label: string }[]
+    containerClass?: string
+  }>(),
+  {
+    repositoryUrl: '',
+    docsUrl: '',
+    imprintUrl: '',
+    privacyUrl: '',
+    links: () => [],
+    containerClass: 'max-w-6xl',
+  },
+)
+
+interface Item {
+  key: string
+  address: string
+  label: string
+  own: boolean
+}
+
+const external = (key: string, address: string, label: string): Item[] =>
+  address ? [{ key, address, label, own: false }] : []
+
+// A navigation without a link is left out. Its attribute names every address in it, so the file
+// server keeps it while one of them is set.
+const groups = computed(() =>
+  [
+    {
+      key: 'links',
+      label: props.linksLabel,
+      items: [
+        ...props.links.map((link) => ({
+          key: `own:${link.to}`,
+          address: link.to,
+          label: link.label,
+          own: true,
+        })),
+        ...external('repository', props.repositoryUrl, props.repositoryLabel),
+        ...external('docs', props.docsUrl, props.docsLabel),
+      ],
+    },
+    {
+      key: 'legal',
+      label: props.legalLabel,
+      items: [
+        ...external('imprint', props.imprintUrl, props.imprintLabel),
+        ...external('privacy', props.privacyUrl, props.privacyLabel),
+      ],
+    },
+  ]
+    .filter((group) => group.items.length > 0)
+    .map((group) => ({ ...group, addresses: group.items.map((item) => item.address).join(' ') })),
+)
+
+const linkClass =
+  'rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50'
+</script>
+
+<template>
+  <footer class="border-t px-4 py-10 sm:px-6">
+    <div
+      :class="
+        cn(
+          'mx-auto flex w-full flex-col gap-6 sm:flex-row sm:items-start sm:justify-between',
+          containerClass,
+        )
+      "
+    >
+      <div class="flex flex-col gap-3 text-sm text-muted-foreground">
+        <slot />
+        <p data-allow-mismatch="text">{{ copyright }}</p>
+      </div>
+      <div class="flex flex-col gap-3 text-sm sm:items-end">
+        <nav
+          v-for="group in groups"
+          :key="group.key"
+          :data-ss-any="group.addresses"
+          :aria-label="group.label"
+        >
+          <ul class="flex flex-wrap gap-x-6 gap-y-2">
+            <li v-for="item in group.items" :key="item.key" :data-ss-any="item.address">
+              <NuxtLink v-if="item.own" :to="item.address" :class="linkClass">
+                {{ item.label }}
+              </NuxtLink>
+              <a v-else :href="item.address" :class="linkClass">{{ item.label }}</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </footer>
+</template>

@@ -1,6 +1,6 @@
 # Components of the library
 
-The library has two kinds of components. The upstream components come from shadcn-vue and have the prefix `Ui`. The own components have the prefix `Custom`. An app uses both without an import, because Nuxt registers them from the layer.
+The library has three kinds of components. The upstream components come from shadcn-vue and have the prefix `Ui`. The own components have the prefix `Custom`. The blocks of legal text have the prefix `Legal`, see [Legal pages](custom-components.md#legal-pages). An app uses all of them without an import, because Nuxt registers them from the layer.
 
 ## Upstream components
 

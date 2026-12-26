@@ -25,7 +25,8 @@
 `@ostendorf-cloud/ui` is a Nuxt layer with the components of [shadcn-vue](https://www.shadcn-vue.com), own components and neutral color tokens for light and dark. Your apps share one set of components and one version number.
 
 - The components of shadcn-vue come unmodified in `app/components/ui/` and update with the package.
-- The own components in `app/components/custom/` hold no text. You pass every label as a prop, so the app owns its language.
+- The own components in `app/components/custom/` hold no text. You pass every label as a prop, so the app owns its language. The legal pages are the exception: they bring German and English text.
+- [Shared parts of a site](docs/using-in-an-app.md#shared-parts-of-a-site) add the stored language, a start page, a header, a footer, and an imprint and a privacy page. Each one is optional.
 - Your app sets its brand by overriding the CSS variables of the tokens. It never edits a component.
 
 With shadcn-vue alone, the CLI copies the components into each app. You can edit them there, and every app updates by hand. This layer fits when several apps should look the same and update together, and it does not fit when you need to change a component in one app.
@@ -82,4 +83,4 @@ Setup, the checks and the playground are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 📄 License
 
-[Apache-2.0](LICENSE). The components under `app/components/ui/` come from shadcn-vue and stay under the MIT license, see [NOTICE](NOTICE).
+[Apache-2.0](LICENSE). The components under `app/components/ui/` come from shadcn-vue and stay under the MIT license, see [NOTICE](NOTICE). The legal texts under `app/components/legal/` and `app/legal/` are content, all rights reserved, so the Apache license does not cover them.

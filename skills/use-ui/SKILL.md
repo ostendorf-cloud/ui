@@ -25,6 +25,13 @@ license: Apache-2.0
 - In a dialog, Cancel comes before the action. `CustomDialogFooter` with `closeLabel` does this. In a `UiDialogFooter` or `UiAlertDialogFooter`, write Cancel first.
 - Put the language and the theme switch in a header with `CustomHeaderControls`.
 
+## Parts of a site
+
+- A site takes these from the library, and only the ones it needs: `#ui/locale`, `#ui/start-page`, `CustomSiteHeader`, `CustomSiteFooter`, `CustomLegalPage`, `CustomLegalOperator`, the `Legal*` blocks and `#ui/operator`.
+- Follow [Shared parts of a site](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#shared-parts-of-a-site) to switch a site over.
+- Operator data is set at run time. Never write it into a repository, an image or a default.
+- `Legal*` components hold their own text in German and English, all rights reserved. A site of another person sets `imprint_url` and `privacy_url` to pages of its own.
+
 ## Brand
 
 - Override the CSS variables of `app/assets/css/tokens.css` of the package in a CSS file of the app, for light in `:root` and for dark in `.dark`.

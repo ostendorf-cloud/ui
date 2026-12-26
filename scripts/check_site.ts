@@ -1,0 +1,417 @@
+// SPDX-License-Identifier: Apache-2.0
+
+// Starts the real static-server on the built .playground-site and drives the shared parts of a site in
+// Chromium: header, footer, start page, imprint and privacy page. Each case is a deployment with other
+// settings. It fails on a console error, a policy violation, a page error or a failed request, and so
+// on a hydration mismatch: static-server removes elements, and Vue has to expect exactly that.
+//
+// Usage: node scripts/check_site.ts [directory]
+import { spawn } from 'node:child_process'
+import { createServer } from 'node:net'
+import type { AddressInfo } from 'node:net'
+import { resolve } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { chromium, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
+import { localeKey } from '../app/locale.ts'
+
+const root = resolve(process.argv[2] ?? '.playground-site/.output/public')
+const manifest = resolve('.playground-site/static-server.yaml')
+
+const links = {
+  repository_url: 'https://example.com/repository',
+  docs_url: 'https://example.com/docs',
+  imprint_url: 'https://example.com/imprint',
+  privacy_url: 'https://example.com/privacy',
+}
+const required = {
+  operator_name: 'Erika Beispiel',
+  operator_street: 'Beispielweg 1',
+  operator_postal_code: '12345',
+  operator_city: 'Beispielstadt',
+  operator_email: 'erika@example.com',
+}
+const optional = {
+  operator_country: 'Germany',
+  operator_phone: '+49 30 000000',
+  operator_representative: 'Max Beispiel',
+  operator_register: 'HRB 0000 Beispielstadt',
+  operator_vat_id: 'DE000000000',
+  operator_content_responsible: 'Mia Beispiel',
+  operator_data_protection: 'Datenschutzteam',
+}
+const { operator_email: _email, ...withoutEmail } = required
+
+// The labels of the optional lines. None may show without its value.
+const optionalLabels = [
+  'Vertreten durch:',
+  'Telefon:',
+  'Registereintrag',
+  'Umsatzsteuer',
+  'Inhaltlich verantwortlich:',
+  'Kontakt für Datenschutzfragen:',
+  'Represented by:',
+  'Phone:',
+  'Register entry',
+  'VAT',
+  'Content responsible:',
+  'Data protection contact:',
+]
+
+interface Case {
+  name: string
+  variables: Record<string, string>
+  /** The path of the public address. */
+  base: string
+  footer: string[]
+  /** Whether the operator is complete, so the legal pages have their text. */
+  complete: boolean
+  selfHosting: boolean
+}
+
+const cases: Case[] = [
+  {
+    name: 'nothing set',
+    variables: {},
+    base: '',
+    footer: [],
+    complete: false,
+    selfHosting: false,
+  },
+  {
+    name: 'everything set, below /app',
+    variables: { ...links, ...required, ...optional, privacy_self_hosting: 'true' },
+    base: '/app',
+    footer: Object.values(links),
+    complete: true,
+    selfHosting: true,
+  },
+  {
+    name: 'email missing, imprint address set',
+    variables: {
+      imprint_url: links.imprint_url,
+      ...withoutEmail,
+      ...optional,
+      privacy_self_hosting: 'true',
+    },
+    base: '',
+    footer: [links.imprint_url],
+    complete: false,
+    selfHosting: false,
+  },
+  {
+    name: 'only the required values',
+    variables: required,
+    base: '',
+    footer: [],
+    complete: true,
+    selfHosting: false,
+  },
+]
+
+async function freePort(): Promise<number> {
+  const server = createServer()
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+  const { port } = server.address() as AddressInfo
+  await new Promise((done) => server.close(done))
+  return port
+}
+
+async function start(test: Case): Promise<{ origin: string; stop: () => void }> {
+  const port = await freePort()
+  const origin = `http://127.0.0.1:${port}`
+  const child = spawn(
+    'static-server',
+    [
+      'serve',
+      `--listen=127.0.0.1:${port}`,
+      `--public-url=${origin}${test.base}`,
+      `--manifest=${manifest}`,
+      ...Object.entries(test.variables).map(([name, value]) => `--var=${name}=${value}`),
+      root,
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  )
+  let output = ''
+  child.stdout.on('data', (data) => (output += data))
+  child.stderr.on('data', (data) => (output += data))
+  child.on('error', (error) => (output += error.message))
+  for (let attempt = 0; attempt < 100 && child.exitCode === null; attempt++) {
+    try {
+      if ((await fetch(`${origin}${test.base}/healthz`)).ok) {
+        return { origin, stop: () => child.kill() }
+      }
+    } catch {
+      // Not listening yet.
+    }
+    await sleep(100)
+  }
+  child.kill()
+  throw new Error(`static-server did not start: ${output}`)
+}
+
+async function run(browser: Browser, test: Case, problems: string[]): Promise<void> {
+  const report = (problem: string) => problems.push(`${test.name}: ${problem}`)
+  const expect = (ok: boolean, problem: string) => {
+    if (!ok) report(problem)
+  }
+  const server = await start(test)
+  const site = `${server.origin}${test.base}`
+
+  const open = async (options: BrowserContextOptions = {}): Promise<Page> => {
+    const context = await browser.newContext({ locale: 'de-DE', ...options })
+    await context.addInitScript(() => {
+      document.addEventListener('securitypolicyviolation', (event) => {
+        console.error(`CSP violation: ${event.violatedDirective} ${event.blockedURI}`)
+      })
+    })
+    const page = await context.newPage()
+    const where = () => new URL(page.url()).pathname
+    page.on('console', (message) => {
+      if (message.type() === 'error' || /hydration|CSP violation/i.test(message.text())) {
+        report(`${where()}: console: ${message.text()}`)
+      }
+    })
+    page.on('pageerror', (error) => report(`${where()}: page error: ${error.message}`))
+    // A navigation gives up the requests of the page it leaves. Without JavaScript, Chromium reports
+    // the preload of a script as failed.
+    page.on('requestfailed', (request) => {
+      const error = request.failure()?.errorText
+      if (error === 'net::ERR_ABORTED' || options.javaScriptEnabled === false) return
+      report(`request failed: ${request.url()}: ${error}`)
+    })
+    page.on('response', (response) => {
+      if (response.status() >= 400) report(`${response.url()} answered ${response.status()}`)
+    })
+    return page
+  }
+  const load = async (page: Page, path: string) => {
+    await page.goto(`${site}${path}`, { waitUntil: 'networkidle' })
+  }
+
+  // The start pages: the script leads on, with query and fragment.
+  const startPages = async () => {
+    const choices: { languages: string[]; stored?: string; want: string }[] = [
+      { languages: ['de-AT', 'en-US'], want: 'de-DE' },
+      { languages: ['en-GB', 'de-DE'], want: 'en-US' },
+      { languages: ['fr-FR'], want: 'de-DE' },
+      { languages: ['de-DE'], stored: 'en-US', want: 'en-US' },
+      { languages: ['en-US'], stored: 'xx-XX', want: 'en-US' },
+    ]
+    for (const { languages, stored, want } of choices) {
+      const page = await open({ locale: languages[0] })
+      await page.addInitScript(
+        ([list, key, value]) => {
+          Object.defineProperty(navigator, 'languages', { get: () => list })
+          if (value) window.localStorage.setItem(key as string, value as string)
+        },
+        [languages, localeKey, stored ?? ''] as const,
+      )
+      const given = `${languages.join(', ')}${stored ? ` and the stored ${stored}` : ''}`
+      for (const path of ['', '/imprint', '/privacy']) {
+        await page.goto(`${site}${path}/?q=1#part`, { waitUntil: 'commit' })
+        const target = `${site}/${want}${path}`
+        try {
+          await page.waitForURL((url) =>
+            url.href.startsWith(`${server.origin}${test.base}/${want}`),
+          )
+          await page.waitForLoadState('networkidle')
+        } catch {
+          report(`start page ${path || '/'} with ${given} stayed at ${page.url()}`)
+          continue
+        }
+        const url = new URL(page.url())
+        expect(
+          `${url.origin}${url.pathname}`.replace(/\/$/, '') === target &&
+            url.search === '?q=1' &&
+            url.hash === '#part',
+          `start page ${path || '/'} with ${given} led to ${page.url()}, not ${target}?q=1#part`,
+        )
+        const preferred = await page.getByRole('main').getAttribute('data-preferred-locale')
+        expect(
+          preferred === want,
+          `preferredLocale on ${url.pathname} with ${given} is ${preferred}, not ${want}`,
+        )
+      }
+      await page.context().close()
+    }
+
+    const page = await open({ javaScriptEnabled: false })
+    await page.goto(`${site}/imprint/`)
+    await page.getByRole('link', { name: 'English' }).click()
+    await page.waitForLoadState('networkidle')
+    expect(
+      new URL(page.url()).pathname.replace(/\/$/, '') === `${test.base}/en-US/imprint`,
+      `without JavaScript the link English led to ${page.url()}`,
+    )
+    await page.context().close()
+  }
+
+  // `own` is the own link of the footer, which only the start page of a language has.
+  const footerLinks = async (page: Page, where: string, own: string[] = []) => {
+    const found = await page
+      .locator('footer a')
+      .evaluateAll((elements) => elements.map((element) => element.getAttribute('href')))
+    expect(
+      JSON.stringify(found) === JSON.stringify([...own, ...test.footer]),
+      `${where}: the footer links to ${JSON.stringify(found)}`,
+    )
+    const navigations = await page.locator('footer nav').count()
+    const wanted =
+      Number(own.length > 0 || test.footer.some((href) => /repository|docs/.test(href))) +
+      Number(test.footer.some((href) => /imprint|privacy/.test(href)))
+    expect(navigations === wanted, `${where}: the footer has ${navigations} navigations`)
+  }
+
+  // What a legal page shows, in the language of its address.
+  const legalPage = async (page: Page, kind: 'imprint' | 'privacy', language: string) => {
+    const where = `${kind} in ${language}`
+    const german = language === 'de-DE'
+    const main = page.locator('main')
+    const text = await main.innerText()
+    expect(!/__ss|undefined|\bnull\b/.test(text), `${where}: the text holds a placeholder`)
+    const empty = await page.locator('a, button, h1, h2, li, main p').evaluateAll((elements) =>
+      elements
+        .filter((element) => {
+          const name = element.getAttribute('aria-label') ?? element.textContent ?? ''
+          return name.trim() === ''
+        })
+        .map((element) => element.outerHTML.slice(0, 80)),
+    )
+    expect(empty.length === 0, `${where}: empty elements ${JSON.stringify(empty)}`)
+    await footerLinks(page, where)
+
+    if (!test.complete) {
+      const title =
+        kind === 'imprint' ? (german ? 'Impressum' : 'Imprint') : german ? 'Datenschutz' : 'Privacy'
+      const missing = german
+        ? 'Diese Installation hat keine Angaben zum Betreiber.'
+        : 'This installation names no operator.'
+      const shown = text.split(/\n+/).join(' | ')
+      expect(shown === `${title} | ${missing}`, `${where}: the page shows ${shown}`)
+      return
+    }
+    for (const value of [required.operator_name, required.operator_email]) {
+      expect(text.includes(value), `${where}: ${value} is missing`)
+    }
+    const all = Object.keys(test.variables).some((name) => name in optional)
+    if (!all) {
+      for (const label of optionalLabels) {
+        // The text of the privacy policy names some of these words itself.
+        if (kind === 'imprint') {
+          expect(!text.includes(label), `${where}: the label ${label} shows without a value`)
+        }
+      }
+      if (kind === 'privacy') {
+        const block = await page.locator('#responsible-body').innerText()
+        for (const label of optionalLabels) {
+          expect(!block.includes(label), `${where}: the label ${label} shows without a value`)
+        }
+      }
+    } else {
+      const values =
+        kind === 'imprint'
+          ? [
+              optional.operator_phone,
+              optional.operator_representative,
+              optional.operator_register,
+              optional.operator_vat_id,
+              optional.operator_content_responsible,
+            ]
+          : [optional.operator_phone, optional.operator_data_protection]
+      // The old German text has no country, the English one has it.
+      if (!german) values.push(optional.operator_country)
+      for (const value of values) expect(text.includes(value), `${where}: ${value} is missing`)
+      expect(
+        !german || !text.includes(optional.operator_country),
+        `${where}: the German text names the country`,
+      )
+    }
+    if (kind === 'privacy') {
+      for (const id of ['hosting', 'server-logs']) {
+        const count = await page.locator(`#${id}`).count()
+        expect(count === Number(test.selfHosting), `${where}: ${count} blocks #${id}`)
+      }
+      for (const id of ['responsible-body', 'withdraw-consent', 'tls', 'local-storage']) {
+        expect((await page.locator(`#${id}`).count()) === 1, `${where}: #${id} is missing`)
+      }
+    }
+  }
+
+  // The legal pages, loaded and then switched to the other language in the browser.
+  const legalPages = async () => {
+    const page = await open()
+    for (const kind of ['imprint', 'privacy'] as const) {
+      await load(page, `/de-DE/${kind}`)
+      await legalPage(page, kind, 'de-DE')
+      const stored = await page.evaluate((key) => localStorage.getItem(key), localeKey)
+      if (kind === 'imprint') expect(stored === null, `${localeKey} is ${stored} before a choice`)
+      for (const [button, name, code] of [
+        ['Sprache', 'English', 'en-US'],
+        ['Language', 'Deutsch', 'de-DE'],
+      ] as const) {
+        await page.getByRole('button', { name: button, exact: true }).click()
+        await page.getByRole('menuitemradio', { name }).click()
+        // static-server redirects a directory to its address with a slash.
+        await page.waitForURL((url) => url.href.replace(/\/$/, '') === `${site}/${code}/${kind}`)
+        await page.waitForFunction((lang) => document.documentElement.lang === lang, code)
+        await page.waitForLoadState('networkidle')
+        const choice = await page.evaluate((key) => localStorage.getItem(key), localeKey)
+        expect(choice === code, `${localeKey} is ${choice} after the choice of ${code}`)
+        await legalPage(page, kind, code)
+      }
+      await load(page, `/en-US/${kind}`)
+      // The visitor chose German, even though the address is English.
+      const preferred = await page.getByRole('main').getAttribute('data-preferred-locale')
+      expect(preferred === 'de-DE', `preferredLocale on /en-US/${kind} is ${preferred}, not de-DE`)
+      await legalPage(page, kind, 'en-US')
+    }
+    const cookies = await page.context().cookies()
+    expect(cookies.length === 0, `cookies: ${cookies.map((cookie) => cookie.name).join(', ')}`)
+    await page.context().close()
+  }
+
+  // A browser in a later year than the build shows its own year, without a message.
+  const laterYear = async () => {
+    const page = await open()
+    await page.clock.setFixedTime(new Date('2041-06-15T12:00:00Z'))
+    await load(page, '/de-DE')
+    const footer = await page.locator('footer').innerText()
+    expect(footer.includes('© 2041 Example'), `in 2041 the footer says ${footer}`)
+    await footerLinks(page, 'start in 2041', [`${test.base}/de-DE`])
+    await page.context().close()
+  }
+
+  try {
+    for (const part of [startPages, legalPages, laterYear]) {
+      try {
+        await part()
+      } catch (error) {
+        report(`the check failed: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
+  } finally {
+    server.stop()
+  }
+}
+
+const problems: string[] = []
+const browser = await chromium.launch()
+try {
+  await Promise.all(
+    cases.map((test) =>
+      run(browser, test, problems).catch((error: unknown) => {
+        problems.push(`${test.name}: ${error instanceof Error ? error.message : String(error)}`)
+      }),
+    ),
+  )
+} finally {
+  await browser.close()
+}
+
+if (problems.length > 0) {
+  for (const problem of new Set(problems)) console.error(`check_site: ${problem}`)
+  process.exit(1)
+}
+console.log(
+  `check_site: ${cases.length} deployments behind static-server: start page, header, footer and legal pages as set, no violation, no error, no hydration message and no failed request`,
+)
