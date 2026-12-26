@@ -9,3 +9,6 @@ under the same MIT license.
 
 app/csp/unovis-css.ts is based on styles/css.js of unovis (https://github.com/f5/unovis),
 which is licensed under the Apache License 2.0. The license text is in LICENSE.
+
+The legal texts are content and not part of the Apache license. All rights reserved. They are
+every file under app/components/legal/ and app/legal/.

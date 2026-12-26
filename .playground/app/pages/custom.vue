@@ -7,6 +7,30 @@ const locales = [
 ]
 const page = ref(3)
 const commandOpen = ref(false)
+const footerLinks = {
+  repositoryUrl: 'https://example.com/repository',
+  docsUrl: 'https://example.com/docs',
+  imprintUrl: 'https://example.com/imprint',
+  privacyUrl: 'https://example.com/privacy',
+}
+const footerLabels = {
+  copyright: '© 2026 Example',
+  repositoryLabel: 'Source code',
+  docsLabel: 'Documentation',
+  imprintLabel: 'Imprint',
+  privacyLabel: 'Privacy',
+  linksLabel: 'Project',
+  legalLabel: 'Legal',
+}
+const operator = {
+  name: 'Erika Beispiel',
+  street: 'Beispielweg 1',
+  postalCode: '12345',
+  city: 'Beispielstadt',
+  email: 'erika@example.com',
+  phone: '+49 30 000000',
+  register: 'HRB 0000 Beispielstadt',
+}
 const messages = ['One', 'Two', 'Three']
 </script>
 
@@ -47,6 +71,52 @@ const messages = ['One', 'Two', 'Three']
         dark-label="Dark"
         system-label="System"
       />
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-lg font-medium">Site header</h2>
+      <div class="rounded-md border">
+        <CustomSiteHeader
+          v-model="locale"
+          home-to="/custom"
+          home-label="Example"
+          nav-label="Pages"
+          :links="[{ to: '/legal', label: 'Legal' }]"
+          :locales="locales"
+          language-label="Language"
+          theme-label="Theme"
+          light-label="Light"
+          dark-label="Dark"
+          system-label="System"
+        >
+          <span class="text-sm text-muted-foreground">Own content</span>
+        </CustomSiteHeader>
+      </div>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-lg font-medium">Site footer, with all links and with none</h2>
+      <div class="rounded-md border">
+        <CustomSiteFooter
+          v-bind="{ ...footerLabels, ...footerLinks }"
+          :links="[{ to: '/legal', label: 'Terms' }]"
+        >
+          <p>Own content</p>
+        </CustomSiteFooter>
+        <CustomSiteFooter v-bind="footerLabels" />
+      </div>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-lg font-medium">Legal operator, in the imprint and as controller</h2>
+      <p class="text-muted-foreground">
+        The page <NuxtLink to="/legal" class="underline">Legal</NuxtLink> shows the whole frame,
+        with a complete operator and with a missing value.
+      </p>
+      <div class="grid gap-8 sm:grid-cols-2">
+        <CustomLegalOperator kind="imprint" :locale="locale" :operator="operator" />
+        <CustomLegalOperator kind="controller" :locale="locale" :operator="operator" />
+      </div>
     </section>
 
     <section class="space-y-4">

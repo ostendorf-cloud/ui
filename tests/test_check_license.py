@@ -36,6 +36,21 @@ class Headers(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn("1 file(s) carry", out)
 
+    def test_the_legal_texts_are_exempt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            make_repository(
+                root,
+                {
+                    "LICENSE": APACHE,
+                    "a.py": HEADED,
+                    "app/components/legal/LegalRights.vue": "<!-- Content. -->\n",
+                    "app/legal/text.ts": "// Content.\n",
+                },
+            )
+            self.assertEqual(run(check_license_headers.main, root=root)[0], 0)
+            self.assertEqual(run(check_license_spdx.main, root=root)[0], 0)
+
     def test_a_file_without_the_line_fails_and_is_named(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

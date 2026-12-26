@@ -82,4 +82,4 @@ Setup, the checks and the playground are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 📄 License
 
-[Apache-2.0](LICENSE). The components under `app/components/ui/` come from shadcn-vue and stay under the MIT license, see [NOTICE](NOTICE).
+[Apache-2.0](LICENSE). The components under `app/components/ui/` come from shadcn-vue and stay under the MIT license, see [NOTICE](NOTICE). The legal texts under `app/components/legal/` and `app/legal/` are content, all rights reserved, so the Apache license does not cover them.
