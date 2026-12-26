@@ -286,7 +286,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
   // `own` is the own link of the footer, which only the start page of a language has.
   const footerLinks = async (page: Page, where: string, own: string[] = []) => {
     const found = await page
-      .locator('footer a')
+      .locator('footer nav a')
       .evaluateAll((elements) => elements.map((element) => element.getAttribute('href')))
     expect(
       JSON.stringify(found) === JSON.stringify([...own, ...test.footer]),
@@ -297,6 +297,16 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
       Number(own.length > 0 || test.footer.some((href) => /repository|docs/.test(href))) +
       Number(test.footer.some((href) => /imprint|privacy/.test(href)))
     expect(navigations === wanted, `${where}: the footer has ${navigations} navigations`)
+
+    // The two slots of the header and the slot of the footer hold the address of the repository.
+    const inSlots = await page
+      .locator('[data-slot-link]')
+      .evaluateAll((elements) => elements.map((element) => element.getAttribute('href')))
+    const repository = test.variables.repository_url
+    expect(
+      JSON.stringify(inSlots) === JSON.stringify(repository ? Array(3).fill(repository) : []),
+      `${where}: the slots link to ${JSON.stringify(inSlots)}`,
+    )
   }
 
   // What a legal page shows, in the language of its address.
@@ -443,6 +453,8 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         ['Sprache', 'English', 'en-US'],
         ['Language', 'Deutsch', 'de-DE'],
       ] as const) {
+        // Keep the nodes to catch remounts, which would lose focus and unsaved input.
+        const slotLinks = await page.locator('[data-slot-link]').elementHandles()
         await page.getByRole('button', { name: button, exact: true }).click()
         await page.getByRole('menuitemradio', { name }).click()
         // static-server redirects a directory to its address with a slash.
@@ -451,6 +463,14 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         await page.waitForLoadState('networkidle')
         const choice = await page.evaluate((key) => localStorage.getItem(key), localeKey)
         expect(choice === code, `${localeKey} is ${choice} after the choice of ${code}`)
+        const label = code === 'de-DE' ? 'Quellcode' : 'Source code'
+        for (const link of slotLinks) {
+          const text = await link.evaluate((element) => element.isConnected && element.textContent)
+          expect(
+            text === label,
+            `${kind}: changing language to ${code} did not update a dynamic slot link in place`,
+          )
+        }
         await legalPage(page, kind, code)
       }
       await load(page, `/en-US/${kind}`)

@@ -22,6 +22,11 @@ const ownLinks = computed(() =>
   /^\/[^/]+\/?$/.test(route.path) ? [{ to: `/${locale.value}`, label: t.value.start }] : [],
 )
 
+// The slots of the header and the footer hold only this list, without an element around it. It is
+// empty when the address is not set, and static-server removes the link from the built page.
+// The label exists in both languages. Checking it makes the slots dynamic across language changes.
+const slotLinks = computed(() => (config.repositoryUrl ? [config.repositoryUrl] : []))
+
 useHead({ htmlAttrs: { lang: locale }, title: 'Example site' })
 
 const choice = computed({
@@ -45,7 +50,14 @@ const choice = computed({
         :light-label="t.light"
         :dark-label="t.dark"
         :system-label="t.system"
-      />
+      >
+        <template v-if="t.repository" #default>
+          <a v-for="url in slotLinks" :key="url" data-slot-link :href="url">{{ t.repository }}</a>
+        </template>
+        <template v-if="t.repository" #controls>
+          <a v-for="url in slotLinks" :key="url" data-slot-link :href="url">{{ t.repository }}</a>
+        </template>
+      </CustomSiteHeader>
       <main class="flex-1" :data-preferred-locale="preferred">
         <NuxtPage />
       </main>
@@ -62,7 +74,11 @@ const choice = computed({
         :privacy-label="t.privacy"
         :links-label="t.links"
         :legal-label="t.legal"
-      />
+      >
+        <template v-if="t.repository" #default>
+          <a v-for="url in slotLinks" :key="url" data-slot-link :href="url">{{ t.repository }}</a>
+        </template>
+      </CustomSiteFooter>
     </div>
   </UiTooltipProvider>
 </template>
