@@ -5,11 +5,23 @@ import withNuxt from './.playground/.nuxt/eslint.config.mjs'
 export default withNuxt(
   {
     // The upstream components are overwritten by the update job and never edited by hand.
-    ignores: ['app/components/ui/**', '.nuxt/**', '.playground/.nuxt/**', '.playground/.output/**'],
+    ignores: [
+      'app/components/ui/**',
+      '.nuxt/**',
+      '.playground/.nuxt/**',
+      '.playground/.output/**',
+      '.playground-site/.nuxt/**',
+      '.playground-site/.output/**',
+    ],
+  },
+  {
+    // Prettier writes a void element such as br with a slash. The lint rule leaves that to it.
+    files: ['**/*.vue'],
+    rules: { 'vue/html-self-closing': ['warn', { html: { void: 'any' } }] },
   },
   {
     // A page is named by its route.
-    files: ['.playground/app/pages/**/*.vue'],
+    files: ['.playground/app/pages/**/*.vue', '.playground-site/app/pages/**/*.vue'],
     rules: { 'vue/multi-word-component-names': 'off' },
   },
 )

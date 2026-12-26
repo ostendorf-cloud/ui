@@ -15,12 +15,13 @@ tasks:
       - pnpm install --frozen-lockfile
 
   prepare:
-    desc: Generate the Nuxt types of the layer and of the playground
+    desc: Generate the Nuxt types of the layer and of the playgrounds
     run: once
     deps: [install]
     cmds:
       - pnpm exec nuxt prepare
       - pnpm exec nuxt prepare .playground
+      - pnpm exec nuxt prepare .playground-site
 
   dev:
     desc: Start the playground with reload
@@ -34,6 +35,15 @@ tasks:
     deps: [prepare]
     cmds:
       - pnpm exec nuxt generate .playground
+
+  build:site:
+    desc: Build the prerendered site of the checks, with the placeholders of static-server
+    run: once
+    deps: [prepare]
+    env:
+      NUXT_APP_BASE_URL: /__ss_base__/
+    cmds:
+      - pnpm exec nuxt generate .playground-site
 
   generate:
     desc: Replace the upstream components with the output of the pinned shadcn-vue CLI
@@ -62,7 +72,7 @@ tasks:
   clean:
     desc: Remove build output and generated types
     cmds:
-      - rm -rf .nuxt .output dist .playground/.nuxt .playground/.output .playground/dist
+      - rm -rf .nuxt .output dist .playground/.nuxt .playground/.output .playground/dist .playground-site/.nuxt .playground-site/.output .playground-site/dist
 
   check:
     desc: Every check, in parallel
@@ -155,7 +165,7 @@ tasks:
       - python scripts/check_license_spdx.py
 
   check:web-lint:
-    desc: ESLint of the layer and of the playground
+    desc: ESLint of the layer and of the playgrounds
     deps: [prepare]
     cmds:
       - pnpm exec eslint .
@@ -167,10 +177,11 @@ tasks:
       - pnpm exec prettier --check .
 
   check:web-typecheck:
-    desc: Type check of the layer and of the playground with vue-tsc
+    desc: Type check of the layer and of the playgrounds with vue-tsc
     deps: [prepare]
     cmds:
       - pnpm exec nuxt typecheck .playground
+      - pnpm exec nuxt typecheck .playground-site
 
   check:web-build:
     desc: The playground builds as static files and the Tailwind classes of the layer are in the CSS
@@ -179,11 +190,13 @@ tasks:
       - python scripts/check_build.py .playground/.output/public
 
   check:web-csp:
-    desc: The playground works in Chromium under the content security policy of static-server 0.2.0
+    desc: The playground works in Chromium under the content security policy of static-server 0.2.0, and the shared parts of a site behind static-server
     cmds:
       - task: build
       - pnpm exec playwright install chromium
       - node scripts/check_csp.ts
+      - task: build:site
+      - node scripts/check_site.ts
 
   check:web-pages:
     desc: Every page of the playground renders in Chromium without an error
