@@ -65,7 +65,9 @@ interface Case {
   footer: string[]
   /** Whether the operator is complete, so the legal pages have their text. */
   complete: boolean
-  selfHosting: boolean
+  hosting: '' | 'own' | 'rented'
+  cloudflare: boolean
+  hetznerMail: boolean
 }
 
 const cases: Case[] = [
@@ -75,15 +77,26 @@ const cases: Case[] = [
     base: '',
     footer: [],
     complete: false,
-    selfHosting: false,
+    hosting: '',
+    cloudflare: false,
+    hetznerMail: false,
   },
   {
     name: 'everything set, below /app',
-    variables: { ...links, ...required, ...optional, privacy_self_hosting: 'true' },
+    variables: {
+      ...links,
+      ...required,
+      ...optional,
+      privacy_self_hosting: 'true',
+      privacy_cloudflare: 'true',
+      privacy_hetzner_mail: 'false', // Any non-empty string turns the setting on.
+    },
     base: '/app',
     footer: Object.values(links),
     complete: true,
-    selfHosting: true,
+    hosting: 'own',
+    cloudflare: true,
+    hetznerMail: true,
   },
   {
     name: 'email missing, imprint address set',
@@ -96,7 +109,9 @@ const cases: Case[] = [
     base: '',
     footer: [links.imprint_url],
     complete: false,
-    selfHosting: false,
+    hosting: '',
+    cloudflare: false,
+    hetznerMail: false,
   },
   {
     name: 'only the required values',
@@ -104,7 +119,29 @@ const cases: Case[] = [
     base: '',
     footer: [],
     complete: true,
-    selfHosting: false,
+    hosting: '',
+    cloudflare: false,
+    hetznerMail: false,
+  },
+  {
+    name: 'rented server',
+    variables: { ...required, privacy_hetzner_hosting: 'true' },
+    base: '',
+    footer: [],
+    complete: true,
+    hosting: 'rented',
+    cloudflare: false,
+    hetznerMail: false,
+  },
+  {
+    name: 'both hosting settings',
+    variables: { ...required, privacy_self_hosting: 'true', privacy_hetzner_hosting: 'true' },
+    base: '',
+    footer: [],
+    complete: true,
+    hosting: 'rented',
+    cloudflare: false,
+    hetznerMail: false,
   },
 ]
 
@@ -327,9 +364,39 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
       )
     }
     if (kind === 'privacy') {
-      for (const id of ['hosting', 'server-logs']) {
-        const count = await page.locator(`#${id}`).count()
-        expect(count === Number(test.selfHosting), `${where}: ${count} blocks #${id}`)
+      const blocks = {
+        hosting: test.hosting === 'own',
+        'hosting-rented': test.hosting === 'rented',
+        'server-logs': test.hosting !== '',
+        cloudflare: test.cloudflare,
+      }
+      for (const [id, visible] of Object.entries(blocks)) {
+        const count = await page.locator(`#${id}:visible`).count()
+        expect(
+          count === Number(visible),
+          `${where}: ${count} visible blocks #${id}, expected ${Number(visible)}`,
+        )
+      }
+      const tls = await page.locator('#tls').innerText()
+      const contact = await page.locator('#contact-by-email').innerText()
+      expect(
+        tls.includes('Cloudflare') === test.cloudflare,
+        `${where}: wrong Cloudflare text in #tls`,
+      )
+      expect(
+        contact.includes('Hetzner') === test.hetznerMail,
+        `${where}: wrong mail server in #contact-by-email`,
+      )
+      if (test.hosting) {
+        const logs = await page.locator('#server-logs').innerText()
+        expect(
+          logs.includes(german ? '30 Tagen' : '30 days') === (test.hosting === 'own'),
+          `${where}: wrong deletion period in #server-logs`,
+        )
+        expect(
+          logs.includes(german ? 'automatisch gelöscht' : 'deleted automatically'),
+          `${where}: missing log deletion text in #server-logs`,
+        )
       }
       for (const id of ['responsible-body', 'withdraw-consent', 'tls', 'local-storage']) {
         expect((await page.locator(`#${id}`).count()) === 1, `${where}: #${id} is missing`)

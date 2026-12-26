@@ -1,7 +1,13 @@
 <!-- Content, all rights reserved. See NOTICE. -->
 <script setup lang="ts">
 // Inquiries by email or phone. The German text is the binding one.
-defineProps<{ locale: string }>()
+const props = defineProps<{
+  locale: string
+  /** The setting privacy_hetzner_mail of the deployment. */
+  hetznerMail?: string
+}>()
+
+const mail = computed(() => (props.hetznerMail ? [props.hetznerMail] : []))
 </script>
 
 <template>
@@ -11,8 +17,15 @@ defineProps<{ locale: string }>()
       <p>
         Wenn Sie uns per E-Mail oder Telefon kontaktieren, wird Ihre Anfrage inklusive aller daraus
         hervorgehenden personenbezogenen Daten (Name, Telefonnummer, Anfrage) zum Zwecke der
-        Bearbeitung Ihres Anliegens bei uns gespeichert und verarbeitet. Diese Daten geben wir nicht
-        ohne Ihre Einwilligung weiter.
+        Bearbeitung Ihres Anliegens bei uns gespeichert und verarbeitet.
+        <!-- legal-change: contact-recipients -->
+        Über die in dieser Datenschutzerklärung genannten Empfänger hinaus geben wir diese Daten
+        nicht ohne Ihre Einwilligung weiter.
+      </p>
+      <!-- legal-change: mail-rented-server -->
+      <p v-for="value in mail" :key="value" :data-ss-any="value">
+        E-Mails an uns werden auf einem Mailserver verarbeitet, den wir selbst betreiben. Er läuft
+        auf einem Server, den wir bei der Hetzner Online GmbH mieten.
       </p>
       <p>
         Die Verarbeitung dieser Daten erfolgt auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO, sofern
@@ -37,7 +50,15 @@ defineProps<{ locale: string }>()
       <p>
         If you contact us by email or phone, your inquiry, including all personal data arising from
         it (name, phone number, inquiry), is stored and processed by us for the purpose of handling
-        your matter. We do not pass on this data without your consent.
+        your matter.
+        <!-- legal-change: contact-recipients -->
+        Beyond the recipients named in this privacy policy, we do not pass on this data without your
+        consent.
+      </p>
+      <!-- legal-change: mail-rented-server -->
+      <p v-for="value in mail" :key="value" :data-ss-any="value">
+        Emails to us are processed on a mail server that we operate ourselves. It runs on a server
+        that we rent from Hetzner Online GmbH.
       </p>
       <p>
         Processing of this data is carried out on the basis of Art. 6(1)(b) GDPR, where your inquiry

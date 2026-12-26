@@ -25,7 +25,7 @@ Each check is its own task named `check:<name>`. CI runs one job per check, name
 
 `check:web-pages` opens every page under `.playground/app/pages` of the built playground in Chromium, without a content security policy. It fails on a console error, a page error, a failed request, a response of 400 or more, and on a page without exactly one `h1` inside `main`. It also fails on a dynamic route such as `[id].vue`, because it has no value for the parameter. It needs the same browser as `check:web-csp`.
 
-After its playground run, `check:web-csp` builds `.playground-site` and runs `scripts/check_site.ts`. The site is a small prerendered app with the shared parts and made-up values, because the playground is a single page app and shows no hydration fault. The script starts static-server on the build with four sets of settings and fails on a console error, such as a hydration mismatch, a policy violation, a page error or a failed request.
+After its playground run, `check:web-csp` builds `.playground-site` and runs `scripts/check_site.ts`. The site is a small prerendered app with the shared parts and made-up values, because the playground is a single page app and shows no hydration fault. The script starts static-server on the build with six sets of settings and fails on a console error, such as a hydration mismatch, a policy violation, a page error or a failed request.
 
 The text in `app/components/legal/` and `app/legal/` is legal text. It is taken over from a source, never invented. A changed sentence needs German and English, a comment `legal-change: <id>` in both and the confirmation of the owner. `tests/test_legal_text.py` compares the ids.
 

@@ -1,18 +1,21 @@
 <!-- Content, all rights reserved. See NOTICE. -->
 <script setup lang="ts">
+import { useHosting } from '#ui/hosting'
+
 // The server log files. The German text is the binding one.
 const props = defineProps<{
   locale: string
-  /** The setting privacy_self_hosting of the deployment. Empty leaves the block out. */
+  /** The setting privacy_self_hosting of the deployment. */
   selfHosting: string
+  /** The setting privacy_hetzner_hosting of the deployment. It wins when both are set. */
+  hetznerHosting?: string
 }>()
 
-// One item when the setting is on. static-server removes the element when the variable is empty.
-const enabled = computed(() => (props.selfHosting ? [props.selfHosting] : []))
+const { rented, own, either } = useHosting(props)
 </script>
 
 <template>
-  <div v-for="value in enabled" :key="value" :data-ss-any="value">
+  <div v-for="value in either" :key="value" :data-ss-any="value">
     <div v-if="locale.startsWith('de')" lang="de-DE" class="flex flex-col gap-8">
       <section id="server-logs" class="flex flex-col gap-3">
         <h2 class="text-xl font-semibold">Server-Log-Dateien</h2>
@@ -58,13 +61,20 @@ const enabled = computed(() => (props.selfHosting ? [props.selfHosting] : []))
           Dieses Interesse haben wir gegen Ihre Rechte und Interessen abgewogen; die Daten werden
           auf das dafür Erforderliche beschränkt.
         </p>
-        <p>
-          Beide Log-Dateien, das Zugriffsprotokoll der Anwendung und das des Ingress, werden nur für
-          einen begrenzten Zeitraum aufbewahrt und spätestens nach 30 Tagen automatisch gelöscht.
-          Die einzige Ausnahme von diesen 30 Tagen: Log-Dateien, deren weitere Aufbewahrung zu
-          Beweiszwecken erforderlich ist, sind bis zur endgültigen Klärung des jeweiligen Vorfalls
-          von der Löschung ausgenommen.
-        </p>
+        <div>
+          <!-- legal-change: logs-rented -->
+          <p v-for="item in rented" :key="item" :data-ss-any="item">
+            Beide Log-Dateien, das Zugriffsprotokoll der Anwendung und das des Ingress, werden
+            automatisch gelöscht.
+          </p>
+          <p v-for="item in own" :key="item" :data-ss-any="item" class="not-first:hidden">
+            Beide Log-Dateien, das Zugriffsprotokoll der Anwendung und das des Ingress, werden nur
+            für einen begrenzten Zeitraum aufbewahrt und spätestens nach 30 Tagen automatisch
+            gelöscht. Die einzige Ausnahme von diesen 30 Tagen: Log-Dateien, deren weitere
+            Aufbewahrung zu Beweiszwecken erforderlich ist, sind bis zur endgültigen Klärung des
+            jeweiligen Vorfalls von der Löschung ausgenommen.
+          </p>
+        </div>
       </section>
     </div>
     <div v-else lang="en-US" class="flex flex-col gap-8">
@@ -111,12 +121,19 @@ const enabled = computed(() => (props.selfHosting ? [props.selfHosting] : []))
           website, to analyze errors and to prevent abuse. We have weighed this interest against
           your rights and interests; the data is limited to what is necessary for this.
         </p>
-        <p>
-          Both log files, the access log of the application and that of the ingress, are kept only
-          for a limited period and are deleted automatically after 30 days at the latest. The only
-          exception to these 30 days: log files whose further retention is necessary as evidence are
-          excluded from deletion until the respective incident has been finally resolved.
-        </p>
+        <div>
+          <!-- legal-change: logs-rented -->
+          <p v-for="item in rented" :key="item" :data-ss-any="item">
+            Both log files, the access log of the application and that of the ingress, are deleted
+            automatically.
+          </p>
+          <p v-for="item in own" :key="item" :data-ss-any="item" class="not-first:hidden">
+            Both log files, the access log of the application and that of the ingress, are kept only
+            for a limited period and are deleted automatically after 30 days at the latest. The only
+            exception to these 30 days: log files whose further retention is necessary as evidence
+            are excluded from deletion until the respective incident has been finally resolved.
+          </p>
+        </div>
       </section>
     </div>
   </div>

@@ -24,6 +24,9 @@ const complete: Operator = {
   dataProtection: 'Datenschutzteam',
 }
 const missing = ref(false)
+const rented = ref(false)
+const selfHosting = computed(() => (rented.value ? '' : 'on'))
+const rentedServices = computed(() => (rented.value ? 'on' : ''))
 const operator = computed(() => (missing.value ? { ...complete, email: '' } : complete))
 </script>
 
@@ -34,6 +37,9 @@ const operator = computed(() => (missing.value ? { ...complete, email: '' } : co
       <UiButton variant="outline" :aria-pressed="missing" @click="missing = !missing">
         Email missing
       </UiButton>
+      <UiButton variant="outline" :aria-pressed="rented" @click="rented = !rented">
+        Rented server and Cloudflare
+      </UiButton>
     </div>
     <CustomLegalPage
       title="Privacy"
@@ -42,13 +48,22 @@ const operator = computed(() => (missing.value ? { ...complete, email: '' } : co
       missing-label="This installation names no operator."
       german-to="/legal"
     >
-      <LegalHosting :locale="locale" self-hosting="on" />
+      <LegalHosting
+        :locale="locale"
+        :self-hosting="selfHosting"
+        :hetzner-hosting="rentedServices"
+      />
+      <LegalCloudflare :locale="locale" :cloudflare="rentedServices" />
       <LegalController :locale="locale" :operator="operator" />
       <LegalRights :locale="locale" />
-      <LegalEncryption :locale="locale" />
+      <LegalEncryption :locale="locale" :cloudflare="rentedServices" />
       <LegalLocalStorage :locale="locale" />
-      <LegalServerLogs :locale="locale" self-hosting="on" />
-      <LegalContact :locale="locale" />
+      <LegalServerLogs
+        :locale="locale"
+        :self-hosting="selfHosting"
+        :hetzner-hosting="rentedServices"
+      />
+      <LegalContact :locale="locale" :hetzner-mail="rentedServices" />
     </CustomLegalPage>
   </div>
 </template>

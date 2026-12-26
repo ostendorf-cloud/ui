@@ -79,8 +79,9 @@ defineProps<{ locale: string; operator: Operator | null }>()
     <section id="recipients" class="flex flex-col gap-3">
       <h2 class="text-xl font-semibold">Empfänger von personenbezogenen Daten</h2>
       <p>
-        Wir geben personenbezogene Daten nicht an Dritte weiter, es sei denn, wir sind gesetzlich
-        dazu verpflichtet.
+        <!-- legal-change: recipients-named -->
+        Wir geben personenbezogene Daten nur an Dritte weiter, wenn diese Datenschutzerklärung den
+        Empfänger nennt oder wenn wir gesetzlich dazu verpflichtet sind.
       </p>
     </section>
   </div>
@@ -152,7 +153,9 @@ defineProps<{ locale: string; operator: Operator | null }>()
     <section id="recipients" class="flex flex-col gap-3">
       <h2 class="text-xl font-semibold">Recipients of personal data</h2>
       <p>
-        We do not pass personal data on to third parties unless we are legally obliged to do so.
+        <!-- legal-change: recipients-named -->
+        We pass personal data on to third parties only if this privacy policy names the recipient or
+        if we are legally obliged to do so.
       </p>
     </section>
   </div>

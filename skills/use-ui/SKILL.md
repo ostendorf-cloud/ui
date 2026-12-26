@@ -29,6 +29,7 @@ license: Apache-2.0
 
 - A site takes these from the library, and only the ones it needs: `#ui/locale`, `#ui/start-page`, `CustomSiteHeader`, `CustomSiteFooter`, `CustomLegalPage`, `CustomLegalOperator`, the `Legal*` blocks and `#ui/operator`.
 - Follow [Shared parts of a site](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#shared-parts-of-a-site) to switch a site over.
+- Set the [`privacy_*` settings](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#4-imprint-and-privacy-page) in the deployment. Never put them in the image.
 - Operator data is set at run time. Never write it into a repository, an image or a default.
 - `Legal*` components hold their own text in German and English, all rights reserved. A site of another person sets `imprint_url` and `privacy_url` to pages of its own.
 
