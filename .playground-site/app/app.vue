@@ -1,8 +1,19 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { preferredLocale } from '#ui/locale'
+
 const config = useRuntimeConfig().public
 const { locale, t, pathIn } = useSite()
 const year = new Date().getFullYear()
+
+// Let the browser check compare the bundled helper with the start page redirect.
+const preferred = ref<string>()
+onMounted(() => {
+  preferred.value = preferredLocale(
+    siteLocales.map(({ code }) => code),
+    'de-DE',
+  )
+})
 
 // An own link of the footer, on the start page only. There its navigation stays with every address
 // empty, and on the other pages it goes.
@@ -35,7 +46,7 @@ const choice = computed({
         :dark-label="t.dark"
         :system-label="t.system"
       />
-      <main class="flex-1">
+      <main class="flex-1" :data-preferred-locale="preferred">
         <NuxtPage />
       </main>
       <CustomSiteFooter

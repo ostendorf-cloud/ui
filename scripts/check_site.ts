@@ -12,12 +12,10 @@ import type { AddressInfo } from 'node:net'
 import { resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { chromium, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
-import { localeKey, preferredLocale } from '../app/locale.ts'
+import { localeKey } from '../app/locale.ts'
 
 const root = resolve(process.argv[2] ?? '.playground-site/.output/public')
 const manifest = resolve('.playground-site/static-server.yaml')
-// preferredLocale as the app has it, to run in the page next to the start page.
-const localeSource = `const localeKey = ${JSON.stringify(localeKey)}; return (${preferredLocale.toString()})`
 
 const links = {
   repository_url: 'https://example.com/repository',
@@ -228,11 +226,12 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
             url.hash === '#part',
           `start page ${path || '/'} with ${given} led to ${page.url()}, not ${target}?q=1#part`,
         )
+        const preferred = await page.getByRole('main').getAttribute('data-preferred-locale')
+        expect(
+          preferred === want,
+          `preferredLocale on ${url.pathname} with ${given} is ${preferred}, not ${want}`,
+        )
       }
-      const preferred = await page.evaluate(
-        `(() => { ${localeSource}(['de-DE', 'en-US'], 'de-DE') })()`,
-      )
-      expect(preferred === want, `preferredLocale with ${given} is ${preferred}, not ${want}`)
       await page.context().close()
     }
 
@@ -361,6 +360,9 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         await legalPage(page, kind, code)
       }
       await load(page, `/en-US/${kind}`)
+      // The visitor chose German, even though the address is English.
+      const preferred = await page.getByRole('main').getAttribute('data-preferred-locale')
+      expect(preferred === 'de-DE', `preferredLocale on /en-US/${kind} is ${preferred}, not de-DE`)
       await legalPage(page, kind, 'en-US')
     }
     const cookies = await page.context().cookies()
