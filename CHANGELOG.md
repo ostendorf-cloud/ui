@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.5.0](https://github.com/ostendorf-cloud/ui/compare/v0.4.0...v0.5.0) (2026-12-26)
+
+### Features
+
+- **legal:** select hosting, Cloudflare and mail text at run time ([#40](https://github.com/ostendorf-cloud/ui/pull/40))
+
 ## [v0.4.0](https://github.com/ostendorf-cloud/ui/compare/v0.3.2...v0.4.0) (2026-12-26)
 
 ### Features
