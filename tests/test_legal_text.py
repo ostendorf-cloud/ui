@@ -26,7 +26,7 @@ def parts(text: str) -> tuple[str, str]:
 
 class LegalText(unittest.TestCase):
     def test_the_components_exist(self):
-        self.assertEqual(len(FILES), 7)
+        self.assertEqual(len(FILES), 8)
 
     def test_both_languages_have_the_same_sections_and_changes(self):
         for path in FILES:
@@ -35,6 +35,21 @@ class LegalText(unittest.TestCase):
                 self.assertTrue(SECTION.findall(german))
                 self.assertEqual(SECTION.findall(german), SECTION.findall(english))
                 self.assertEqual(sorted(CHANGE.findall(german)), sorted(CHANGE.findall(english)))
+
+    def test_deployment_changes_are_marked_in_both_languages(self) -> None:
+        expected = {
+            "LegalHosting": ["hosting-rented"],
+            "LegalServerLogs": ["logs-rented"],
+            "LegalCloudflare": ["cloudflare-proxy"],
+            "LegalEncryption": ["tls-in-transit", "tls-cloudflare"],
+            "LegalContact": ["contact-recipients", "mail-rented-server"],
+            "LegalController": ["recipients-named"],
+        }
+        for component, changes in expected.items():
+            with self.subTest(component=component):
+                path = ROOT / "app/components/legal" / f"{component}.vue"
+                for part in parts(path.read_text(encoding="utf-8")):
+                    self.assertEqual(CHANGE.findall(part), changes)
 
     def test_the_changed_storage_key_is_marked(self):
         text = (ROOT / "app/components/legal/LegalLocalStorage.vue").read_text(encoding="utf-8")

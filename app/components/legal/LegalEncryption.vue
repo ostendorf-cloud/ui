@@ -1,7 +1,13 @@
 <!-- Content, all rights reserved. See NOTICE. -->
 <script setup lang="ts">
 // The encryption of the connection. The German text is the binding one.
-defineProps<{ locale: string }>()
+const props = defineProps<{
+  locale: string
+  /** The setting privacy_cloudflare of the deployment. */
+  cloudflare?: string
+}>()
+
+const proxied = computed(() => (props.cloudflare ? [props.cloudflare] : []))
 </script>
 
 <template>
@@ -15,8 +21,14 @@ defineProps<{ locale: string }>()
         und an dem Schloss-Symbol in Ihrer Browserzeile.
       </p>
       <p>
+        <!-- legal-change: tls-in-transit -->
         Wenn die SSL- bzw. TLS-Verschlüsselung aktiviert ist, können die Daten, die Sie an uns
-        übermitteln, nicht von Dritten mitgelesen werden.
+        übermitteln, während der verschlüsselten Übertragung nicht von Dritten mitgelesen werden.
+      </p>
+      <!-- legal-change: tls-cloudflare -->
+      <p v-for="value in proxied" :key="value" :data-ss-any="value">
+        Die verschlüsselte Verbindung Ihres Browsers endet bei Cloudflare (siehe „Auslieferung über
+        Cloudflare“). Von dort werden die Daten erneut verschlüsselt an unseren Server übertragen.
       </p>
     </section>
   </div>
@@ -30,8 +42,14 @@ defineProps<{ locale: string }>()
         lock symbol in your browser bar.
       </p>
       <p>
+        <!-- legal-change: tls-in-transit -->
         When SSL or TLS encryption is activated, the data you transmit to us cannot be read by third
-        parties.
+        parties during the encrypted transmission.
+      </p>
+      <!-- legal-change: tls-cloudflare -->
+      <p v-for="value in proxied" :key="value" :data-ss-any="value">
+        The encrypted connection of your browser ends at Cloudflare (see "Delivery through
+        Cloudflare"). From there the data is encrypted again and transmitted to our server.
       </p>
     </section>
   </div>

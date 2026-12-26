@@ -39,6 +39,15 @@ export const operatorPlaceholders: Operator = {
 /** The placeholder of the variable privacy_self_hosting. */
 export const selfHostingPlaceholder = 'https://__ss_privacy_self_hosting__.invalid'
 
+/** The placeholder of the variable privacy_hetzner_hosting. */
+export const hetznerHostingPlaceholder = 'https://__ss_privacy_hetzner_hosting__.invalid'
+
+/** The placeholder of the variable privacy_cloudflare. */
+export const cloudflarePlaceholder = 'https://__ss_privacy_cloudflare__.invalid'
+
+/** The placeholder of the variable privacy_hetzner_mail. */
+export const hetznerMailPlaceholder = 'https://__ss_privacy_hetzner_mail__.invalid'
+
 /** Whether the values that a legal page cannot do without are set. */
 export function isComplete(operator: Operator): boolean {
   const { name, street, postalCode, city, email } = operator
