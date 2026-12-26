@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.5.2](https://github.com/ostendorf-cloud/ui/compare/v0.5.1...v0.5.2) (2026-12-26)
+
+### Bug Fixes
+
+- **legal:** remove the provider name from the hosting block ([#45](https://github.com/ostendorf-cloud/ui/pull/45))
+
 ## [v0.5.1](https://github.com/ostendorf-cloud/ui/compare/v0.5.0...v0.5.1) (2026-12-26)
 
 ### Bug Fixes
