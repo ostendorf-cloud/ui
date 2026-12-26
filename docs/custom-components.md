@@ -1,8 +1,89 @@
 # Own components
 
-The own components live in `app/components/custom/` and have the prefix `Custom`. None of them holds text. Every label, title and accessible name is a required prop, so the app passes the words of its active language. The playground page `.playground/app/pages/custom.vue` shows each one with English words.
+The own components live in `app/components/custom/` and have the prefix `Custom`. None of them holds text, with the exception of [the legal pages](#legal-pages). Every label, title and accessible name is a required prop, so the app passes the words of its active language. The playground page `.playground/app/pages/custom.vue` shows each one with English words.
 
 An own component wraps an upstream component. [Components of the library](components.md) says which one replaces which. Where a table below says an attribute passes through, the wrapper has one root component, so every attribute and every event listener you set lands on the upstream component.
+
+## Site
+
+How a site combines these is in [Shared parts of a site](using-in-an-app.md#shared-parts-of-a-site).
+
+### CustomSiteHeader
+
+A header that stays at the top and wraps on a phone. When the visitor picks a language, it stores the choice under `ui-locale` and reports the code. The app changes its route. `CustomLanguageSwitch` and `CustomHeaderControls` store nothing.
+
+| Prop                                                                               | Type                              | Default     | Description                                                            |
+| ---------------------------------------------------------------------------------- | --------------------------------- | ----------- | ---------------------------------------------------------------------- |
+| `v-model`                                                                          | `string`                          | required    | Code of the active language                                            |
+| `homeTo`                                                                           | `string`                          | required    | Address of the start page                                              |
+| `homeLabel`                                                                        | `string`                          | required    | Accessible name of the home link, and its text without the `logo` slot |
+| `navLabel`                                                                         | `string`                          | required    | Accessible name of the navigation                                      |
+| `links`                                                                            | `{ to: string; label: string }[]` | `[]`        | Pages of the site. Without one the header has no `nav` element         |
+| `containerClass`                                                                   | `string`                          | `max-w-6xl` | Width of the content                                                   |
+| `locales`, `languageLabel`, `themeLabel`, `lightLabel`, `darkLabel`, `systemLabel` |                                   | required    | As in `CustomHeaderControls`                                           |
+
+| Slot       | Content                                                 |
+| ---------- | ------------------------------------------------------- |
+| `logo`     | The inside of the home link                             |
+| default    | Own content in the middle, for example a profile switch |
+| `controls` | After the switches                                      |
+
+### CustomSiteFooter
+
+The copyright line and two navigations: one with the own pages, the repository and the documentation, one with the imprint and the privacy page. A link shows when its address is set. It works with placeholders of static-server and with addresses that arrive later. Links open in the same tab.
+
+| Prop                                                           | Type                              | Default     | Description                                                                    |
+| -------------------------------------------------------------- | --------------------------------- | ----------- | ------------------------------------------------------------------------------ |
+| `copyright`                                                    | `string`                          | required    | The copyright line. It may hold another year in the browser than at build time |
+| `repositoryUrl`, `docsUrl`, `imprintUrl`, `privacyUrl`         | `string`                          | `''`        | An empty address means no link                                                 |
+| `repositoryLabel`, `docsLabel`, `imprintLabel`, `privacyLabel` | `string`                          | required    | Text of each link                                                              |
+| `linksLabel`, `legalLabel`                                     | `string`                          | required    | Accessible name of each navigation                                             |
+| `links`                                                        | `{ to: string; label: string }[]` | `[]`        | Own pages, such as terms                                                       |
+| `containerClass`                                               | `string`                          | `max-w-6xl` | Width of the content                                                           |
+
+The default slot is on the left above the copyright line.
+
+## Legal pages
+
+These components hold legal text in German and English. The text is all rights reserved, see `NOTICE`. A `locale` that starts with `de` shows German, any other shows English. The German text is the binding one.
+
+### CustomLegalPage
+
+The frame: the line above the heading, the `h1`, the note on the binding German text and the default slot. It shows the slot only when `operator` has its five required values. Else it shows the title and, after mounting, `missingLabel`.
+
+| Prop           | Type               | Description                        |
+| -------------- | ------------------ | ---------------------------------- |
+| `title`        | `string`           | Heading of the page                |
+| `locale`       | `string`           | Active language                    |
+| `operator`     | `Operator \| null` | `null` while an app still loads it |
+| `missingLabel` | `string`           | The sentence for a missing value   |
+| `germanTo`     | `string`           | Address of the German page         |
+
+### CustomLegalOperator
+
+The operator, with one line for each optional value that is set.
+
+| Prop       | Type                        | Description                                                |
+| ---------- | --------------------------- | ---------------------------------------------------------- |
+| `kind`     | `'imprint' \| 'controller'` | The sections of an imprint, or the block of the controller |
+| `locale`   | `string`                    | Active language                                            |
+| `operator` | `Operator \| null`          | The values                                                 |
+
+### Legal blocks
+
+The components in `app/components/legal/` have the prefix `Legal`. Each takes `locale`. Put the ones your site needs into `CustomLegalPage`.
+
+| Component           | Sections                                                                         | Other props   |
+| ------------------- | -------------------------------------------------------------------------------- | ------------- |
+| `LegalController`   | Notes, controller, storage period, legal bases, recipients                       | `operator`    |
+| `LegalHosting`      | Hosting on own hardware                                                          | `selfHosting` |
+| `LegalServerLogs`   | Server log files                                                                 | `selfHosting` |
+| `LegalEncryption`   | TLS encryption                                                                   |               |
+| `LegalLocalStorage` | Local storage and session storage. The default slot is before the last paragraph |               |
+| `LegalRights`       | Rights of the visitor                                                            |               |
+| `LegalContact`      | Inquiries by email or phone                                                      |               |
+
+An empty `selfHosting` string leaves the block out. `LegalHosting` refers to the section of `LegalServerLogs`, so use both or neither.
 
 ## Theme and language
 
