@@ -58,7 +58,7 @@ export default defineNuxtConfig({
 - The upstream components are available as `UiButton`, `UiCard` and so on. The own components are available as `CustomThemeSwitch` and so on. They hold no text: every label is a prop. A header places the language switch and the theme switch with `CustomHeaderControls`, not as two separate controls. If the app wraps the theme switch in `ClientOnly` with a fallback of a fixed width, the fallback is one icon button now (`size-9`).
 - The layer loads Tailwind 4 and scans its own components, so the app needs no extra source rule for the library.
 - The app sets its brand by overriding the CSS variables of the tokens in its own CSS, loaded after the layer. It never changes a component. The tokens are in `app/assets/css/tokens.css`.
-- Colors are semantic variables with a light and a dark value. The theme is set by `@nuxtjs/color-mode` with the class `dark` on the `html` element.
+- Colors are semantic variables with a light and a dark value. The theme is set by `@nuxtjs/color-mode` with the class `dark` on the `html` element. The layer configures it and stores the color mode only after the visitor chose light or dark, so the app sets no `colorMode` options, also not `persistOnLoad`.
 
 `UiTooltip` needs a `UiTooltipProvider` above it. Without one, the page fails with error 500 and the message "Injection `Symbol(reka-ui…:TooltipProviderContext)` not found". Put the provider once around the content of the app in `app.vue`:
 

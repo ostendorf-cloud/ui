@@ -68,11 +68,13 @@ export default defineNuxtConfig({
     componentDir: `${appDir}/components/ui`,
   },
 
-  // Three choices: light, dark and system. The class `dark` goes on the html element.
+  // Three choices: light, dark and system. The class `dark` goes on the html element. Without
+  // `persistOnLoad: false` the module stores `system` on the first visit, before any choice.
   colorMode: {
     classSuffix: '',
     preference: 'system',
     fallback: 'light',
     storageKey: colorModeKey,
+    persistOnLoad: false,
   },
 })

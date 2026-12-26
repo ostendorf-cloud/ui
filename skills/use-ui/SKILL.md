@@ -28,7 +28,7 @@ license: Apache-2.0
 ## Brand
 
 - Override the CSS variables of `app/assets/css/tokens.css` of the package in a CSS file of the app, for light in `:root` and for dark in `.dark`.
-- `@nuxtjs/color-mode` comes with the layer and sets the class `dark` on `html`. Do not configure it again.
+- `@nuxtjs/color-mode` comes with the layer and sets the class `dark` on `html`. Do not configure it again, also not `persistOnLoad`: the layer stores `ui-color-mode` only after the visitor chose light or dark, and removes it for system.
 
 ## Never
 

@@ -3,9 +3,9 @@
 // Serves the built playground under the Content-Security-Policy of static-server 0.2.0 and drives the
 // header controls, the chart page, the page /csp and the dialog footer on /custom in Chromium. It
 // checks the series color and the tooltip of the chart and the button order of the footer, and that
-// a chosen color mode is stored at once. It fails on a policy violation, a console error, a page
-// error or a failed request. At the end it adds a style element on purpose and must see the
-// violation, so the check cannot pass while it is blind.
+// a color mode is stored only after a choice, at once, and removed by System. It fails on a policy
+// violation, a console error, a page error or a failed request. At the end it adds a style element
+// on purpose and must see the violation, so the check cannot pass while it is blind.
 //
 // Before the browser starts, it compares the style elements with media "not all" in the served head
 // with the texts that the installed reka-ui writes at run time.
@@ -331,7 +331,35 @@ try {
     if (actual !== dark) problems.push(`${where}: the page is ${actual ? 'dark' : 'light'}`)
   }
 
-  await early.goto(origin + '/', { waitUntil: 'networkidle' })
+  const forceMode = () =>
+    early.evaluate(() => {
+      type Nuxt = { payload: { state: Record<string, { forced: boolean }> } }
+      const root = document.querySelector('#__nuxt') as unknown as {
+        __vue_app__: { config: { globalProperties: { $nuxt: Nuxt } } }
+      }
+      root.__vue_app__.config.globalProperties.$nuxt.payload.state['$scolor-mode'].forced = true
+    })
+
+  // The first visit with a dark system: the page is dark before a script of the app runs, and
+  // nothing is stored, also not by the idle callbacks.
+  let releaseScripts = () => {}
+  const released = new Promise<void>((done) => (releaseScripts = done))
+  await early.route('**/*.js', async (route) => {
+    await released
+    await route.continue()
+  })
+  await early.emulateMedia({ colorScheme: 'dark' })
+  await early.goto(origin + '/', { waitUntil: 'commit' })
+  await early.locator('#__nuxt').waitFor({ state: 'attached' })
+  await expectClass(true, 'before the scripts of the first visit')
+  releaseScripts()
+  await early.waitForLoadState('networkidle')
+  await early.unroute('**/*.js')
+  await runIdleCallbacks()
+  await expectStored(null, 'after the first visit')
+  await expectClass(true, 'after the first visit')
+  await early.emulateMedia({ colorScheme: 'light' })
+  await early.reload({ waitUntil: 'networkidle' })
   await expectStored(null, 'before a choice')
   await chooseEarly('Dark')
   await expectStored('dark', 'right after Dark')
@@ -341,19 +369,32 @@ try {
 
   // A page that forces its mode keeps it, and a choice made there is stored as well. The module does
   // not see that choice, so its idle callback must not put the old one back.
-  await early.evaluate(() => {
-    type Nuxt = { payload: { state: Record<string, { forced: boolean }> } }
-    const root = document.querySelector('#__nuxt') as unknown as {
-      __vue_app__: { config: { globalProperties: { $nuxt: Nuxt } } }
-    }
-    root.__vue_app__.config.globalProperties.$nuxt.payload.state['$scolor-mode'].forced = true
-  })
+  await forceMode()
   await expectStored('dark', 'on a page with a forced mode')
   await chooseEarly('Light')
   await expectStored('light', 'right after Light on a page with a forced mode')
   await expectClass(true, 'after Light on a page with a forced mode')
   await runIdleCallbacks()
   await expectStored('light', 'after the idle callbacks on a page with a forced mode')
+
+  // Going back to System removes the entry: on a page with a forced mode, before the idle callbacks
+  // and after them. The page then follows the system again.
+  await chooseEarly('System')
+  await expectStored(null, 'after System on a page with a forced mode')
+  await early.reload({ waitUntil: 'networkidle' })
+  await chooseEarly('Dark')
+  await chooseEarly('System')
+  await expectStored(null, 'after an early System')
+  await runIdleCallbacks()
+  await expectStored(null, 'after an early System and the idle callbacks')
+  await chooseEarly('Dark')
+  await expectStored('dark', 'after a late Dark')
+  await chooseEarly('System')
+  await expectStored(null, 'after a late System')
+  await early.emulateMedia({ colorScheme: 'dark' })
+  await early.reload({ waitUntil: 'networkidle' })
+  await expectStored(null, 'after System and a reload')
+  await expectClass(true, 'after System and a reload')
   await early.close()
 
   // The chart page, opened through its link: the line and the tooltip have the series color.
@@ -508,5 +549,5 @@ if (problems.length > 0) {
   process.exit(1)
 }
 console.log(
-  'check_csp: the style texts match reka-ui, no violation but the empty splitter element, no error and no failed request, the chart and its tooltip have the series color, the dialog footer has Cancel before the action, a chosen color mode is stored at once, and the self-test saw its style violation',
+  'check_csp: the style texts match reka-ui, no violation but the empty splitter element, no error and no failed request, the chart and its tooltip have the series color, the dialog footer has Cancel before the action, a color mode is stored only after a choice and at once, and the self-test saw its style violation',
 )
