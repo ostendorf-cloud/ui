@@ -286,7 +286,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
   // `own` is the own link of the footer, which only the start page of a language has.
   const footerLinks = async (page: Page, where: string, own: string[] = []) => {
     const found = await page
-      .locator('footer a')
+      .locator('footer nav a')
       .evaluateAll((elements) => elements.map((element) => element.getAttribute('href')))
     expect(
       JSON.stringify(found) === JSON.stringify([...own, ...test.footer]),
@@ -297,6 +297,16 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
       Number(own.length > 0 || test.footer.some((href) => /repository|docs/.test(href))) +
       Number(test.footer.some((href) => /imprint|privacy/.test(href)))
     expect(navigations === wanted, `${where}: the footer has ${navigations} navigations`)
+
+    // The two slots of the header and the slot of the footer hold the address of the repository.
+    const inSlots = await page
+      .locator('[data-slot-link]')
+      .evaluateAll((elements) => elements.map((element) => element.getAttribute('href')))
+    const repository = test.variables.repository_url
+    expect(
+      JSON.stringify(inSlots) === JSON.stringify(repository ? Array(3).fill(repository) : []),
+      `${where}: the slots link to ${JSON.stringify(inSlots)}`,
+    )
   }
 
   // What a legal page shows, in the language of its address.

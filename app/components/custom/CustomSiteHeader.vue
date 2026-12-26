@@ -6,6 +6,8 @@ import { storeLocale } from '#ui/locale'
 // The header of a site: the name or logo, own content, the pages of the site and the two switches. It
 // stays at the top, and on a phone its parts wrap, so nothing scrolls sideways. It stores the language
 // the visitor picks and reports the code. The site navigates. It holds no text.
+// Render the slot functions directly. When a slot holds only an empty list, <slot /> skips the
+// fragment comments that static-server leaves behind when it removes the last link.
 withDefaults(
   defineProps<{
     /** The address of the start page. */
@@ -53,7 +55,7 @@ function choose(code: string) {
       >
         <slot name="logo">{{ homeLabel }}</slot>
       </NuxtLink>
-      <slot />
+      <div class="contents"><component :is="$slots.default" v-if="$slots.default" /></div>
       <nav
         v-if="links.length > 0"
         :aria-label="navLabel"
@@ -79,7 +81,7 @@ function choose(code: string) {
           :system-label="systemLabel"
           @update:model-value="choose"
         />
-        <slot name="controls" />
+        <div class="contents"><component :is="$slots.controls" v-if="$slots.controls" /></div>
       </div>
     </div>
   </header>

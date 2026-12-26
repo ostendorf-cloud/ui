@@ -4,9 +4,11 @@ import { cn } from 'cn'
 
 // The footer of a site: the copyright line, the pages of the project and the legal pages. It holds no
 // text. A link shows when its address is set. An address may be a placeholder of static-server, which
-// removes the element when the variable is empty. So no element here has a v-if: Vue expects a comment
-// where static-server leaves nothing, and hydration fails. Each element that can be removed is an item
-// of a list, and the list of the browser holds no item for an empty address.
+// removes the element when the variable is empty. No v-if here depends on an address because Vue
+// would expect a comment where static-server leaves nothing. Each removable element is a list item,
+// and the browser omits the item for an empty address.
+// Render the slot function directly. When a slot holds only an empty list, <slot /> skips the
+// fragment comments that static-server leaves behind when it removes the last link.
 const props = withDefaults(
   defineProps<{
     /** The copyright line. The year of the browser may differ from the year of the build. */
@@ -93,7 +95,7 @@ const linkClass =
       "
     >
       <div class="flex flex-col gap-3 text-sm text-muted-foreground">
-        <slot />
+        <div class="contents"><component :is="$slots.default" v-if="$slots.default" /></div>
         <p data-allow-mismatch="text">{{ copyright }}</p>
       </div>
       <div class="flex flex-col gap-3 text-sm sm:items-end">
