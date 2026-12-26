@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.4.0](https://github.com/ostendorf-cloud/ui/compare/v0.3.2...v0.4.0) (2026-12-26)
+
+### Features
+
+- **site:** add the shared parts of a site ([#38](https://github.com/ostendorf-cloud/ui/pull/38))
+
 ## [v0.3.2](https://github.com/ostendorf-cloud/ui/compare/v0.3.1...v0.3.2) (2026-12-26)
 
 ### Bug Fixes
