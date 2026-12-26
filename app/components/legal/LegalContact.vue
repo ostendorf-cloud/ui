@@ -25,7 +25,7 @@ const mail = computed(() => (props.hetznerMail ? [props.hetznerMail] : []))
       <!-- legal-change: mail-rented-server -->
       <p v-for="value in mail" :key="value" :data-ss-any="value">
         E-Mails an uns werden auf einem Mailserver verarbeitet, den wir selbst betreiben. Er läuft
-        auf einem Server, den wir bei der Hetzner Online GmbH mieten.
+        auf einem gemieteten Server in der Europäischen Union.
       </p>
       <p>
         Die Verarbeitung dieser Daten erfolgt auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO, sofern
@@ -57,8 +57,8 @@ const mail = computed(() => (props.hetznerMail ? [props.hetznerMail] : []))
       </p>
       <!-- legal-change: mail-rented-server -->
       <p v-for="value in mail" :key="value" :data-ss-any="value">
-        Emails to us are processed on a mail server that we operate ourselves. It runs on a server
-        that we rent from Hetzner Online GmbH.
+        Emails to us are processed on a mail server that we operate ourselves. It runs on a rented
+        server in the European Union.
       </p>
       <p>
         Processing of this data is carried out on the basis of Art. 6(1)(b) GDPR, where your inquiry

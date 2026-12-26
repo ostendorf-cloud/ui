@@ -394,7 +394,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         `${where}: wrong Cloudflare text in #tls`,
       )
       expect(
-        contact.includes('Hetzner') === test.hetznerMail,
+        contact.includes(german ? 'Mailserver' : 'mail server') === test.hetznerMail,
         `${where}: wrong mail server in #contact-by-email`,
       )
       if (test.hosting) {
@@ -485,6 +485,16 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     await page.context().close()
   }
 
+  // The privacy page names no hosting company. The response counts, with its attributes and comments.
+  const servedPrivacy = async () => {
+    for (const language of ['de-DE', 'en-US']) {
+      const response = await fetch(`${site}/${language}/privacy/`)
+      expect(response.ok, `/${language}/privacy/ answered ${response.status}`)
+      const found = (await response.text()).match(/.{0,40}hetzner.{0,40}/i)
+      expect(!found, `/${language}/privacy/ names the hosting company: ${found?.[0]}`)
+    }
+  }
+
   // A browser in a later year than the build shows its own year, without a message.
   const laterYear = async () => {
     const page = await open()
@@ -497,7 +507,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
   }
 
   try {
-    for (const part of [startPages, legalPages, laterYear]) {
+    for (const part of [startPages, legalPages, servedPrivacy, laterYear]) {
       try {
         await part()
       } catch (error) {

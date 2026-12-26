@@ -22,9 +22,9 @@ const { rented, own, either } = useHosting(props)
         <section id="hosting-rented" class="flex flex-col gap-3">
           <h2 class="text-xl font-semibold">Hosting auf einem gemieteten Server</h2>
           <p>
-            Wir betreiben diese Website selbst auf einem Server, den wir bei der Hetzner Online GmbH
-            mieten. Der Server steht in Deutschland oder Finnland. Die beim Besuch der Website
-            anfallenden Daten (siehe „Server-Log-Dateien“) werden auf diesem Server verarbeitet.
+            Wir betreiben diese Website selbst auf einem gemieteten Server in der Europäischen
+            Union. Die beim Besuch der Website anfallenden Daten (siehe „Server-Log-Dateien“) werden
+            auf diesem Server verarbeitet.
           </p>
           <p>
             Der Betrieb erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Wir haben ein
@@ -56,9 +56,9 @@ const { rented, own, either } = useHosting(props)
         <section id="hosting-rented" class="flex flex-col gap-3">
           <h2 class="text-xl font-semibold">Hosting on a rented server</h2>
           <p>
-            We operate this website ourselves on a server that we rent from Hetzner Online GmbH. The
-            server is located in Germany or Finland. The data generated when the website is visited
-            (see "Server log files") is processed on this server.
+            We operate this website ourselves on a rented server in the European Union. The data
+            generated when the website is visited (see "Server log files") is processed on this
+            server.
           </p>
           <p>
             This is carried out on the basis of Art. 6(1)(f) GDPR. We have a legitimate interest in
