@@ -404,6 +404,33 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     }
   }
 
+  // Apps can pass longer titles than the playground does. A line break may fall between words.
+  const privacyTitles = async (page: Page) => {
+    for (const [language, title] of [
+      ['de-DE', 'Datenschutzerklärung'],
+      ['en-US', 'Privacy policy'],
+    ] as const) {
+      await load(page, `/${language}/privacy`)
+      const heading = page.getByRole('heading', { level: 1 })
+      for (const width of [320, 360, 390]) {
+        await page.setViewportSize({ width, height: 844 })
+        const words = await heading.evaluate((element, title) => {
+          const text = document.createTextNode(title)
+          element.replaceChildren(text)
+          const range = document.createRange()
+          return Array.from(title.matchAll(/\S+/g), (match) => {
+            range.setStart(text, match.index)
+            range.setEnd(text, match.index + match[0].length)
+            return { word: match[0], lines: range.getClientRects().length }
+          })
+        }, title)
+        for (const { word, lines } of words) {
+          expect(lines === 1, `/${language}/privacy at ${width}px: ${word} spans ${lines} lines`)
+        }
+      }
+    }
+  }
+
   // The legal pages, loaded and then switched to the other language in the browser.
   const legalPages = async () => {
     const page = await open()
@@ -432,6 +459,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
       expect(preferred === 'de-DE', `preferredLocale on /en-US/${kind} is ${preferred}, not de-DE`)
       await legalPage(page, kind, 'en-US')
     }
+    if (test.complete) await privacyTitles(page)
     const cookies = await page.context().cookies()
     expect(cookies.length === 0, `cookies: ${cookies.map((cookie) => cookie.name).join(', ')}`)
     await page.context().close()

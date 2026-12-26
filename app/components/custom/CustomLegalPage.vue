@@ -50,7 +50,11 @@ const missing = computed(
       >
         {{ words.eyebrow }}
       </p>
-      <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">{{ title }}</h1>
+      <h1
+        class="text-[length:clamp(1.375rem,7vw,1.875rem)] leading-tight font-semibold tracking-tight sm:text-4xl"
+      >
+        {{ title }}
+      </h1>
       <div v-for="value in complete" :key="value" :data-ss-operator="value">
         <p v-if="german" class="text-muted-foreground">{{ words.binding }}</p>
         <p v-else class="text-muted-foreground">
