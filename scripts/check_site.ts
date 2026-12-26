@@ -247,17 +247,18 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     await page.context().close()
   }
 
-  const footerLinks = async (page: Page, where: string) => {
+  // `own` is the own link of the footer, which only the start page of a language has.
+  const footerLinks = async (page: Page, where: string, own: string[] = []) => {
     const found = await page
       .locator('footer a')
       .evaluateAll((elements) => elements.map((element) => element.getAttribute('href')))
     expect(
-      JSON.stringify(found) === JSON.stringify(test.footer),
+      JSON.stringify(found) === JSON.stringify([...own, ...test.footer]),
       `${where}: the footer links to ${JSON.stringify(found)}`,
     )
     const navigations = await page.locator('footer nav').count()
     const wanted =
-      Number(test.footer.some((href) => /repository|docs/.test(href))) +
+      Number(own.length > 0 || test.footer.some((href) => /repository|docs/.test(href))) +
       Number(test.footer.some((href) => /imprint|privacy/.test(href)))
     expect(navigations === wanted, `${where}: the footer has ${navigations} navigations`)
   }
@@ -374,7 +375,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     await load(page, '/de-DE')
     const footer = await page.locator('footer').innerText()
     expect(footer.includes('© 2041 Example'), `in 2041 the footer says ${footer}`)
-    await footerLinks(page, 'start in 2041')
+    await footerLinks(page, 'start in 2041', [`${test.base}/de-DE`])
     await page.context().close()
   }
 

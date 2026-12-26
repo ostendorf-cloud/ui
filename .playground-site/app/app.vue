@@ -4,6 +4,13 @@ const config = useRuntimeConfig().public
 const { locale, t, pathIn } = useSite()
 const year = new Date().getFullYear()
 
+// An own link of the footer, on the start page only. There its navigation stays with every address
+// empty, and on the other pages it goes.
+const route = useRoute()
+const ownLinks = computed(() =>
+  /^\/[^/]+\/?$/.test(route.path) ? [{ to: `/${locale.value}`, label: t.value.start }] : [],
+)
+
 useHead({ htmlAttrs: { lang: locale }, title: 'Example site' })
 
 const choice = computed({
@@ -32,6 +39,7 @@ const choice = computed({
         <NuxtPage />
       </main>
       <CustomSiteFooter
+        :links="ownLinks"
         :copyright="`© ${year} Example`"
         :repository-url="config.repositoryUrl"
         :docs-url="config.docsUrl"
