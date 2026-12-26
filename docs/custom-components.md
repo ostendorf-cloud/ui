@@ -8,7 +8,7 @@ An own component wraps an upstream component. [Components of the library](compon
 
 ### CustomThemeSwitch
 
-One ghost icon button that opens a dropdown menu with a radio item for light, dark and system. The icon of the button is the stored choice: a sun, a moon or a monitor. System shows the monitor, never the resolved light or dark. The component sets `useColorMode().preference` of `@nuxtjs/color-mode`, which stores the choice under the key `ui-color-mode`. The layer stores the choice at once, also on a page that forces its mode, so a reload right after the choice keeps it. A script in the head, which the layer adds, sets `data-theme-preference` on the `html` element before the first paint, so the icon is right after a reload.
+One ghost icon button that opens a dropdown menu with a radio item for light, dark and system. The icon of the button is the stored choice: a sun, a moon or a monitor. System shows the monitor, never the resolved light or dark. The component sets `useColorMode().preference` of `@nuxtjs/color-mode`, and the layer stores light or dark in the local storage under the key `ui-color-mode`. Nothing is stored before the visitor chooses, and choosing system removes the entry. The layer does this at once, also on a page that forces its mode, so a reload right after the choice keeps it. A script in the head, which the layer adds, sets `data-theme-preference` on the `html` element before the first paint, so the icon is right after a reload.
 
 | Prop          | Type     | Description                                                  |
 | ------------- | -------- | ------------------------------------------------------------ |
