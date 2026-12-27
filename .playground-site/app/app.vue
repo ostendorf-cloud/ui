@@ -4,6 +4,8 @@ import { preferredLocale } from '#ui/locale'
 
 const config = useRuntimeConfig().public
 const { locale, t, pathIn } = useSite()
+const late = ref(false)
+const licenses = ['Apache-2.0', 'Elastic-2.0', 'reserved'] as const
 const year = new Date().getFullYear()
 
 // Let the browser check compare the bundled helper with the start page redirect.
@@ -18,6 +20,12 @@ onMounted(() => {
 // An own link of the footer, on the start page only. There its navigation stays with every address
 // empty, and on the other pages it goes.
 const route = useRoute()
+const router = useRouter()
+const privacyUrl = computed(() =>
+  /\/imprint\/?$/.test(route.path)
+    ? router.resolve(`/${locale.value}/privacy`).href
+    : config.privacyUrl,
+)
 const ownLinks = computed(() =>
   /^\/[^/]+\/?$/.test(route.path) ? [{ to: `/${locale.value}`, label: t.value.start }] : [],
 )
@@ -62,6 +70,7 @@ const choice = computed({
         <NuxtPage />
       </main>
       <CustomSiteFooter
+        data-legacy
         :links="ownLinks"
         :copyright="`© ${year} Example`"
         :repository-url="config.repositoryUrl"
@@ -79,6 +88,28 @@ const choice = computed({
           <a v-for="url in slotLinks" :key="url" data-slot-link :href="url">{{ t.repository }}</a>
         </template>
       </CustomSiteFooter>
+      <button type="button" data-late @click="late = !late">{{ t.terms }}</button>
+      <CustomStructuredSiteFooter
+        v-for="license in licenses"
+        :key="license"
+        :data-license="license"
+        :license="license"
+        :locale="locale === 'de-DE' ? 'de' : 'en'"
+        :product="license === 'reserved' ? undefined : { name: t.home, line: t.line }"
+        :repository-url="license === 'Apache-2.0' ? config.repositoryUrl : undefined"
+        :docs-url="config.docsUrl"
+        :license-url="config.licenseUrl"
+        :imprint-url="config.imprintUrl"
+        :privacy-url="privacyUrl"
+        :terms-url="late ? 'https://example.com/late' : config.termsUrl"
+        :terms-label="t.terms"
+        :repository-label="t.repository"
+        :docs-label="t.docs"
+        :imprint-label="t.imprint"
+        :privacy-label="t.privacy"
+        :links-label="t.links"
+        :legal-label="t.legal"
+      />
     </div>
   </UiTooltipProvider>
 </template>

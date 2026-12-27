@@ -8,6 +8,8 @@ export const siteLocales = [
 const words = {
   'de-DE': {
     home: 'Beispiel',
+    terms: 'Nutzungsbedingungen',
+    line: 'Rechnungen schreiben',
     start: 'Start',
     pages: 'Seiten',
     language: 'Sprache',
@@ -26,6 +28,8 @@ const words = {
   },
   'en-US': {
     home: 'Example',
+    terms: 'Terms',
+    line: 'Write invoices',
     start: 'Start',
     pages: 'Pages',
     language: 'Language',
