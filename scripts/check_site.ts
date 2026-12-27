@@ -88,6 +88,8 @@ const cases: Case[] = [
     name: 'everything set, below /app',
     variables: {
       ...links,
+      license_url: 'https://example.com/license',
+      terms_url: 'https://example.com/terms',
       ...required,
       ...optional,
       privacy_self_hosting: 'true',
@@ -308,13 +310,13 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
   // `own` is the own link of the footer, which only the start page of a language has.
   const footerLinks = async (page: Page, where: string, own: string[] = []) => {
     const found = await page
-      .locator('footer nav a')
+      .locator('footer[data-legacy] nav a')
       .evaluateAll((elements) => elements.map((element) => element.getAttribute('href')))
     expect(
       JSON.stringify(found) === JSON.stringify([...own, ...test.footer]),
       `${where}: the footer links to ${JSON.stringify(found)}`,
     )
-    const navigations = await page.locator('footer nav').count()
+    const navigations = await page.locator('footer[data-legacy] nav').count()
     const wanted =
       Number(own.length > 0 || test.footer.some((href) => /repository|docs/.test(href))) +
       Number(test.footer.some((href) => /imprint|privacy/.test(href)))
@@ -329,6 +331,76 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
       JSON.stringify(inSlots) === JSON.stringify(repository ? Array(3).fill(repository) : []),
       `${where}: the slots link to ${JSON.stringify(inSlots)}`,
     )
+  }
+
+  const structured = async (
+    page: Page,
+    german: boolean,
+    late = false,
+    year = new Date().getFullYear(),
+  ) => {
+    const settings = test.variables
+    const sentences = {
+      'Apache-2.0': german
+        ? 'Open Source unter der Apache License 2.0.'
+        : 'Open source under the Apache License 2.0.',
+      'Elastic-2.0': german
+        ? 'Quellcode einsehbar unter der Elastic License 2.0.'
+        : 'Source available under the Elastic License 2.0.',
+      reserved: german ? 'Alle Rechte vorbehalten.' : 'All rights reserved.',
+    }
+    for (const [kind, sentence] of Object.entries(sentences)) {
+      const footer = page.locator(`footer[data-license="${kind}"]`)
+      const project = [settings.docs_url, kind === 'Apache-2.0' && settings.repository_url].filter(
+        Boolean,
+      )
+      const license = kind !== 'reserved' && settings.license_url
+      const legal = [
+        settings.imprint_url,
+        settings.privacy_url,
+        late ? 'https://example.com/late' : settings.terms_url,
+      ].filter(Boolean)
+      const expected = [...project, license, ...legal].filter(Boolean)
+      const labels = [
+        settings.docs_url && (german ? 'Dokumentation' : 'Documentation'),
+        kind === 'Apache-2.0' && settings.repository_url && (german ? 'Quellcode' : 'Source code'),
+        license && (kind === 'Apache-2.0' ? 'Apache License 2.0' : 'Elastic License 2.0'),
+        settings.imprint_url && (german ? 'Impressum' : 'Imprint'),
+        settings.privacy_url && (german ? 'Datenschutz' : 'Privacy'),
+        (late || settings.terms_url) && (german ? 'Nutzungsbedingungen' : 'Terms'),
+      ].filter(Boolean)
+      const result = await footer.evaluate((element) => ({
+        labels: Array.from(element.querySelectorAll('a'), (a) => a.innerText),
+        hrefs: Array.from(element.querySelectorAll('a'), (a) => a.getAttribute('href')),
+        blocks: Array.from(element.querySelectorAll<HTMLElement>(':scope > div > *'), (item) =>
+          item.matches('nav')
+            ? item.getAttribute('aria-label')
+            : item.innerText.replace(/\s+/g, ' '),
+        ),
+        fits: element.scrollWidth <= element.clientWidth,
+      }))
+      const blocks = [
+        kind !== 'reserved' &&
+          (german ? 'Beispiel Rechnungen schreiben' : 'Example Write invoices'),
+        project.length && (german ? 'Projekt' : 'Project'),
+        sentence,
+        legal.length && (german ? 'Rechtliches' : 'Legal'),
+        `© ${year} Simon Ostendorf`,
+      ].filter(Boolean)
+      expect(
+        JSON.stringify(result.blocks) === JSON.stringify(blocks),
+        `${kind}: unexpected footer order or text ${JSON.stringify(result.blocks)}`,
+      )
+      expect(
+        JSON.stringify(result.hrefs) === JSON.stringify(expected),
+        `${kind}: links to ${result.hrefs}`,
+      )
+      expect(
+        JSON.stringify(result.labels) === JSON.stringify(labels),
+        `${kind}: link labels ${result.labels}`,
+      )
+      expect(result.fits, `${kind}: footer overflows`)
+    }
   }
 
   // What a legal page shows, in the language of its address.
@@ -348,6 +420,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     )
     expect(empty.length === 0, `${where}: empty elements ${JSON.stringify(empty)}`)
     await footerLinks(page, where)
+    await structured(page, german)
 
     if (!test.complete) {
       const title =
@@ -566,6 +639,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         report(`${path} answered ${response?.status() ?? 'without a response'}`)
         continue
       }
+      await structured(page, language === 'de-DE')
       const mentions = (await response.text()).match(/hetzner/gi)?.length ?? 0
       // The number in the block is taken from the page, because its ID holds the name too.
       let inBlock = 0
@@ -593,11 +667,27 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
   // A browser in a later year than the build shows its own year, without a message.
   const laterYear = async () => {
     const page = await open()
+    await page.setViewportSize({ width: 360, height: 740 })
     await page.clock.setFixedTime(new Date('2041-06-15T12:00:00Z'))
     await load(page, '/de-DE')
-    const footer = await page.locator('footer').innerText()
+    const footer = await page.locator('footer[data-legacy]').innerText()
     expect(footer.includes('© 2041 Example'), `in 2041 the footer says ${footer}`)
     await footerLinks(page, 'start in 2041', [`${test.base}/de-DE`])
+    await structured(page, true, false, 2041)
+    const toggle = page.locator('[data-late]')
+    await toggle.click()
+    await structured(page, true, true, 2041)
+    for (const anchor of await page.locator('footer[data-license] a').all()) {
+      await page.keyboard.press('Tab')
+      expect(
+        await anchor.evaluate(
+          (el) => el.matches(':focus-visible') && getComputedStyle(el).boxShadow !== 'none',
+        ),
+        'unexpected tab order or missing focus ring',
+      )
+    }
+    await toggle.click()
+    await structured(page, true, false, 2041)
     await page.context().close()
   }
 

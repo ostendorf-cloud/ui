@@ -1,6 +1,6 @@
 # Own components
 
-The own components live in `app/components/custom/` and have the prefix `Custom`. None of them holds text, with the exception of [the legal pages](#legal-pages). Every label, title and accessible name is a required prop, so the app passes the words of its active language. The playground page `.playground/app/pages/custom.vue` shows each one with English words.
+The own components live in `app/components/custom/` and have the prefix `Custom`. The [legal pages](#legal-pages) supply their text. The [structured footer](#customstructuredsitefooter) supplies the license sentence and copyright. Every label, title and accessible name is a required prop, so the app passes the words of its active language. The playground page `.playground/app/pages/custom.vue` shows each one with English words.
 
 An own component wraps an upstream component. [Components of the library](components.md) says which one replaces which. Where a table below says an attribute passes through, the wrapper has one root component, so every attribute and every event listener you set lands on the upstream component.
 
@@ -27,6 +27,23 @@ A header that stays at the top and wraps on a phone. When the visitor picks a la
 | `logo`     | The inside of the home link                             |
 | default    | Own content in the middle, for example a profile switch |
 | `controls` | After the switches                                      |
+
+### CustomStructuredSiteFooter
+
+The footer shows the product, documentation and source links, license sentence, imprint, privacy page and terms, then © with the current year and Simon Ostendorf. The browser updates the year if the build ran in an earlier year. Empty groups disappear. The footer has no slots or free text overrides.
+
+| Prop                                                                         | Type                                          | Default     | Description                                                                                                            |
+| ---------------------------------------------------------------------------- | --------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `product`                                                                    | `{ name: string; line: string }`              | absent      | Name and one translated line together                                                                                  |
+| `locale`                                                                     | `'de' \| 'en'`                                | required    | Language of the license sentence                                                                                       |
+| `license`                                                                    | `'Apache-2.0' \| 'Elastic-2.0' \| 'reserved'` | required    | Open source, source available or all rights reserved                                                                   |
+| `docsUrl`, `repositoryUrl`, `imprintUrl`, `privacyUrl`, `termsUrl`           | `string`                                      | `''`        | An empty address hides the link                                                                                        |
+| `licenseUrl`                                                                 | `string`                                      | `''`        | Links the Apache or Elastic license name. The sentence stays without a link. The reserved notice ignores this address. |
+| `docsLabel`, `repositoryLabel`, `imprintLabel`, `privacyLabel`, `termsLabel` | `string`                                      | required    | Translated link text                                                                                                   |
+| `linksLabel`, `legalLabel`                                                   | `string`                                      | required    | Accessible names for project and legal navigation                                                                      |
+| `containerClass`                                                             | `string`                                      | `max-w-6xl` | Width of the content                                                                                                   |
+
+See [Header and footer](using-in-an-app.md#3-header-and-footer) for examples with and without a product, runtime settings and migration from `CustomSiteFooter` or Duxt.
 
 ### CustomSiteFooter
 

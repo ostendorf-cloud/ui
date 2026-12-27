@@ -14,7 +14,6 @@ const footerLinks = {
   privacyUrl: 'https://example.com/privacy',
 }
 const footerLabels = {
-  copyright: '© 2026 Example',
   repositoryLabel: 'Source code',
   docsLabel: 'Documentation',
   imprintLabel: 'Imprint',
@@ -22,6 +21,26 @@ const footerLabels = {
   linksLabel: 'Project',
   legalLabel: 'Legal',
 }
+const examples = [
+  {
+    locale: 'de',
+    product: { name: 'Beispiel', line: 'Rechnungen schreiben' },
+    labels: {
+      docsLabel: 'Dokumentation',
+      repositoryLabel: 'Quellcode',
+      imprintLabel: 'Impressum',
+      privacyLabel: 'Datenschutz',
+      termsLabel: 'Nutzungsbedingungen',
+      linksLabel: 'Projekt',
+      legalLabel: 'Rechtliches',
+    },
+  },
+  {
+    locale: 'en',
+    product: { name: 'Example', line: 'Write invoices' },
+    labels: { ...footerLabels, termsLabel: 'Terms' },
+  },
+] as const
 const operator = {
   name: 'Erika Beispiel',
   street: 'Beispielweg 1',
@@ -99,11 +118,49 @@ const messages = ['One', 'Two', 'Three']
       <div class="rounded-md border">
         <CustomSiteFooter
           v-bind="{ ...footerLabels, ...footerLinks }"
+          copyright="© 2026 Example"
           :links="[{ to: '/legal', label: 'Terms' }]"
         >
           <p>Own content</p>
         </CustomSiteFooter>
-        <CustomSiteFooter v-bind="footerLabels" />
+        <CustomSiteFooter v-bind="footerLabels" copyright="© 2026 Example" />
+      </div>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-lg font-medium">Structured site footer</h2>
+      <div
+        v-for="example in examples"
+        :key="example.locale"
+        :lang="example.locale"
+        class="rounded-md border"
+      >
+        <CustomStructuredSiteFooter
+          v-bind="{ ...example.labels, ...footerLinks }"
+          :product="example.product"
+          :locale="example.locale"
+          license="Apache-2.0"
+          license-url="https://example.com/license"
+          terms-url="/legal"
+        />
+        <CustomStructuredSiteFooter
+          v-bind="example.labels"
+          :product="example.product"
+          :locale="example.locale"
+          license="Elastic-2.0"
+          :docs-url="footerLinks.docsUrl"
+        />
+        <CustomStructuredSiteFooter
+          v-bind="example.labels"
+          :locale="example.locale"
+          license="reserved"
+          :privacy-url="footerLinks.privacyUrl"
+        />
+        <CustomStructuredSiteFooter
+          v-bind="example.labels"
+          :locale="example.locale"
+          license="reserved"
+        />
       </div>
     </section>
 

@@ -23,7 +23,7 @@ metadata:
 ## An own component
 
 - Works with keyboard. Has a visible focus ring.
-- Takes every label from the caller. Holds no text of its own. The legal pages take their text from `app/legal/`.
+- Takes every label from the caller. Only `CustomStructuredSiteFooter` takes the German and English license wording and fixed attribution with the current year from `app/footer-license.ts`. The legal pages take their text from `app/legal/`.
 - Uses tokens only. Works in light and dark.
 - Is shown on `.playground/app/pages/custom.vue` with every variant and state.
 - Is described in `docs/custom-components.md`. One that replaces an upstream component is also in the table of `docs/components.md`.

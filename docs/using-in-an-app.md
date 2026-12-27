@@ -55,7 +55,7 @@ export default defineNuxtConfig({
 ```
 
 - The app needs `typescript` as a dependency, because Vue resolves the prop types of the components with it.
-- The upstream components are available as `UiButton`, `UiCard` and so on. The own components are available as `CustomThemeSwitch` and so on. They hold no text: every label is a prop. A header places the language switch and the theme switch with `CustomHeaderControls`, not as two separate controls. If the app wraps the theme switch in `ClientOnly` with a fallback of a fixed width, the fallback is one icon button now (`size-9`).
+- The upstream components are available as `UiButton`, `UiCard` and so on. The own components are available as `CustomThemeSwitch` and so on. Pass every label as a prop. A header places the language switch and the theme switch with `CustomHeaderControls`, not as two separate controls. If the app wraps the theme switch in `ClientOnly` with a fallback of a fixed width, the fallback is one icon button now (`size-9`).
 - The layer loads Tailwind 4 and scans its own components, so the app needs no extra source rule for the library.
 - The app sets its brand by overriding the CSS variables of the tokens in its own CSS, loaded after the layer. It never changes a component. The tokens are in `app/assets/css/tokens.css`.
 - Colors are semantic variables with a light and a dark value. The theme is set by `@nuxtjs/color-mode` with the class `dark` on the `html` element. The layer configures it and stores the color mode only after the visitor chose light or dark, so the app sets no `colorMode` options, also not `persistOnLoad`.
@@ -81,6 +81,7 @@ The layer has parts that every site needs. Each one is optional: a site or an ap
 | `#ui/locale`                                       | `storeLocale` keeps the language a visitor picked under `ui-locale` in the local storage. `preferredLocale` gives the stored language, else the one of the browser, else the default |
 | `#ui/start-page`                                   | The HTML of an address without a language, such as `/` or `/imprint`                                                                                                                 |
 | `CustomSiteHeader`                                 | A sticky header with the home link, the pages of the site, the language switch and the theme switch                                                                                  |
+| `CustomStructuredSiteFooter`                       | Product, project links, license sentence, legal links and copyright                                                                                                                  |
 | `CustomSiteFooter`                                 | The copyright line, the links of the project and the legal links                                                                                                                     |
 | `CustomLegalPage`, `CustomLegalOperator`, `Legal…` | An imprint and a privacy page in German and English                                                                                                                                  |
 | `#ui/operator`                                     | The type `Operator`, the placeholders of static-server for its values and `isComplete`                                                                                               |
@@ -170,7 +171,21 @@ Delete the own script, the own stylesheet and the own function that built these 
 const { t, locale, locales, setLocale } = useI18n()
 const localePath = useLocalePath()
 const config = useRuntimeConfig().public
-const year = new Date().getFullYear()
+const footer = computed(() => ({
+  locale: locale.value === 'de-DE' ? ('de' as const) : ('en' as const),
+  docsUrl: config.docsUrl,
+  repositoryUrl: config.repositoryUrl,
+  imprintUrl: config.imprintUrl,
+  privacyUrl: config.privacyUrl,
+  termsUrl: localePath('/terms'),
+  docsLabel: t('footer.docs'),
+  repositoryLabel: t('footer.repository'),
+  imprintLabel: t('footer.imprint'),
+  privacyLabel: t('footer.privacy'),
+  termsLabel: t('footer.terms'),
+  linksLabel: t('footer.linksLabel'),
+  legalLabel: t('footer.legalLabel'),
+}))
 
 const languages = computed(() =>
   locales.value.map((item) => ({ code: item.code, name: item.name ?? item.code })),
@@ -198,22 +213,24 @@ const choice = computed({
   <main>
     <NuxtPage />
   </main>
-  <CustomSiteFooter
-    :copyright="t('footer.copyright', { year })"
-    :repository-url="config.repositoryUrl"
-    :docs-url="config.docsUrl"
-    :imprint-url="config.imprintUrl"
-    :privacy-url="config.privacyUrl"
-    :repository-label="t('footer.repository')"
-    :docs-label="t('footer.docs')"
-    :imprint-label="t('footer.imprint')"
-    :privacy-label="t('footer.privacy')"
-    :links-label="t('footer.linksLabel')"
-    :legal-label="t('footer.legalLabel')"
-    :links="[{ to: localePath('/terms'), label: t('footer.terms') }]"
+  <CustomStructuredSiteFooter
+    v-bind="footer"
+    :product="{ name: t('app.name'), line: t('footer.line') }"
+    license="Apache-2.0"
+    :license-url="config.licenseUrl"
   />
 </template>
 ```
+
+Check LICENSE and NOTICE for the work the footer describes. Choose `Apache-2.0` for Apache open source or `Elastic-2.0` for Elastic source available. When NOTICE reserves personal site content, use `reserved` even if Apache covers the code. Omit the product on a personal page.
+
+```vue
+<CustomStructuredSiteFooter v-bind="footer" license="reserved" />
+```
+
+Check that visitors can open the repository without signing in before setting `repositoryUrl`. Omit private or unverified addresses. Keep the existing legal destinations. Omit `termsUrl` if the site has no terms. The [prop table](custom-components.md#customstructuredsitefooter) lists all labels and addresses. An app can bind reactive settings that arrive after mount.
+
+Replace the old footer once per public layout, including sign-in and error pages. Move additional links to navigation or page content. Keep print exclusions and compact legal links in authenticated sidebars. In Duxt replace `DuxtFooter` in both default and docs layouts. Keep configured consent controls and required credits next to the footer. Check both languages and tab through the links on a phone.
 
 A static site writes placeholders of static-server into `runtimeConfig.public`:
 
@@ -223,6 +240,7 @@ export default defineNuxtConfig({
     public: {
       repositoryUrl: 'https://__ss_repository_url__.invalid',
       docsUrl: 'https://__ss_docs_url__.invalid',
+      licenseUrl: 'https://__ss_license_url__.invalid',
       imprintUrl: 'https://__ss_imprint_url__.invalid',
       privacyUrl: 'https://__ss_privacy_url__.invalid',
     },
@@ -322,6 +340,7 @@ Declare every variable in `static-server.yaml`. static-server refuses to start w
 variables:
   repository_url: { type: url }
   docs_url: { type: url }
+  license_url: { type: url }
   imprint_url: { type: url }
   privacy_url: { type: url }
   privacy_self_hosting: { type: text }

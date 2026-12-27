@@ -20,14 +20,17 @@ license: Apache-2.0
 - Components need no import. Upstream shadcn-vue components are `Ui<File>`, for example `UiButton`. Own components are `Custom<File>`, for example `CustomThemeSwitch`.
 - Look for a component in the [list of components](https://github.com/ostendorf-cloud/ui/blob/main/docs/components.md) first.
 - Where that page names a `Custom` component for a `Ui` component with fixed English text, use the `Custom` one.
-- `Custom` components hold no text. Pass every label as a prop, and the label of `CustomSeverityBadge` in its default slot. The props are in [Own components](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md).
+- Pass every label as a prop, and the label of `CustomSeverityBadge` in its default slot. The props are in [Own components](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md).
 - Import a composable from `#ui/components/ui/<group>`, for example `useSidebar` from `#ui/components/ui/sidebar`. The path of each one is in [Composables](https://github.com/ostendorf-cloud/ui/blob/main/docs/composables.md).
 - In a dialog, Cancel comes before the action. `CustomDialogFooter` with `closeLabel` does this. In a `UiDialogFooter` or `UiAlertDialogFooter`, write Cancel first.
 - Put the language and the theme switch in a header with `CustomHeaderControls`.
 
 ## Parts of a site
 
-- A site takes these from the library, and only the ones it needs: `#ui/locale`, `#ui/start-page`, `CustomSiteHeader`, `CustomSiteFooter`, `CustomLegalPage`, `CustomLegalOperator`, the `Legal*` blocks and `#ui/operator`.
+- A site takes these from the library, and only the ones it needs: `#ui/locale`, `#ui/start-page`, `CustomSiteHeader`, `CustomStructuredSiteFooter`, `CustomLegalPage`, `CustomLegalOperator`, the `Legal*` blocks and `#ui/operator`.
+- Check LICENSE and NOTICE. Use `license="Apache-2.0"` or `license="Elastic-2.0"` with `:product="{ name, line }"`. For reserved personal content use `license="reserved"` and omit the product.
+- Pass `locale` (`de` or `en`), translated labels and runtime URLs. Set `repositoryUrl` only for a verified public repository. The footer supplies the license sentence and copyright.
+- Replace DuxtFooter in both layouts. Keep consent controls and credits.
 - Follow [Shared parts of a site](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#shared-parts-of-a-site) to switch a site over.
 - Set the [`privacy_*` settings](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#4-imprint-and-privacy-page) in the deployment. Never put them in the image.
 - `LegalCopies` takes the word for the files from the app in the prop `files`, in the active language.
