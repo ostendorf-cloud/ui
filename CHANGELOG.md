@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.6.0](https://github.com/ostendorf-cloud/ui/compare/v0.5.2...v0.6.0) (2026-12-27)
+
+### Features
+
+- **legal:** name the copies at Hetzner and private networks ([#47](https://github.com/ostendorf-cloud/ui/pull/47))
+
 ## [v0.5.2](https://github.com/ostendorf-cloud/ui/compare/v0.5.1...v0.5.2) (2026-12-26)
 
 ### Bug Fixes
