@@ -1,5 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { GitBranch } from '@lucide/vue'
+
 const locale = ref('de-DE')
 const locales = [
   { code: 'en-US', name: 'English' },
@@ -13,6 +15,15 @@ const footerLinks = {
   imprintUrl: 'https://example.com/imprint',
   privacyUrl: 'https://example.com/privacy',
 }
+const headerExamples: { name: string; docsUrl?: string; docsLabel?: string }[] = [
+  {
+    name: 'Example Project Management Suite',
+    docsUrl: footerLinks.docsUrl,
+    docsLabel: 'Documentation',
+  },
+  { name: 'URL only', docsUrl: footerLinks.docsUrl },
+  { name: 'Label only', docsLabel: 'Documentation' },
+]
 const footerLabels = {
   repositoryLabel: 'Source code',
   docsLabel: 'Documentation',
@@ -109,6 +120,35 @@ const messages = ['One', 'Two', 'Three']
           system-label="System"
         >
           <span class="text-sm text-muted-foreground">Own content</span>
+        </CustomSiteHeader>
+      </div>
+      <div v-for="example in headerExamples" :key="example.name" class="rounded-md border">
+        <CustomSiteHeader
+          v-model="locale"
+          home-to="/custom"
+          :home-label="example.name"
+          :docs-url="example.docsUrl"
+          :docs-label="example.docsLabel"
+          nav-label="Pages"
+          :links="[{ to: '/legal', label: 'Legal' }]"
+          :locales="locales"
+          language-label="Language"
+          theme-label="Theme"
+          light-label="Light"
+          dark-label="Dark"
+          system-label="System"
+        >
+          <template #controls>
+            <a
+              :href="footerLinks.repositoryUrl"
+              aria-label="Repository"
+              title="Repository"
+              class="grid size-6 place-items-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <GitBranch class="size-4" aria-hidden="true" />
+            </a>
+            <UiButton as-child size="sm"><a href="https://example.com/app">App</a></UiButton>
+          </template>
         </CustomSiteHeader>
       </div>
     </section>

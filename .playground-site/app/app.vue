@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { GitBranch } from '@lucide/vue'
 import { preferredLocale } from '#ui/locale'
 
 const config = useRuntimeConfig().public
@@ -50,6 +51,8 @@ const choice = computed({
         v-model="choice"
         :home-to="`/${locale}`"
         :home-label="t.home"
+        :docs-url="config.docsUrl"
+        :docs-label="t.docs"
         :nav-label="t.pages"
         :links="[{ to: `/${locale}`, label: t.start }]"
         :locales="siteLocales"
@@ -60,10 +63,30 @@ const choice = computed({
         :system-label="t.system"
       >
         <template v-if="t.repository" #default>
-          <a v-for="url in slotLinks" :key="url" data-slot-link :href="url">{{ t.repository }}</a>
+          <a
+            v-for="url in slotLinks"
+            :key="url"
+            data-slot-link
+            :href="url"
+            :aria-label="t.repository"
+          >
+            <GitBranch class="size-4 sm:hidden" aria-hidden="true" /><span class="max-sm:sr-only">{{
+              t.repository
+            }}</span>
+          </a>
         </template>
         <template v-if="t.repository" #controls>
-          <a v-for="url in slotLinks" :key="url" data-slot-link :href="url">{{ t.repository }}</a>
+          <a
+            v-for="url in slotLinks"
+            :key="url"
+            data-slot-link
+            :href="url"
+            :aria-label="t.repository"
+          >
+            <GitBranch class="size-4 sm:hidden" aria-hidden="true" /><span class="max-sm:sr-only">{{
+              t.repository
+            }}</span>
+          </a>
         </template>
       </CustomSiteHeader>
       <main class="flex-1" :data-preferred-locale="preferred">

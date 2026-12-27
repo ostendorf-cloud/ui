@@ -496,8 +496,83 @@ try {
   await expectSheet('combobox')
   await page.keyboard.press('Escape')
 
-  // The dialog footer: the close button is left of the action on a wide screen, below it on a phone.
   await page.goto(`${origin}/custom`, { waitUntil: 'networkidle' })
+  const example = (name: string) =>
+    page.locator('header').filter({ has: page.getByRole('link', { name, exact: true }) })
+  for (const name of ['Example', 'URL only', 'Label only']) {
+    const header = example(name)
+    if (
+      (await header.count()) !== 1 ||
+      (await header.getByRole('link').count()) !== (name === 'Example' ? 2 : 4)
+    ) {
+      problems.push(`${name}: expected the header without Docs`)
+    }
+  }
+
+  const brand = 'Example Project Management Suite'
+  const header = example(brand)
+  const link = (name: string) => header.getByRole('link', { name, exact: true })
+  const docs = link('Documentation')
+  const actions = [
+    link(brand),
+    docs,
+    link('Legal'),
+    header.getByRole('button', { name: 'Language' }),
+    header.getByRole('button', { name: 'Theme' }),
+    link('Repository'),
+    link('App'),
+  ]
+  if (
+    (await docs.getAttribute('href')) !== 'https://example.com/docs' ||
+    (await docs.getAttribute('title')) !== 'Documentation'
+  ) {
+    problems.push('the Docs link needs its destination and tooltip')
+  }
+  const initialSize = page.viewportSize()
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    await link(brand).focus()
+    await page.keyboard.press('Tab')
+    if (
+      !(await docs.evaluate(
+        (el) => el.matches(':focus-visible') && getComputedStyle(el).boxShadow !== 'none',
+      ))
+    ) {
+      problems.push(`header at ${width}px: Tab from home did not show focus on Docs`)
+    }
+    const row = await header.evaluate((el) =>
+      el.firstElementChild!.getBoundingClientRect().toJSON(),
+    )
+    let end = row.left
+    for (const action of actions) {
+      const box = await action.boundingBox()
+      if (
+        !box ||
+        box.x < end ||
+        Math.abs(box.y + box.height / 2 - (row.top + row.height / 2)) > 1
+      ) {
+        problems.push(`header at ${width}px: missing, overlapping or wrapped ${action}`)
+        break
+      }
+      end = box.x + box.width
+    }
+    if (
+      end > row.right ||
+      row.right - end > 24 ||
+      (await header.evaluate((el) => el.scrollWidth > el.clientWidth))
+    ) {
+      problems.push(`header at ${width}px: overflow or misplaced controls`)
+    }
+    if (!(await docs.locator('svg[aria-hidden="true"]').isVisible())) {
+      problems.push(`header at ${width}px: missing decorative Docs icon`)
+    }
+    if ((await docs.getByText('Documentation').isVisible()) !== (width === 1280)) {
+      problems.push(`header at ${width}px: unexpected Docs label visibility`)
+    }
+  }
+  if (initialSize) await page.setViewportSize(initialSize)
+
+  // The dialog footer: the close button is left of the action on a wide screen, below it on a phone.
   await page.getByRole('button', { name: 'Dialog', exact: true }).click()
   const footer = page.locator('[data-slot="dialog-footer"]')
   const cancelButton = footer.getByRole('button', { name: 'Cancel', exact: true })
