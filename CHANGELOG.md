@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.8.0](https://github.com/ostendorf-cloud/ui/compare/v0.7.0...v0.8.0) (2026-12-27)
+
+### Features
+
+- **header:** place documentation beside the site name ([#51](https://github.com/ostendorf-cloud/ui/pull/51))
+
 ## [v0.7.0](https://github.com/ostendorf-cloud/ui/compare/v0.6.0...v0.7.0) (2026-12-27)
 
 ### Features
