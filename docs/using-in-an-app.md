@@ -166,6 +166,8 @@ Delete the own script, the own stylesheet and the own function that built these 
 
 ### 3. Header and footer
 
+Pass the documentation URL and translated label to `CustomSiteHeader`. For a local page, use `:docs-url="router.resolve(localePath('/docs')).href"` to include the deployment prefix. Remove the old documentation link from `links` or the default slot to avoid a duplicate. Put the repository link and app button in `#controls`. Use short labels or icons with accessible names so the actions fit on a phone.
+
 ```vue
 <script setup lang="ts">
 const { t, locale, locales, setLocale } = useI18n()
@@ -202,6 +204,8 @@ const choice = computed({
     v-model="choice"
     :home-to="localePath('/')"
     :home-label="t('app.name')"
+    :docs-url="config.docsUrl"
+    :docs-label="t('footer.docs')"
     :nav-label="t('nav.label')"
     :links="[{ to: localePath('/projects'), label: t('nav.projects') }]"
     :locales="languages"

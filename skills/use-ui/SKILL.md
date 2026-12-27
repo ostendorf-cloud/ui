@@ -21,6 +21,9 @@ license: Apache-2.0
 ## Parts of a site
 
 - Follow [Shared parts of a site](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#shared-parts-of-a-site) for locale, start page, header, footer and legal pages.
+- Pass `docsUrl` and translated `docsLabel` to `CustomSiteHeader` for the link beside the logo.
+- Remove duplicate documentation links from `links` and the default slot.
+- Put repository and app actions in `#controls`.
 - Use `CustomStructuredSiteFooter` for the shared license sentence and copyright.
 - Check LICENSE and NOTICE. Use `license="Apache-2.0"` or `license="Elastic-2.0"` with `:product="{ name, line }"`.
 - For reserved personal content use `license="reserved"` and omit the product.

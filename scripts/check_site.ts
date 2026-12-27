@@ -138,12 +138,13 @@ const cases: Case[] = [
   {
     name: 'rented server',
     variables: {
+      docs_url: links.docs_url,
       ...required,
       privacy_hetzner_hosting: 'true',
       privacy_hetzner_database_backup_days: '31',
     },
     base: '',
-    footer: [],
+    footer: [links.docs_url],
     complete: true,
     hosting: 'rented',
     cloudflare: false,
@@ -422,6 +423,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         .map((element) => element.outerHTML.slice(0, 80)),
     )
     expect(empty.length === 0, `${where}: empty elements ${JSON.stringify(empty)}`)
+    await headerLinks(page, german, where)
     await footerLinks(page, where)
     await structured(page, german)
 
@@ -587,6 +589,37 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     }
   }
 
+  const headerLinks = async (page: Page, german: boolean, where: string) => {
+    const header = page.getByRole('banner')
+    const { docs_url: docs, repository_url: repository } = test.variables
+    const label = german ? 'Dokumentation' : 'Documentation'
+    const home = german ? 'Beispiel' : 'Example'
+    const start = `${test.base}/${german ? 'de-DE' : 'en-US'}`
+    const expected = [start, docs, repository, start, repository].filter(Boolean)
+    const actual = await header
+      .getByRole('link')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')))
+    expect(
+      JSON.stringify(actual) === JSON.stringify(expected),
+      `${where}: header links to ${JSON.stringify(actual)}`,
+    )
+    const link = (name: string) => header.getByRole('link', { name, exact: true })
+    expect(
+      (await header.getByRole('link').first().and(link(home)).count()) === 1,
+      `${where}: expected ${home} first`,
+    )
+    expect(
+      (await link(label).count()) === Number(Boolean(docs)),
+      `${where}: unexpected count for ${label}`,
+    )
+    if (docs && (await link(label).count()) === 1) {
+      expect(
+        (await link(label).getAttribute('href')) === docs,
+        `${where}: wrong destination for ${label}`,
+      )
+    }
+  }
+
   // The legal pages, loaded and then switched to the other language in the browser.
   const legalPages = async () => {
     const page = await open()
@@ -642,6 +675,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         report(`${path} answered ${response?.status() ?? 'without a response'}`)
         continue
       }
+      await headerLinks(page, language === 'de-DE', path)
       await structured(page, language === 'de-DE')
       const mentions = (await response.text()).match(/hetzner/gi)?.length ?? 0
       // The number in the block is taken from the page, because its ID holds the name too.

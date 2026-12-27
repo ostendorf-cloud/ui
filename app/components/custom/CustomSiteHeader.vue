@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { BookOpenText } from '@lucide/vue'
 import { cn } from 'cn'
 import { storeLocale } from '#ui/locale'
 import { SlotContent } from '#ui/slot-content'
@@ -17,6 +18,8 @@ withDefaults(
     homeTo: string
     /** The accessible name of the link to the start page, and its text without the logo slot. */
     homeLabel: string
+    docsUrl?: string
+    docsLabel?: string
     /** The accessible name of the navigation. */
     navLabel: string
     /** The pages of the site. Without one there is no navigation. */
@@ -29,7 +32,7 @@ withDefaults(
     darkLabel: string
     systemLabel: string
   }>(),
-  { links: () => [], containerClass: 'max-w-6xl' },
+  { docsUrl: '', docsLabel: '', links: () => [], containerClass: 'max-w-6xl' },
 )
 
 /** The code of the active language. */
@@ -44,6 +47,7 @@ function choose(code: string) {
 <template>
   <header class="sticky top-0 z-40 border-b bg-background">
     <div
+      class="site-row"
       :class="
         cn(
           'mx-auto flex w-full flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 sm:px-6',
@@ -58,6 +62,18 @@ function choose(code: string) {
       >
         <slot name="logo">{{ homeLabel }}</slot>
       </NuxtLink>
+      <!-- Keep the fragment boundaries when static-server removes the link. -->
+      <a
+        v-for="url in docsUrl.trim() && docsLabel.trim() ? [docsUrl] : []"
+        :key="url"
+        :href="url"
+        :aria-label="docsLabel"
+        :title="docsLabel"
+        class="docs inline-flex min-h-9 shrink-0 items-center justify-center gap-1 rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        <BookOpenText aria-hidden="true" class="size-4" />
+        <span>{{ docsLabel }}</span>
+      </a>
       <div class="contents"><SlotContent :content="$slots.default" /></div>
       <nav
         v-if="links.length > 0"
@@ -73,7 +89,7 @@ function choose(code: string) {
           {{ link.label }}
         </NuxtLink>
       </nav>
-      <div class="ml-auto flex items-center gap-1">
+      <div class="site-controls ml-auto flex items-center gap-1">
         <CustomHeaderControls
           :model-value="modelValue"
           :locales="locales"
@@ -89,3 +105,52 @@ function choose(code: string) {
     </div>
   </header>
 </template>
+
+<style scoped>
+/* An empty URL can disappear after prerendering. Only compact rows that still have Docs. */
+header:has(> .site-row > .docs) {
+  container-type: inline-size;
+}
+
+.site-row:has(> .docs) > .site-controls {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@container (width < 40rem) {
+  .site-row:has(> .docs) {
+    column-gap: 0.5rem;
+    padding-inline: 0.5rem;
+  }
+
+  .site-row:has(> .docs) > nav {
+    order: 0;
+    flex-basis: auto;
+  }
+}
+
+.site-row:has(> .docs) > a:first-child {
+  flex: 1 1 2rem;
+  max-width: max-content;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@container (width < 32rem) {
+  .docs {
+    width: 1.5rem;
+  }
+
+  .docs span {
+    display: none;
+  }
+}
+
+@container (width < 20rem) {
+  .site-row:has(> .docs) {
+    column-gap: 0.25rem;
+  }
+}
+</style>

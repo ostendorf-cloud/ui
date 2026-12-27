@@ -10,17 +10,21 @@ How a site combines these is in [Shared parts of a site](using-in-an-app.md#shar
 
 ### CustomSiteHeader
 
-A header that stays at the top and wraps on a phone. When the visitor picks a language, it stores the choice under `ui-locale` and reports the code. The app changes its route. `CustomLanguageSwitch` and `CustomHeaderControls` store nothing.
+A header that stays at the top. When the visitor picks a language, it stores the choice under `ui-locale` and reports the code. The app changes its route. `CustomLanguageSwitch` and `CustomHeaderControls` store nothing.
 
 | Prop                                                                               | Type                              | Default     | Description                                                            |
 | ---------------------------------------------------------------------------------- | --------------------------------- | ----------- | ---------------------------------------------------------------------- |
 | `v-model`                                                                          | `string`                          | required    | Code of the active language                                            |
 | `homeTo`                                                                           | `string`                          | required    | Address of the start page                                              |
 | `homeLabel`                                                                        | `string`                          | required    | Accessible name of the home link, and its text without the `logo` slot |
+| `docsUrl`                                                                          | `string`                          | `''`        | Address of the documentation                                           |
+| `docsLabel`                                                                        | `string`                          | `''`        | Translated link text, accessible name and tooltip                      |
 | `navLabel`                                                                         | `string`                          | required    | Accessible name of the navigation                                      |
 | `links`                                                                            | `{ to: string; label: string }[]` | `[]`        | Pages of the site. Without one the header has no `nav` element         |
 | `containerClass`                                                                   | `string`                          | `max-w-6xl` | Width of the content                                                   |
 | `locales`, `languageLabel`, `themeLabel`, `lightLabel`, `darkLabel`, `systemLabel` |                                   | required    | As in `CustomHeaderControls`                                           |
+
+The documentation link follows the home name or logo, before the default slot and page navigation. If either value is missing or blank, the header omits the link and keeps its usual layout. On narrow screens the link shows only the book icon. The controls stay on the right and can wrap when visitors enlarge text.
 
 | Slot       | Content                                                 |
 | ---------- | ------------------------------------------------------- |
