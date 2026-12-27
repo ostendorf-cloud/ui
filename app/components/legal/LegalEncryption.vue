@@ -29,6 +29,8 @@ const proxied = computed(() => (props.cloudflare ? [props.cloudflare] : []))
       <p v-for="value in proxied" :key="value" :data-ss-any="value">
         Die verschlüsselte Verbindung Ihres Browsers endet bei Cloudflare (siehe „Auslieferung über
         Cloudflare“). Von dort werden die Daten erneut verschlüsselt an unseren Server übertragen.
+        <!-- legal-change: tls-private-network -->
+        Für Adressen, die nur über ein privates Netz erreichbar sind, gilt dieser Absatz nicht.
       </p>
     </section>
   </div>
@@ -50,6 +52,8 @@ const proxied = computed(() => (props.cloudflare ? [props.cloudflare] : []))
       <p v-for="value in proxied" :key="value" :data-ss-any="value">
         The encrypted connection of your browser ends at Cloudflare (see "Delivery through
         Cloudflare"). From there the data is encrypted again and transmitted to our server.
+        <!-- legal-change: tls-private-network -->
+        This paragraph does not apply to addresses that can be reached only over a private network.
       </p>
     </section>
   </div>

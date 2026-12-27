@@ -2,6 +2,9 @@
 <script setup lang="ts">
 import {
   cloudflarePlaceholder,
+  hetznerDatabaseBackupDaysPlaceholder,
+  hetznerFileBackupDaysPlaceholder,
+  hetznerFileLockDaysPlaceholder,
   hetznerHostingPlaceholder,
   hetznerMailPlaceholder,
   operatorPlaceholders,
@@ -25,6 +28,13 @@ const { locale, t } = useSite()
       :hetzner-hosting="hetznerHostingPlaceholder"
     />
     <LegalCloudflare :locale="locale" :cloudflare="cloudflarePlaceholder" />
+    <LegalCopies
+      :locale="locale"
+      :database-backup-days="hetznerDatabaseBackupDaysPlaceholder"
+      :file-backup-days="hetznerFileBackupDaysPlaceholder"
+      :file-lock-days="hetznerFileLockDaysPlaceholder"
+      :files="t.files"
+    />
     <LegalController :locale="locale" :operator="operatorPlaceholders" />
     <LegalRights :locale="locale" />
     <LegalEncryption :locale="locale" :cloudflare="cloudflarePlaceholder" />

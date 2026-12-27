@@ -263,6 +263,9 @@ const switchLocalePath = useSwitchLocalePath()
 <script setup lang="ts">
 import {
   cloudflarePlaceholder,
+  hetznerDatabaseBackupDaysPlaceholder,
+  hetznerFileBackupDaysPlaceholder,
+  hetznerFileLockDaysPlaceholder,
   hetznerHostingPlaceholder,
   hetznerMailPlaceholder,
   operatorPlaceholders,
@@ -287,6 +290,13 @@ const switchLocalePath = useSwitchLocalePath()
       :hetzner-hosting="hetznerHostingPlaceholder"
     />
     <LegalCloudflare :locale="locale" :cloudflare="cloudflarePlaceholder" />
+    <LegalCopies
+      :locale="locale"
+      :database-backup-days="hetznerDatabaseBackupDaysPlaceholder"
+      :file-backup-days="hetznerFileBackupDaysPlaceholder"
+      :file-lock-days="hetznerFileLockDaysPlaceholder"
+      :files="t('privacy.files')"
+    />
     <LegalController :locale="locale" :operator="operatorPlaceholders" />
     <LegalRights :locale="locale" />
     <LegalEncryption :locale="locale" :cloudflare="cloudflarePlaceholder" />
@@ -318,6 +328,9 @@ variables:
   privacy_hetzner_hosting: { type: text }
   privacy_cloudflare: { type: text }
   privacy_hetzner_mail: { type: text }
+  privacy_hetzner_database_backup_days: { type: text }
+  privacy_hetzner_file_backup_days: { type: text }
+  privacy_hetzner_file_lock_days: { type: text }
   operator_name: { type: text }
   operator_street: { type: text }
   operator_postal_code: { type: text }
@@ -334,30 +347,47 @@ variables:
 
 A deployment sets these values as `STATIC_SERVER_VAR_<NAME>`:
 
-| Setting                                                                                       | Effect                                                                                                        |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `operator_name`, `operator_street`, `operator_postal_code`, `operator_city`, `operator_email` | The legal pages show their text only when all five are set. Else they show the title and `missingLabel`       |
-| The other `operator_*`                                                                        | Each adds its line. The German text shows no country                                                          |
-| `privacy_self_hosting`                                                                        | Shows hosting on your own hardware in Germany. If you set both hosting values, `privacy_hetzner_hosting` wins |
-| `privacy_hetzner_hosting`                                                                     | Shows hosting on a rented server in the European Union                                                        |
-| `privacy_cloudflare`                                                                          | Adds the Cloudflare block and explains where the encrypted connection ends and starts again                   |
-| `privacy_hetzner_mail`                                                                        | Adds a paragraph about your mail server at Hetzner Online GmbH to the contact block                           |
-| `imprint_url`, `privacy_url`                                                                  | The legal links of the footer                                                                                 |
+| Setting                                                                                       | Effect                                                                                                                         |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `operator_name`, `operator_street`, `operator_postal_code`, `operator_city`, `operator_email` | The legal pages show their text only when all five are set. Else they show the title and `missingLabel`                        |
+| The other `operator_*`                                                                        | Each adds its line. The German text shows no country                                                                           |
+| `privacy_self_hosting`                                                                        | Shows hosting on your own hardware in Germany. If you set both hosting values, `privacy_hetzner_hosting` wins                  |
+| `privacy_hetzner_hosting`                                                                     | Shows hosting on a rented server in the European Union                                                                         |
+| `privacy_cloudflare`                                                                          | Adds the Cloudflare block and explains where the encrypted connection ends and starts again                                    |
+| `privacy_hetzner_mail`                                                                        | Adds a paragraph about your mail server at Hetzner Online GmbH to the contact block                                            |
+| `privacy_hetzner_database_backup_days`                                                        | The longest time in days that a deleted record stays in the database backups at Hetzner Online GmbH in Germany                 |
+| `privacy_hetzner_file_backup_days`                                                            | The longest time in days that a deleted or replaced file stays in copies there which expire by themselves                      |
+| `privacy_hetzner_file_lock_days`                                                              | The days for which each copy of a file there is locked, counted from the copy, when the copies stay until someone deletes them |
+| `imprint_url`, `privacy_url`                                                                  | The legal links of the footer                                                                                                  |
 
 The values are ASCII only. Write `Beispielstrasse`, not `Beispielstraße`. The types are in the [settings of static-server](https://github.com/ostendorf-cloud/static-server/blob/main/docs/04.reference/1.settings.md).
 
-Each of the four privacy settings is optional. Any non-empty string turns it on, even `false`. Leave it empty to turn it off. For example, set `STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE=on` if Cloudflare proxies requests and connects to your server over TLS.
+The privacy settings are optional. The four switches are `privacy_self_hosting`, `privacy_hetzner_hosting`, `privacy_cloudflare` and `privacy_hetzner_mail`. Any non-empty string turns a switch on, even `false`. Leave it empty to turn it off. For example, set `STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE=on` if Cloudflare proxies requests and connects to your server over TLS.
 
-| Deployment                                                                                         | Set                                                      |
-| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Own hardware in Germany                                                                            | `privacy_self_hosting`                                   |
-| A rented server in the European Union                                                              | `privacy_hetzner_hosting`                                |
-| The host name goes through the proxy of Cloudflare, and Cloudflare connects to the server with TLS | Also set `privacy_cloudflare`                            |
-| Cloudflare only answers DNS queries                                                                | Leave `privacy_cloudflare` empty                         |
-| You run your mail server on a server rented from Hetzner Online GmbH                               | Also set `privacy_hetzner_mail`                          |
-| Any other hosting                                                                                  | Leave both hosting settings empty. No block describes it |
+| Deployment                                                                                         | Set                                                                                                                    |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Own hardware in Germany                                                                            | `privacy_self_hosting`                                                                                                 |
+| A rented server in the European Union                                                              | `privacy_hetzner_hosting`                                                                                              |
+| The host name goes through the proxy of Cloudflare, and Cloudflare connects to the server with TLS | Also set `privacy_cloudflare`                                                                                          |
+| Cloudflare only answers DNS queries                                                                | Leave `privacy_cloudflare` empty                                                                                       |
+| You run your mail server on a server rented from Hetzner Online GmbH                               | Also set `privacy_hetzner_mail`                                                                                        |
+| Database backups go to Hetzner Online GmbH in Germany                                              | Also set `privacy_hetzner_database_backup_days`                                                                        |
+| Copies of files go to Hetzner Online GmbH in Germany                                               | Also set `privacy_hetzner_file_backup_days` for copies that expire, `privacy_hetzner_file_lock_days` for locked copies |
+| Any other hosting                                                                                  | Leave both hosting settings empty. No block describes it                                                               |
 
 Both hosting settings show the server log block. For own hardware, it says that the application and ingress logs are deleted within 30 days unless needed as evidence. For a rented server, it gives no deadline. Set only one hosting value. If you set both, the browser hides the text for own hardware, but it stays in the HTML.
+
+The three settings that end in `_days` take a whole number of days. Leave one empty when there are no such copies, because `0` would show "0 days". For a setting that names the longest time, take the retention plus the time between two backup runs, so the number is higher than the retention alone.
+
+An app without copies of files imports and declares only `hetznerDatabaseBackupDaysPlaceholder` and its variable, and passes no `files`. static-server does not start with a placeholder whose variable is not declared.
+
+Each app with a chart names the chart value like the setting, in camelCase. The values are integers with the minimum 0 and the default `0`, and the chart sets the variable only when the value is not `0`.
+
+| Setting                                | Chart value                        |
+| -------------------------------------- | ---------------------------------- |
+| `privacy_hetzner_database_backup_days` | `privacyHetznerDatabaseBackupDays` |
+| `privacy_hetzner_file_backup_days`     | `privacyHetznerFileBackupDays`     |
+| `privacy_hetzner_file_lock_days`       | `privacyHetznerFileLockDays`       |
 
 A single page app has no placeholders in its build. Its `static-server.yaml` declares the variables as above and also lists them under `runtime_config`:
 
@@ -372,6 +402,9 @@ runtime_config:
       privacy_hetzner_hosting,
       privacy_cloudflare,
       privacy_hetzner_mail,
+      privacy_hetzner_database_backup_days,
+      privacy_hetzner_file_backup_days,
+      privacy_hetzner_file_lock_days,
       operator_name,
       operator_street,
       operator_postal_code,
@@ -404,7 +437,7 @@ const operator = computed<Operator | null>(() => {
 const selfHosting = computed(() => config.value?.privacy_self_hosting ?? '')
 ```
 
-Read `privacy_hetzner_hosting`, `privacy_cloudflare` and `privacy_hetzner_mail` the same way as `selfHosting`. Pass the values to the blocks in place of the placeholders.
+Read `privacy_hetzner_hosting`, `privacy_cloudflare`, `privacy_hetzner_mail`, `privacy_hetzner_database_backup_days`, `privacy_hetzner_file_backup_days` and `privacy_hetzner_file_lock_days` the same way as `selfHosting`. Pass the values to the blocks in place of the placeholders.
 
 Add `country`, `representative`, `register`, `vatId`, `contentResponsible` and `dataProtection` the same way when a deployment sets them, and list their variables.
 

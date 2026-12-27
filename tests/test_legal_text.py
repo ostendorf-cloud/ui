@@ -26,7 +26,7 @@ def parts(text: str) -> tuple[str, str]:
 
 class LegalText(unittest.TestCase):
     def test_the_components_exist(self):
-        self.assertEqual(len(FILES), 8)
+        self.assertEqual(len(FILES), 9)
 
     def test_both_languages_have_the_same_sections_and_changes(self):
         for path in FILES:
@@ -40,8 +40,9 @@ class LegalText(unittest.TestCase):
         expected = {
             "LegalHosting": ["hosting-rented"],
             "LegalServerLogs": ["logs-rented"],
-            "LegalCloudflare": ["cloudflare-proxy"],
-            "LegalEncryption": ["tls-in-transit", "tls-cloudflare"],
+            "LegalCloudflare": ["cloudflare-proxy", "cloudflare-private-network"],
+            "LegalCopies": ["copies-at-hetzner"],
+            "LegalEncryption": ["tls-in-transit", "tls-cloudflare", "tls-private-network"],
             "LegalContact": ["contact-recipients", "mail-rented-server"],
             "LegalController": ["recipients-named"],
         }
