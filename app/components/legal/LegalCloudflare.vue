@@ -30,6 +30,10 @@ const enabled = computed(() => (props.cloudflare ? [props.cloudflare] : []))
           Dies erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Wir haben ein berechtigtes
           Interesse an der zuverlässigen Auslieferung und am Schutz unserer Website.
         </p>
+        <!-- legal-change: cloudflare-private-network -->
+        <p>
+          Dieser Abschnitt gilt nicht für Adressen, die nur über ein privates Netz erreichbar sind.
+        </p>
       </section>
     </div>
     <div v-else lang="en-US" class="flex flex-col gap-8">
@@ -48,6 +52,10 @@ const enabled = computed(() => (props.cloudflare ? [props.cloudflare] : []))
         <p>
           This is carried out on the basis of Art. 6(1)(f) GDPR. We have a legitimate interest in
           the reliable delivery and the protection of our website.
+        </p>
+        <!-- legal-change: cloudflare-private-network -->
+        <p>
+          This section does not apply to addresses that can be reached only over a private network.
         </p>
       </section>
     </div>

@@ -27,6 +27,12 @@ const missing = ref(false)
 const rented = ref(false)
 const selfHosting = computed(() => (rented.value ? '' : 'on'))
 const rentedServices = computed(() => (rented.value ? 'on' : ''))
+// Longest number of days that a copy stays, only for the block on the copies.
+const copies = ref(false)
+const databaseBackupDays = computed(() => (copies.value ? '31' : ''))
+const fileBackupDays = computed(() => (copies.value ? '32' : ''))
+const fileLockDays = computed(() => (copies.value ? '4000' : ''))
+const files = computed(() => (locale.value === 'de-DE' ? 'Belege und Logos' : 'receipts and logos'))
 const operator = computed(() => (missing.value ? { ...complete, email: '' } : complete))
 </script>
 
@@ -39,6 +45,9 @@ const operator = computed(() => (missing.value ? { ...complete, email: '' } : co
       </UiButton>
       <UiButton variant="outline" :aria-pressed="rented" @click="rented = !rented">
         Rented server and Cloudflare
+      </UiButton>
+      <UiButton variant="outline" :aria-pressed="copies" @click="copies = !copies">
+        Copies at Hetzner
       </UiButton>
     </div>
     <CustomLegalPage
@@ -54,6 +63,13 @@ const operator = computed(() => (missing.value ? { ...complete, email: '' } : co
         :hetzner-hosting="rentedServices"
       />
       <LegalCloudflare :locale="locale" :cloudflare="rentedServices" />
+      <LegalCopies
+        :locale="locale"
+        :database-backup-days="databaseBackupDays"
+        :file-backup-days="fileBackupDays"
+        :file-lock-days="fileLockDays"
+        :files="files"
+      />
       <LegalController :locale="locale" :operator="operator" />
       <LegalRights :locale="locale" />
       <LegalEncryption :locale="locale" :cloudflare="rentedServices" />

@@ -68,6 +68,8 @@ interface Case {
   hosting: '' | 'own' | 'rented'
   cloudflare: boolean
   hetznerMail: boolean
+  /** The numbers of days that the block on the copies shows. */
+  copies: { database?: string; backup?: string; lock?: string }
 }
 
 const cases: Case[] = [
@@ -80,6 +82,7 @@ const cases: Case[] = [
     hosting: '',
     cloudflare: false,
     hetznerMail: false,
+    copies: {},
   },
   {
     name: 'everything set, below /app',
@@ -90,6 +93,9 @@ const cases: Case[] = [
       privacy_self_hosting: 'true',
       privacy_cloudflare: 'true',
       privacy_hetzner_mail: 'false', // Any non-empty string turns the setting on.
+      privacy_hetzner_database_backup_days: '31',
+      privacy_hetzner_file_backup_days: '32',
+      privacy_hetzner_file_lock_days: '4000',
     },
     base: '/app',
     footer: Object.values(links),
@@ -97,6 +103,7 @@ const cases: Case[] = [
     hosting: 'own',
     cloudflare: true,
     hetznerMail: true,
+    copies: { database: '31', backup: '32', lock: '4000' },
   },
   {
     name: 'email missing, imprint address set',
@@ -105,6 +112,7 @@ const cases: Case[] = [
       ...withoutEmail,
       ...optional,
       privacy_self_hosting: 'true',
+      privacy_hetzner_database_backup_days: '31',
     },
     base: '',
     footer: [links.imprint_url],
@@ -112,6 +120,7 @@ const cases: Case[] = [
     hosting: '',
     cloudflare: false,
     hetznerMail: false,
+    copies: {},
   },
   {
     name: 'only the required values',
@@ -122,26 +131,39 @@ const cases: Case[] = [
     hosting: '',
     cloudflare: false,
     hetznerMail: false,
+    copies: {},
   },
   {
     name: 'rented server',
-    variables: { ...required, privacy_hetzner_hosting: 'true' },
+    variables: {
+      ...required,
+      privacy_hetzner_hosting: 'true',
+      privacy_hetzner_database_backup_days: '31',
+    },
     base: '',
     footer: [],
     complete: true,
     hosting: 'rented',
     cloudflare: false,
     hetznerMail: false,
+    copies: { database: '31' },
   },
   {
     name: 'both hosting settings',
-    variables: { ...required, privacy_self_hosting: 'true', privacy_hetzner_hosting: 'true' },
+    variables: {
+      ...required,
+      privacy_self_hosting: 'true',
+      privacy_hetzner_hosting: 'true',
+      privacy_hetzner_file_backup_days: '32',
+      privacy_hetzner_file_lock_days: '4000',
+    },
     base: '',
     footer: [],
     complete: true,
     hosting: 'rented',
     cloudflare: false,
     hetznerMail: false,
+    copies: { backup: '32', lock: '4000' },
   },
 ]
 
@@ -387,7 +409,55 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
           `${where}: ${count} visible blocks #${id}, expected ${Number(visible)}`,
         )
       }
+      const { database, backup, lock } = test.copies
+      const numbers = [database, backup, lock].filter(Boolean).length
+      const blockCount = await page.locator('#copies-at-hetzner:visible').count()
+      expect(
+        blockCount === Number(numbers > 0),
+        `${where}: ${blockCount} visible blocks #copies-at-hetzner, expected ${Number(numbers > 0)}`,
+      )
+      if (numbers === 0) {
+        const count = await page.locator('#copies-at-hetzner').count()
+        expect(count === 0, `${where}: #copies-at-hetzner is in the page without a number`)
+      } else {
+        const block = page.locator('#copies-at-hetzner')
+        const paragraphs = await block.locator('p').count()
+        // The introduction, the legal basis and one paragraph for each number.
+        expect(
+          paragraphs === 2 + numbers,
+          `${where}: #copies-at-hetzner has ${paragraphs} paragraphs, expected ${2 + numbers}`,
+        )
+        const shown = (await block.innerText()).replace(/\s+/g, ' ')
+        const phrases = [
+          [database, german ? 'bis zu 31 Tage' : 'up to 31 days'],
+          [backup, german ? 'bis zu 32 Tage' : 'up to 32 days'],
+          [lock, german ? 'für 4000 Tage' : 'for 4000 days'],
+        ] as const
+        for (const [number, phrase] of phrases) {
+          expect(
+            shown.includes(phrase) === Boolean(number),
+            `${where}: #copies-at-hetzner ${number ? 'lacks' : 'holds'} "${phrase}"`,
+          )
+        }
+        const files = german ? 'Belege und Logos' : 'receipts and logos'
+        expect(
+          shown.includes(files) === Boolean(backup || lock),
+          `${where}: wrong word for the files in #copies-at-hetzner`,
+        )
+      }
+      const privateNetwork = german ? 'privates Netz' : 'private network'
+      if (test.cloudflare) {
+        const cloudflare = await page.locator('#cloudflare').innerText()
+        expect(
+          cloudflare.replace(/\s+/g, ' ').includes(privateNetwork),
+          `${where}: #cloudflare says nothing on a private network`,
+        )
+      }
       const tls = await page.locator('#tls').innerText()
+      expect(
+        tls.replace(/\s+/g, ' ').includes(privateNetwork) === test.cloudflare,
+        `${where}: wrong text on a private network in #tls`,
+      )
       const contact = await page.locator('#contact-by-email').innerText()
       expect(
         tls.includes('Cloudflare') === test.cloudflare,
@@ -485,8 +555,8 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     await page.context().close()
   }
 
-  // Only the mail paragraph may name the provider. Count attributes and comments too, and
-  // check the paragraph before JavaScript can change the served page.
+  // Only the mail paragraph and the block on the copies may name the provider. Count attributes
+  // and comments too, and check both before JavaScript can change the served page.
   const servedPrivacy = async () => {
     const page = await open({ javaScriptEnabled: false })
     for (const language of ['de-DE', 'en-US']) {
@@ -497,7 +567,15 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         continue
       }
       const mentions = (await response.text()).match(/hetzner/gi)?.length ?? 0
-      const expected = Number(test.hetznerMail)
+      // The number in the block is taken from the page, because its ID holds the name too.
+      let inBlock = 0
+      if (test.complete && Object.keys(test.copies).length > 0) {
+        const html = await page
+          .locator('#copies-at-hetzner')
+          .evaluate((element) => element.outerHTML)
+        inBlock = html.match(/hetzner/gi)?.length ?? 0
+      }
+      const expected = inBlock + Number(test.hetznerMail)
       expect(mentions === expected, `${path} names Hetzner ${mentions} times, expected ${expected}`)
       if (test.hetznerMail) {
         const mail = page.locator('#contact-by-email p:visible').filter({

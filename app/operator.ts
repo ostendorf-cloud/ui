@@ -48,6 +48,18 @@ export const cloudflarePlaceholder = 'https://__ss_privacy_cloudflare__.invalid'
 /** The placeholder of the variable privacy_hetzner_mail. */
 export const hetznerMailPlaceholder = 'https://__ss_privacy_hetzner_mail__.invalid'
 
+/** The placeholder of the variable privacy_hetzner_database_backup_days. */
+export const hetznerDatabaseBackupDaysPlaceholder =
+  'https://__ss_privacy_hetzner_database_backup_days__.invalid'
+
+/** The placeholder of the variable privacy_hetzner_file_backup_days. */
+export const hetznerFileBackupDaysPlaceholder =
+  'https://__ss_privacy_hetzner_file_backup_days__.invalid'
+
+/** The placeholder of the variable privacy_hetzner_file_lock_days. */
+export const hetznerFileLockDaysPlaceholder =
+  'https://__ss_privacy_hetzner_file_lock_days__.invalid'
+
 /** Whether the values that a legal page cannot do without are set. */
 export function isComplete(operator: Operator): boolean {
   const { name, street, postalCode, city, email } = operator

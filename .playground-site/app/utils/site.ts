@@ -22,6 +22,7 @@ const words = {
     links: 'Projekt',
     legal: 'Rechtliches',
     missing: 'Diese Installation hat keine Angaben zum Betreiber.',
+    files: 'Belege und Logos',
   },
   'en-US': {
     home: 'Example',
@@ -39,6 +40,7 @@ const words = {
     links: 'Project',
     legal: 'Legal',
     missing: 'This installation names no operator.',
+    files: 'receipts and logos',
   },
 }
 
