@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.7.0](https://github.com/ostendorf-cloud/ui/compare/v0.6.0...v0.7.0) (2026-12-27)
+
+### Features
+
+- **site:** add a structured footer with localized license wording ([#49](https://github.com/ostendorf-cloud/ui/pull/49))
+
 ## [v0.6.0](https://github.com/ostendorf-cloud/ui/compare/v0.5.2...v0.6.0) (2026-12-27)
 
 ### Features
