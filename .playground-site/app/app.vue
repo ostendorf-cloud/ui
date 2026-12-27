@@ -20,6 +20,12 @@ onMounted(() => {
 // An own link of the footer, on the start page only. There its navigation stays with every address
 // empty, and on the other pages it goes.
 const route = useRoute()
+const router = useRouter()
+const privacyUrl = computed(() =>
+  /\/imprint\/?$/.test(route.path)
+    ? router.resolve(`/${locale.value}/privacy`).href
+    : config.privacyUrl,
+)
 const ownLinks = computed(() =>
   /^\/[^/]+\/?$/.test(route.path) ? [{ to: `/${locale.value}`, label: t.value.start }] : [],
 )
@@ -94,7 +100,7 @@ const choice = computed({
         :docs-url="config.docsUrl"
         :license-url="config.licenseUrl"
         :imprint-url="config.imprintUrl"
-        :privacy-url="config.privacyUrl"
+        :privacy-url="privacyUrl"
         :terms-url="late ? 'https://example.com/late' : config.termsUrl"
         :terms-label="t.terms"
         :repository-label="t.repository"

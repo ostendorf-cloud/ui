@@ -170,6 +170,7 @@ Delete the own script, the own stylesheet and the own function that built these 
 <script setup lang="ts">
 const { t, locale, locales, setLocale } = useI18n()
 const localePath = useLocalePath()
+const router = useRouter()
 const config = useRuntimeConfig().public
 const footer = computed(() => ({
   locale: locale.value === 'de-DE' ? ('de' as const) : ('en' as const),
@@ -177,7 +178,7 @@ const footer = computed(() => ({
   repositoryUrl: config.repositoryUrl,
   imprintUrl: config.imprintUrl,
   privacyUrl: config.privacyUrl,
-  termsUrl: localePath('/terms'),
+  termsUrl: router.resolve(localePath('/terms')).href,
   docsLabel: t('footer.docs'),
   repositoryLabel: t('footer.repository'),
   imprintLabel: t('footer.imprint'),
@@ -227,6 +228,8 @@ Check LICENSE and NOTICE for the work the footer describes. Choose `Apache-2.0` 
 ```vue
 <CustomStructuredSiteFooter v-bind="footer" license="reserved" />
 ```
+
+The footer uses plain anchors. For a local page, pass the router’s resolved `href` so the URL includes the deployment path.
 
 Check that visitors can open the repository without signing in before setting `repositoryUrl`. Omit private or unverified addresses. Keep the existing legal destinations. Omit `termsUrl` if the site has no terms. The [prop table](custom-components.md#customstructuredsitefooter) lists all labels and addresses. An app can bind reactive settings that arrive after mount.
 

@@ -340,6 +340,9 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     year = new Date().getFullYear(),
   ) => {
     const settings = test.variables
+    const privacy = /\/imprint\/?$/.test(page.url())
+      ? `${test.base}/${german ? 'de-DE' : 'en-US'}/privacy`
+      : settings.privacy_url
     const sentences = {
       'Apache-2.0': german
         ? 'Open Source unter der Apache License 2.0.'
@@ -357,7 +360,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
       const license = kind !== 'reserved' && settings.license_url
       const legal = [
         settings.imprint_url,
-        settings.privacy_url,
+        privacy,
         late ? 'https://example.com/late' : settings.terms_url,
       ].filter(Boolean)
       const expected = [...project, license, ...legal].filter(Boolean)
@@ -366,7 +369,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         kind === 'Apache-2.0' && settings.repository_url && (german ? 'Quellcode' : 'Source code'),
         license && (kind === 'Apache-2.0' ? 'Apache License 2.0' : 'Elastic License 2.0'),
         settings.imprint_url && (german ? 'Impressum' : 'Imprint'),
-        settings.privacy_url && (german ? 'Datenschutz' : 'Privacy'),
+        privacy && (german ? 'Datenschutz' : 'Privacy'),
         (late || settings.terms_url) && (german ? 'Nutzungsbedingungen' : 'Terms'),
       ].filter(Boolean)
       const result = await footer.evaluate((element) => ({
