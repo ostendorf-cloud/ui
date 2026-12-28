@@ -449,6 +449,7 @@ const switchLocalePath = useSwitchLocalePath()
       </h2>
       <LegalModelProvider
         :locale="locale"
+        shared-model
         name="https://__ss_model_provider_name__.invalid"
         country="https://__ss_model_provider_country__.invalid"
         :localized-country="
@@ -477,7 +478,9 @@ const switchLocalePath = useSwitchLocalePath()
 
 The last paragraph of `LegalLocalStorage` says that nothing else is stored. A site that stores more names it in the slot. A site that stores nothing more leaves the slot empty.
 
-Put `LegalModelProvider` inside your existing model section. Keep both country markers when you prerender the page. At deployment, set either `model_provider_country` for both languages or the pair `model_provider_country_de_de` and `model_provider_country_en_us`. Leave the unused settings empty. With no country, only the provider sentence appears. With no `model_provider_name`, the section stays and the paragraph disappears.
+Put `LegalModelProvider` inside your existing model section. If users can choose a personal model, pass `shared-model` as shown above to name the provider of the shared model only. Omit it to use the default wording that identifies the provider as the recipient of the data.
+
+The wording does not affect the country. Keep both country markers when you prerender the page. At deployment, set either `model_provider_country` for both languages or the pair `model_provider_country_de_de` and `model_provider_country_en_us`. Leave the unused settings empty. With no country, only the provider sentence appears. With no `model_provider_name`, the section stays and the paragraph disappears.
 
 Declare every variable in `static-server.yaml`. static-server refuses to start when a placeholder has no variable, and `operatorPlaceholders` brings all twelve into the build.
 

@@ -454,17 +454,25 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
       ? 'Anbieter des Modells und damit Empfänger dieser Daten:'
       : 'The provider of the model, and with that the recipient of this data:'
     const label = german ? 'Land:' : 'Country:'
-    const paragraphs = section.locator('p[data-model-provider]')
-    const texts = await paragraphs.allInnerTexts()
-    expect(texts.length === Number(Boolean(name)), where + ' has the wrong paragraph count')
     const suffix = country ? ` ${label} ${country}.` : ''
-    const expected = name ? `${provider} ${name}.${suffix}` : ''
-    const actual = texts.join(' ').replace(/\s+/g, ' ').trim()
-    expect(actual === expected, `${where} expected "${expected}", got "${actual}"`)
-    expect(
-      actual.split(label).length - 1 === Number(Boolean(name && country)),
-      where + ' has the wrong country label count',
-    )
+    const introductions = {
+      default: provider,
+      shared: german ? 'Anbieter des gemeinsamen Modells:' : 'Shared model provider:',
+    }
+    for (const [variant, introduction] of Object.entries(introductions)) {
+      const example = section.locator(`[data-provider="${variant}"]`)
+      const context = `${where} (${variant})`
+      expect((await example.count()) === 1, context + ' needs one example')
+      const texts = await example.locator('p[data-model-provider]').allInnerTexts()
+      expect(texts.length === Number(Boolean(name)), context + ' has the wrong paragraph count')
+      const expected = name ? `${introduction} ${name}.${suffix}` : ''
+      const actual = texts.join(' ').replace(/\s+/g, ' ').trim()
+      expect(actual === expected, `${context} expected "${expected}", got "${actual}"`)
+      expect(
+        actual.split(label).length - 1 === Number(Boolean(name && country)),
+        context + ' has the wrong country label count',
+      )
+    }
   }
 
   // What a legal page shows, in the language of its address.

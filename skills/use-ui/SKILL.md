@@ -53,7 +53,9 @@ license: Apache-2.0
 - Replace DuxtFooter in both layouts. Keep consent controls and credits.
 - Supply `privacy_*` settings and operator data at deployment. Exclude them from images, repositories and defaults.
 - Translate the `files` prop of `LegalCopies`.
-- Put `LegalModelProvider` inside the model section. Pass both country markers at build time. Set only the shared country or the localized countries at deployment.
+- Put `LegalModelProvider` inside the model section. Omit `shared-model` for the default recipient wording.
+- If users can choose a personal model, pass `shared-model` to name only the shared model’s provider.
+- Keep both country markers for either wording. Deploy one country for both languages or a country per language.
 - Respect reserved `Legal*` rights. Set `imprint_url` and `privacy_url` for other operators.
 
 ## Never
