@@ -32,7 +32,7 @@ Use one panel per app shell. It shows sign-in when signed out and the profile me
 
 The panel emits `account` with the current account when its ID changes and with undefined on sign-out. It emits `navigate` for the account menu item and `locale` with the chosen code. The app supplies both routes.
 
-While the first reads run, the panel announces progress. A failed read offers retry. A challenge keeps sign-in open until the user enters an authenticator or recovery code. A credential change can ask for fresh proof. Deletion always requires proof and confirmation. A successful request disables access and leaves cleanup pending. Copy recovery codes and new API keys before closing the dialog. If the account refresh fails, the dialog still shows the issued value. Close it and retry the refresh. Compare key IDs before revoking a key with the same name and scope as another key.
+While the first reads run, the panel announces progress. A failed read offers retry. A challenge keeps sign-in open until the user enters an authenticator or recovery code. A credential change can ask for fresh proof. Deletion always requires proof and confirmation. A successful request disables access and leaves cleanup pending. Copy recovery codes and new API keys before closing the dialog. If the account refresh fails, the dialog still shows the issued value. Close it and retry the refresh. If two identities have the same provider and email, compare their subject IDs before unlinking one. Compare key IDs before revoking a key with the same name and scope as another key.
 
 ### Account controls
 

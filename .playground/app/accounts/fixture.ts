@@ -14,9 +14,9 @@ const page = (items: unknown[]) => ({ items, next_cursor: '' })
 export function fixture(mode: string, requests: string[]): AccountConfig {
   let signed = false,
     totp = false,
-    linked = mode === 'mixed',
     passkey = mode === 'mixed',
     failed = false
+  const subjects = new Set(mode === 'mixed' ? ['sample', 'second'] : [])
   let keys: { id: string; name: string; scope: string }[] = []
   let csrf = 0
   let nextKey = 1
@@ -37,11 +37,11 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     async authorize(url) {
       if (mode === 'cancel') throw new DOMException('', 'AbortError')
       if (url.endsWith('/link')) {
-        linked = true
+        subjects.add('sample')
         return empty()
       }
       if (url.endsWith('/proof')) return json(challenge, 202)
-      linked = true
+      subjects.add('sample')
       return json(challenge, 202)
     },
     async credential() {
@@ -104,17 +104,13 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             totp_enabled: totp,
             recovery_codes_remaining: totp ? 2 : 0,
             identities: page(
-              linked
-                ? [
-                    {
-                      provider,
-                      subject: 'sample',
-                      email: account.email,
-                      removable: true,
-                      linked_at: challenge.expires_at,
-                    },
-                  ]
-                : [],
+              Array.from(subjects, (subject) => ({
+                provider,
+                subject,
+                email: account.email,
+                removable: true,
+                linked_at: challenge.expires_at,
+              })),
             ),
           })
         case 'POST accounts':
@@ -179,9 +175,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           passkey = false
           return empty()
         case 'POST accounts/current/oidc/unlink':
-          if (body.provider !== provider.id || body.subject !== 'sample')
+          if (body.provider !== provider.id || !subjects.delete(body.subject))
             return problem(400, 'invalid')
-          linked = false
           return empty()
         case 'POST accounts/current/deletion':
           if (body.current_password !== 'demo-password' && body.challenge !== challenge.challenge)

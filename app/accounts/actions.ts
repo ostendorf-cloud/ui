@@ -106,7 +106,7 @@ export function commands(s: Snapshot, actions: AccountActions, mail?: 'reset' | 
       change(
         'unlink_oidc',
         p.id,
-        [p.display_name, identity.email ?? identity.subject].join(' · '),
+        [p.display_name, identity.email, identity.subject].filter(Boolean).join(' · '),
         identity.subject,
       )
   }
