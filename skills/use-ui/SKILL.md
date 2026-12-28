@@ -27,6 +27,7 @@ license: Apache-2.0
 ## Accounts
 
 - Follow [account setup](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#accounts) for the mount, CSRF cookie, enabled actions and session changes.
+- Await `takeProviderReturn(router, config)` before mounting with `providerReturn` on the configured `providerReturnPath`.
 - On mail landing pages, await `takeMailLink(router, action)` in the browser before mounting `CustomAccounts` with `mail`.
 - Translate `CustomAccounts` labels.
 - Supply `labels.editor` with accounts-go v0.3.0 for profile editing.

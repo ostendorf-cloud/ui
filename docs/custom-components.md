@@ -65,7 +65,8 @@ Use one panel per app shell. It shows sign-in when signed out and the profile me
 
 ```vue
 <CustomAccounts
-  :config="{ mount: '/auth', csrfCookie: '__Host-example-csrf', authorize }"
+  :config="config"
+  :provider-return="providerReturn"
   :actions="{ apiKeys: false }"
   :labels="accountLabels"
   :locale="locale"
@@ -77,20 +78,23 @@ Use one panel per app shell. It shows sign-in when signed out and the profile me
 />
 ```
 
-| Prop      | Type                             | Default     | Description                                                                                                                                                |
-| --------- | -------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config`  | `AccountConfig`                  | required    | Same-origin mount, readable cookie name and provider navigation. Keep this configuration stable for the panel's lifetime.                                  |
-| `labels`  | `AccountLabels`                  | required    | Translated field and button names, feedback and a `problems` map keyed by Problem code. Unknown codes and HTTP 404 use `error`.                            |
-| `locale`  | `string`                         | required    | Active language tag                                                                                                                                        |
-| `locales` | `{code: string, name: string}[]` | required    | Available languages with their own names                                                                                                                   |
-| `actions` | `AccountActions`                 | all enabled | Set `deletion`, `apiKeys`, `totpSetup` or `confirmationMail` to false to omit that action and its requests. Existing authenticator challenges still apply. |
-| `mail`    | `MailLink`                       | absent      | Confirmation or reset link for this mount. The user submits the form to redeem it.                                                                         |
+| Prop             | Type                             | Default     | Description                                                                                                                                                |
+| ---------------- | -------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config`         | `AccountConfig`                  | required    | Same-origin mount, readable cookie name and provider navigation. Keep this configuration stable for the panel's lifetime.                                  |
+| `labels`         | `AccountLabels`                  | required    | Translated field and button names, feedback and a `problems` map keyed by Problem code. Unknown codes and HTTP 404 use `error`.                            |
+| `locale`         | `string`                         | required    | Active language tag                                                                                                                                        |
+| `locales`        | `{code: string, name: string}[]` | required    | Available languages with their own names                                                                                                                   |
+| `actions`        | `AccountActions`                 | all enabled | Set `deletion`, `apiKeys`, `totpSetup` or `confirmationMail` to false to omit that action and its requests. Existing authenticator challenges still apply. |
+| `providerReturn` | `ProviderReturn`                 | absent      | Single-use result from [provider redirects](using-in-an-app.md#provider-redirects). Pass it on mount.                                                      |
+| `mail`           | `MailLink`                       | absent      | Confirmation or reset link for this mount. The user submits the form to redeem it.                                                                         |
 
 The panel emits `account` with the current account when its ID changes and with undefined on sign-out. It emits `navigate` for the account menu item and `locale` with the chosen code. The app supplies both routes.
 
 While the first reads run, the panel announces progress. A failed read offers retry. A challenge keeps sign-in open until the user enters an authenticator or recovery code. A credential change can ask for fresh proof. Deletion always requires proof and confirmation. A successful request disables access and leaves cleanup pending. Copy recovery codes and new API keys before closing the dialog. If the account refresh fails, the dialog still shows the issued value. Close it and retry the refresh. If two identities have the same provider and email, compare their subject IDs before unlinking one. Compare key IDs before revoking a key with the same name and scope as another key.
 
 Supply `labels.editor` to enable the Profile section. Use [the English and German sets](../.playground/app/accounts/labels.ts) for the complete `ProfileLabels` keys. The panel emits `profile` with a `ProfileAccount` when the saved name or picture version changes for the same ID. Both events carry the optional `displayName`, `pictureUrl` and `pictureVersion` when available.
+
+During a provider return, `state.returning` stays true until completion or dismissal. A verified action sets `state.verified` and opens with empty fields. Hide verification choices, request any additional factor and wait for explicit submission. Use `dismiss` to discard the proof or close an error. Call `reload` on external session changes to discard pending state.
 
 ### Account controls
 
