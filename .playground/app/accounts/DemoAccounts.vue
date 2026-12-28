@@ -14,9 +14,10 @@ const requests = ref<string[]>([])
 const config = computed(() => fixture(mode.value, requests.value))
 const disabled = { apiKeys: false, deletion: false, confirmationMail: false, totpSetup: false }
 const mail = computed(() => {
-  if (mode.value !== 'confirmEmail' && mode.value !== 'reset') return
+  const action = mode.value === 'resetOther' ? 'reset' : mode.value
+  if (action !== 'confirmEmail' && action !== 'reset') return
   history.replaceState(history.state, '', '#' + 'm'.repeat(43))
-  return takeMailLink(mode.value)
+  return takeMailLink(action)
 })
 const panel = ref<HTMLElement>()
 </script>
@@ -39,6 +40,7 @@ const panel = ref<HTMLElement>()
           'cancel',
           'unsupported',
           'reset',
+          'resetOther',
           'confirmEmail',
         ]"
         :key="option"

@@ -154,14 +154,30 @@ export async function checkAccounts(page: Page) {
   await dialog.getByRole('combobox').selectOption('provider:demo')
   await submit('Delete account')
   await expect(panel.getByRole('status')).toHaveText('Account disabled. Cleanup is pending.')
-  for (const scenario of ['confirmEmail', 'reset']) {
+  await mode.selectOption('confirmEmail')
+  await run('Confirm email')
+  expect(new URL(page.url()).hash).toBe('')
+  await expect(panel.getByRole('status')).toHaveText('Request succeeded.')
+  const resets = requests.getByText('POST password-resets/confirm', { exact: true })
+  for (const scenario of ['reset', 'resetOther']) {
     await mode.selectOption(scenario)
-    const name = scenario === 'reset' ? 'Reset password' : 'Confirm email'
-    await open(name)
+    await signup()
+    await open('Reset password')
     expect(new URL(page.url()).hash).toBe('')
-    if (scenario === 'reset') await password()
-    await submit(name)
+    const input = dialog.getByLabel('New password')
+    const before = await resets.count()
+    for (const length of [5, 9, 201]) {
+      await input.fill('𐐀'.repeat(length))
+      await submit('Reset password')
+      await expect(dialog.getByRole('status')).toHaveText('Check the required fields.')
+      await expect(resets).toHaveCount(before)
+    }
+    await input.fill('𐐀'.repeat(scenario === 'reset' ? 10 : 200))
+    await submit('Reset password')
     await expect(panel.getByRole('status')).toHaveText('Request succeeded.')
+    await expect(resets).toHaveCount(before + 1)
+    await expect(button(scenario === 'reset' ? 'Sign in' : 'Profile')).toBeVisible()
+    await expect(button('Reset password')).toHaveCount(0)
   }
   for (const scenario of ['cancel', 'unsupported']) {
     await mode.selectOption(scenario)

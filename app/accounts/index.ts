@@ -134,9 +134,10 @@ export function useAccounts(
       cmd.action === 'complete' || (cmd.proof && method !== 'recent' && s.methods?.totp_enabled)
     problem.value = undefined
     notice.value = 'invalidInput'
+    const passwordLength = v.newPassword && Array.from(v.newPassword).length
     if (
       fields(cmd.action).some((key) => !v[key]) ||
-      (v.newPassword && (v.newPassword.length < 10 || v.newPassword.length > 200)) ||
+      (passwordLength && (passwordLength < 10 || passwordLength > 200)) ||
       (v.otp && !/^\d{6}$/.test(v.otp)) ||
       (v.email && !/^[^\s@]+@[^\s@]+$/.test(v.email))
     )
@@ -179,12 +180,9 @@ export function useAccounts(
         selected.value = { action: 'confirmTotp' }
         return
       }
-      if (
-        cmd.action === mail.value?.action ||
-        ['logout', 'deletion', 'change_password'].includes(cmd.action)
-      )
-        mail.value = undefined
-      if (['logout', 'deletion', 'change_password', 'reset'].includes(cmd.action)) {
+      const endsSession = ['logout', 'deletion', 'change_password'].includes(cmd.action)
+      if (cmd.action === mail.value?.action || endsSession) mail.value = undefined
+      if (endsSession) {
         snapshot.value = { offered: s.offered, keys: [], passkeys: [] }
       } else {
         if (response.secret || response.codes) result.value = response

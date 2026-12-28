@@ -135,7 +135,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           return empty()
         case 'POST password-resets/confirm':
           if (!body.newPassword || !body.token) return problem(400, 'invalid')
-          signed = false
+          if (mode !== 'resetOther') signed = false
           return empty()
         case 'POST email-confirmations/confirm':
           return body.token ? empty() : problem(400, 'invalid')
