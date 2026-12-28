@@ -84,6 +84,20 @@ Mount accounts-go v0.1.0 at a path on the app's HTTPS origin. For example, a mou
 
 For a separate layout, call `useAccounts(config, () => labels.value, () => actions.value)` once in setup and share the returned state in that app. It loads on mount. Bind `choices` to the action list, call `choose` with the selected command, then `submit` or `dismiss`. Use `reload` after an external session change. Password change, sign-out and accepted deletion clear the account. After a password reset, the panel reloads the session because the link can belong to another account. The lower-level `accountClient(config)` supplies typed HTTP operations without the panel's action guards.
 
+## Language model settings
+
+Use [CustomAiSettings](custom-components.md#customaisettings) with a snapshot from your app. Authorize the person or organization on every request. Recheck edit rights, model eligibility, destination and budgets on the server. Send personal data only to local models or models in Germany. Verify the actual host, network address and processing location. A protocol or a preset cannot establish location.
+
+Map ai-go 0.1.0 `Settings` to the own model and `HasKey` to `hasKey`. Map `Provider` to `protocol` (`openai` or `claude`). Use the base URL, for example `https://north.example.com/v1`. The client appends `/chat/completions` or `/messages`. Require HTTPS by default. Allow local exceptions only where the backend supports them. Keep `policy.approve` local and restrict it to approved destinations. Never send credentials in the draft preview.
+
+Give each saved selection a unique ID scoped to the subject and destination. Change it when the protocol, endpoint, provider or model changes. Prefer a valid, permitted own model over an eligible operator model. Bind disclosure and explicit consent to that ID. Start off without matching consent. Verify the ID again at activation and before sending data. Clear consent when the destination changes or the user removes the own model. Return the new snapshot and disclosure together. Ignore responses for an earlier subject or request.
+
+Pass keys only in protected request bodies. Keep them out of telemetry, errors, URLs and browser storage. For `Save` and draft tests, reuse a stored key only if the protocol and endpoint match exactly. A name change alone permits reuse. Allow authorized `Remove` even when own models are forbidden. It deletes the model and key together.
+
+Live tests require backend support beyond 0.1.0. Probe the submitted draft without saving it or changing consent. For a saved test resolve the selection again. Use synthetic input for structured replies and tool calls through the same admission, budget and network protections. Return only [classified results](custom-components.md#customaisettings). Map a missing local key, a generic provider error or ambiguous rejection to `inconclusive`. Never forward provider text.
+
+Supply usage from the app. The budget store reserves and settles tokens but has no usage read method. Omit usage when unknown. A null limit means unlimited and zero blocks paid tests. Refresh usage after tests, including charged failures.
+
 ## Shared parts of a site
 
 The layer has parts that every site needs. Each one is optional: a site or an app switches it on by using it, and an update changes nothing for an app that uses none.

@@ -4,6 +4,61 @@ The own components live in `app/components/custom/` and have the prefix `Custom`
 
 An own component wraps an upstream component. [Components of the library](components.md) says which one replaces which. Where a table below says an attribute passes through, the wrapper has one root component, so every attribute and every event listener you set lands on the upstream component.
 
+## CustomAiSettings
+
+Mount one panel for the current person or organization. Import types from `#ui/ai-settings`. See [language model settings](using-in-an-app.md#language-model-settings) for server responsibilities and the [offline demo](../.playground/app/ai-settings/DemoAiSettings.vue) for both languages.
+
+```vue
+<CustomAiSettings
+  :settings="snapshot"
+  :policy="policy"
+  :presets="presets"
+  :locale="locale"
+  :labels="locale === 'de-DE' ? german : english"
+  :disclosure="{
+    selection: disclosedId,
+    data:
+      locale === 'de-DE'
+        ? 'Der Anbieter erhält deine Frage und den ausgewählten Text.'
+        : 'The provider receives your question and the selected text.',
+  }"
+  :draft-disclosure="draftDisclosure"
+  :usage="usage"
+  :status="status"
+  @draft="describeDraft"
+  @test="probe"
+  @save="save"
+  @remove="remove"
+  @enable="enable"
+  @disable="disable"
+/>
+```
+
+| Prop               | Value                                                                                                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `settings`         | `AiSettings` with subject ID, kind, display name, optional operator and own selection and optional consent ID. Each selection includes provider, country and eligibility. Only the own selection includes `hasKey`. |
+| `policy`           | `AiPolicy` controls editing and own models. Its synchronous `approve` checks each model. Optional `localEndpoints` lists exact exceptions.                                                                          |
+| `presets`          | Approved `AiModel[]` with protocol, endpoint and name. Pass an empty array for manual entry alone.                                                                                                                  |
+| `labels`, `locale` | [English and German AiLabels](../.playground/app/ai-settings/labels.ts) and the tag for number formatting, such as `en-US` or `de-DE`.                                                                              |
+| `disclosure`       | Optional `AiDisclosure`. Enabling requires the selected ID, provider name and a description of the data sent.                                                                                                       |
+| `draftDisclosure`  | Optional copy of the draft model with provider and data description. The panel hides stale descriptions.                                                                                                            |
+| `usage`            | Optional `AiUsage` with today's tokens and daily limit.                                                                                                                                                             |
+| `status`           | Optional `AiStatus`. Return a new object with the request ID, subject and result for each transition.                                                                                                               |
+
+The `draft` event carries an approved model without credentials or `undefined` to clear the preview. All actions include `id` and `subject`. Both `save` and draft `test` carry an `entry` with either `retain: true` or `retain: false` and a replacement key. A saved `test` and `enable` carry the selection ID instead. The `disable` and `remove` events need only the request identifiers.
+
+The panel locks actions while `pending`. Return `updated` with the confirmed snapshot or `failed` for a failed change. For tests use the following results.
+
+| Result                          | Evidence                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `success`                       | The synthetic schema and tool checks passed.                             |
+| `refused`, `unknown`            | The provider explicitly rejected the key or identified an unknown model. |
+| `invalidAddress`, `unreachable` | Address validation failed or the service could not reach the endpoint.   |
+| `schema`, `tools`               | The model lacks the required capability.                                 |
+| `limited`, `truncated`          | The provider applied a quota or cut the response at the output limit.    |
+| `budget`                        | The app denied the request under its token budget.                       |
+| `inconclusive`                  | The evidence does not establish a more specific result.                  |
+
 ## CustomAccounts
 
 Use one panel per app shell. It shows sign-in when signed out and the profile menu, security settings and enabled account actions after sign-in. [Connect the panel](using-in-an-app.md#accounts) to the app's account mount.

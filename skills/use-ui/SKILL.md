@@ -6,7 +6,7 @@ license: Apache-2.0
 
 # use-ui
 
-- Follow [setup and branding](references/setup.md) for installation, providers, Tailwind and color mode.
+- Follow [setup and branding](references/setup.md).
 - Extend `@ostendorf-cloud/ui` in `nuxt.config.ts`.
 
 ## Components
@@ -18,19 +18,25 @@ license: Apache-2.0
 - Put Cancel first in dialogs. Pass `closeLabel` to `CustomDialogFooter`.
 - Group language and theme switches in `CustomHeaderControls`.
 
+## Language models
+
+- Connect [CustomAiSettings](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#language-model-settings) to protected draft tests.
+- Bind consent to the saved destination.
+- Enforce roles, location and budgets server-side.
+
 ## Accounts
 
 - Follow [account setup](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#accounts) for the mount, CSRF cookie, enabled actions and session changes.
 - On mail landing pages, await `takeMailLink(router, action)` in the browser before mounting `CustomAccounts` with `mail`.
-- Pass translated labels to `CustomAccounts`.
-- Route `navigate` and `locale` in the app.
+- Translate `CustomAccounts` labels.
+- Route `navigate` and `locale`.
 - Reuse `ui-locale` and retire the app's language cookie during migration.
 
 ## Parts of a site
 
-- Follow [Shared parts of a site](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#shared-parts-of-a-site) for site setup.
+- Follow [Shared parts of a site](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#shared-parts-of-a-site).
 - Give `CustomSiteHeader` `docsUrl` and translated `docsLabel`.
-- Remove duplicate documentation links.
+- Avoid duplicate links.
 - Put repository and app actions in `#controls`.
 - Use `CustomStructuredSiteFooter` for the shared license sentence and copyright.
 - Check LICENSE and NOTICE. Use `license="Apache-2.0"` or `license="Elastic-2.0"` with `:product="{ name, line }"`.
@@ -40,7 +46,7 @@ license: Apache-2.0
 - Verify public access before setting `repositoryUrl`.
 - Pass `version` with a translated label to either footer. Reuse `CustomAppVersion` beside signed-in legal links.
 - Replace DuxtFooter in both layouts. Keep consent controls and credits.
-- Supply `privacy_*` settings and operator data at deployment. Keep them out of images, repositories and defaults.
+- Supply `privacy_*` settings and operator data at deployment. Exclude them from images, repositories and defaults.
 - Translate the `files` prop of `LegalCopies`.
 - Respect reserved `Legal*` rights. Set `imprint_url` and `privacy_url` for other operators.
 
