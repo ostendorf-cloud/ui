@@ -64,7 +64,7 @@ export const english: AiLabels = {
 export const german: AiLabels = {
   title: 'Sprachmodell',
   person: 'Person',
-  organization: 'Organisation',
+  organization: 'Organisation', // spelling-ok: German translation
   viewer: 'Du kannst die Einstellungen ansehen. Zum Ändern und Testen brauchst du Schreibrechte.',
   editor: 'Du kannst die Einstellungen ändern.',
   operator: 'Modell des Betreibers',

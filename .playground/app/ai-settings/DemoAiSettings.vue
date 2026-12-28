@@ -16,7 +16,7 @@ const de = computed(() => locale.value === 'de-DE')
 const labels = computed(() => (de.value ? german : english))
 const scenarios = {
   active: ['Personal account', 'Persönliches Konto'],
-  organization: ['Organization', 'Organisation'],
+  organization: [english.organization, german.organization],
   viewer: ['Viewer', 'Lesezugriff'],
   forbidden: ['Own models banned', 'Eigene Modelle gesperrt'],
   ownOnly: ['Only your model', 'Nur eigenes Modell'],
