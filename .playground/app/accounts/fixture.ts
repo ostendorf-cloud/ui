@@ -83,6 +83,10 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           }
           if (url.endsWith('/proof')) return json(challenge, 202)
           subjects.add('sample')
+          if (mode === 'inviteProviderNew') {
+            accepted = true
+            return session()
+          }
           return json(challenge, 202)
         },
     async credential() {
@@ -209,29 +213,32 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         }
       }
       if (route === 'POST invitations/preview') {
-        const status: Schema['InvitationPreview']['status'] = accepted
-          ? 'accepted'
-          : !body.token && !resume
-            ? 'invalid'
-            : mode === 'inviteMismatch' && signed
-              ? 'mismatch'
-              : mode === 'inviteProof' && body.confirmation !== 'c'.repeat(43)
-                ? 'confirmation'
-                : mode === 'inviteInvalid'
-                  ? 'invalid'
-                  : mode === 'inviteExpired'
-                    ? 'expired'
-                    : mode === 'inviteRevoked'
-                      ? 'revoked'
-                      : mode === 'inviteExhausted'
-                        ? 'exhausted'
-                        : 'open'
+        const status: Schema['InvitationPreview']['status'] =
+          accepted && body.token
+            ? 'accepted'
+            : !body.token && !resume
+              ? 'invalid'
+              : mode === 'inviteMismatch' && signed
+                ? 'mismatch'
+                : mode === 'inviteProof' && body.confirmation !== 'c'.repeat(43)
+                  ? 'confirmation'
+                  : mode === 'inviteInvalid'
+                    ? 'invalid'
+                    : mode === 'inviteExpired'
+                      ? 'expired'
+                      : mode === 'inviteRevoked'
+                        ? 'revoked'
+                        : mode === 'inviteExhausted'
+                          ? 'exhausted'
+                          : 'open'
         return json({
           status,
           inviter: 'Alex',
           purpose: 'Example team',
         } satisfies Schema['InvitationPreview'])
       }
+      if (route === 'POST invitations/confirmations' || route === 'POST invitations')
+        requests.push(route + ' locale=' + body.locale)
       if (route === 'POST invitations/confirmations') return empty(202)
       if (route === 'POST invitations/accept') {
         if (
@@ -308,7 +315,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         policy !== 'closed'
       ) {
         if (!body.invited_signup?.token) return problem(400, 'invalid')
-        resume = true
+        resume = route === 'POST sessions/oidc/start' && mode === 'inviteOpen'
       }
       if (route === 'POST email-sign-ins') return empty(202)
       if (route === 'POST email-sign-ins/confirm') {

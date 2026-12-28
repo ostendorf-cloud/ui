@@ -102,7 +102,7 @@ export function useAccounts(
       if (action === 'request' && input && invitation.canConfirm.value) {
         await api.confirmInvitation({
           token: input.token,
-          locale: locale() === 'de-DE' ? 'de' : 'en',
+          locale: locale().startsWith('de') ? 'de' : 'en',
         })
         if (current()) accessNotice.value = 'inbox'
       } else if (action === 'accept' && s.account && invitation.preview.value?.status === 'open') {
@@ -435,7 +435,6 @@ export function useAccounts(
       if (version !== generation) return
       clear()
       if (cmd.action === 'mailLogin') mail.value = undefined
-      if (invited) invitation.handoff()
       if (cmd.action === 'mailRequest') {
         accessNotice.value = 'inbox'
         return

@@ -14,6 +14,7 @@ const locale = ref<string>(preferredLocale(['en-US', 'de-DE'], 'en-US'))
 const locales = [
   { code: 'en-US', name: 'English' },
   { code: 'de-DE', name: 'Deutsch' },
+  { code: 'de-AT', name: 'Deutsch (Österreich)' },
 ]
 const examples = [
   'mailOnly',
@@ -29,6 +30,7 @@ const examples = [
   'invitationOnly',
   'invite',
   'inviteOpen',
+  'inviteProviderNew',
   'inviteClosed',
   'inviteSigned',
   'inviteMismatch',
@@ -49,18 +51,18 @@ const saved = shallowRef<ProfileAccount>()
 const sessions = ref(0)
 const updates = ref(0)
 const revision = ref(0)
-const labels = computed(() => (locale.value === 'de-DE' ? german : english))
+const labels = computed(() => (locale.value.startsWith('de') ? german : english))
 const manager = computed(() =>
   mode.value.startsWith('manage')
     ? {
         inviter: 'Alex',
         choices: [
           {
-            purpose: locale.value === 'de-DE' ? 'Team beitreten' : 'Join team',
+            purpose: locale.value.startsWith('de') ? 'Team beitreten' : 'Join team',
             payload: { team: 1 },
           },
           {
-            purpose: locale.value === 'de-DE' ? 'Projekt lesen' : 'Read project',
+            purpose: locale.value.startsWith('de') ? 'Projekt lesen' : 'Read project',
             payload: { project: 2 },
           },
         ],
@@ -166,7 +168,7 @@ const panel = ref<HTMLElement>()
       :provider-return="providerReturn"
       :config="config"
       :manager="manager"
-      :destination="locale === 'de-DE' ? 'Beispiel' : 'Example'"
+      :destination="locale.startsWith('de') ? 'Beispiel' : 'Example'"
       :labels="
         examples.includes(mode)
           ? labels
@@ -203,7 +205,7 @@ const panel = ref<HTMLElement>()
         :picture-url="saved.pictureUrl"
       />
       <UiButton variant="outline" @click="revision++">{{
-        locale === 'de-DE' ? 'Profil neu laden' : 'Reload profile'
+        locale.startsWith('de') ? 'Profil neu laden' : 'Reload profile'
       }}</UiButton>
     </div>
     <details>

@@ -59,7 +59,7 @@ export function useManagement(
           inviter: props.manager.inviter,
           delivery: delivery.value,
           email: delivery.value === 'mail' ? email.value : undefined,
-          locale: props.locale === 'de-DE' ? 'de' : 'en',
+          locale: props.locale.startsWith('de') ? 'de' : 'en',
           expires_at: date.toISOString(),
         })
         signal.throwIfAborted()
