@@ -7,11 +7,11 @@ import {
   type AccountConfig,
   type Schema,
 } from './client'
+import { prepareProvider } from './provider'
 import type {
   AccountActions,
   Command,
   Field,
-  Operation,
   Snapshot,
   ProfileAccount,
   ProfileChange,
@@ -136,10 +136,13 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
   async function callback(
     start: Schema['Authorization'],
     expected: 200 | 202 | 204,
+    redirect: ReturnType<typeof prepareProvider>,
   ): Promise<Result> {
     signal.throwIfAborted()
     const url = new URL(start.authorization_url)
-    if (url.protocol !== 'https:' || !config.authorize) throw new AccountError(0, 'unsupported')
+    if (url.protocol !== 'https:' || url.username || url.password) throw new AccountError(0)
+    if (redirect) return redirect(start.attempt_id, url.href)
+    if (!config.authorize) throw new AccountError(0, 'unsupported')
     const response = await config.authorize(url.href)
     await checkResponse(response)
     if (response.status === 202 && expected !== 204) {
@@ -150,16 +153,19 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
     return {}
   }
 
-  async function verify(operation: Operation, provider?: string) {
+  async function verify(cmd: Command, account: string | undefined, provider?: string) {
+    const operation = cmd.proof!
     const deleting = operation === 'deletion'
     if (provider) {
+      const redirect = prepareProvider(config, signal, cmd, 'verify', account)
+      const choice = redirect ? { provider, redirect: true } : { provider }
       const start = deleting
-        ? await api.POST('/v1/accounts/current/deletion/oidc/start', { params, body: { provider } })
+        ? await api.POST('/v1/accounts/current/deletion/oidc/start', { params, body: choice })
         : await api.POST('/v1/accounts/current/credential-changes/oidc/start', {
             params,
-            body: { provider, operation },
+            body: { ...choice, operation },
           })
-      return (await callback(start.data!, 202)).challenge!
+      return (await callback(start.data!, 202, redirect)).challenge!
     }
     const start = deleting
       ? await api.POST('/v1/accounts/current/deletion/passkeys/begin', { params })
@@ -174,7 +180,13 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
     return finish.data!.challenge
   }
 
-  async function run(cmd: Command, v: Values, proof: Proof, token: string): Promise<Result> {
+  async function run(
+    cmd: Command,
+    v: Values,
+    proof: Proof,
+    token: string,
+    account?: string,
+  ): Promise<Result & { accountId?: string }> {
     const id = cmd.target!
     const email = v.email!
     const password = v.password ?? v.newPassword!
@@ -186,9 +198,13 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
         const { data } = await api.POST('/v1/sessions', { params, body: { email, password } })
         return 'challenge' in data! ? data : {}
       }
-      case 'complete':
-        await api.POST('/v1/sessions/complete', { params, body: { ...proof, challenge: token } })
-        break
+      case 'complete': {
+        const { data } = await api.POST('/v1/sessions/complete', {
+          params,
+          body: { ...proof, challenge: token },
+        })
+        return { accountId: data?.id }
+      }
       case 'logout':
         await api.DELETE('/v1/sessions/current', { params })
         break
@@ -269,20 +285,18 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
         })
         break
       case 'provider':
-        return callback(
-          (await api.POST('/v1/sessions/oidc/start', { params, body: { provider: id } })).data!,
-          200,
-        )
-      case 'link_oidc':
-        return callback(
-          (
-            await api.POST('/v1/accounts/current/oidc/start', {
+      case 'link_oidc': {
+        const login = cmd.action === 'provider'
+        const redirect = prepareProvider(config, signal, cmd, login ? 'login' : 'link', account)
+        const choice = redirect ? { provider: id, redirect: true } : { provider: id }
+        const start = login
+          ? await api.POST('/v1/sessions/oidc/start', { params, body: choice })
+          : await api.POST('/v1/accounts/current/oidc/start', {
               params,
-              body: { provider: id, ...proof },
+              body: { ...choice, ...proof },
             })
-          ).data!,
-          204,
-        )
+        return callback(start.data!, login ? 200 : 204, redirect)
+      }
       case 'unlink_oidc':
         await api.POST('/v1/accounts/current/oidc/unlink', {
           params,

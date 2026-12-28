@@ -78,7 +78,7 @@ Mount accounts-go v0.3.0 at a path on the app's HTTPS origin. For example, a mou
 
 1. Add [CustomAccounts](custom-components.md#customaccounts) to the app shell. Import the configuration and label types from `#ui/accounts`. Translate every label and map Problem codes in `labels.problems`. Keep secrets out of logs, storage and server-rendered state.
 2. Match `actions` to the app's deletion, API key, authenticator setup and confirmation mail settings. Omitted entries default to true. The public and account methods reads determine the remaining choices, including provider IDs and removable identities.
-3. For providers, pass `config.authorize(url)`. The app takes the browser to the returned HTTPS authorization URL and supplies the backend callback as a `Promise<Response>` to the waiting panel. Preserve status and body, including a 202 challenge and an empty 204 for linking. Reject cancellation with an AbortError. The API returns JSON or an empty response directly. Arrange this handoff in the app before enabling providers. Keep callback parameters out of logs.
+3. Set up [provider redirects](#provider-redirects) for sign-in, signup, linking and verification.
 4. On the mail landing page, get the router with `const router = useRouter()` in setup. In `onMounted`, call `await takeMailLink(router, 'reset')` or `await takeMailLink(router, 'confirmEmail')` from `#ui/accounts`. The helper removes the fragment through Vue Router and keeps the path and query. If the fragment is absent or navigation fails, the helper returns `undefined`. Mount `CustomAccounts` with the returned `mail` value after the call finishes. Keep third-party scripts off this page.
 5. Handle `navigate` and `locale` in the router. For a route without a language, call `preferredLocale(['en-US', 'de-DE'], 'en-US')` from `#ui/locale`. It checks the stored choice, browser languages and default in order. If storage is blocked, the localized route still carries the choice. Alert Board, Solobill and Inbox Agent each retire their previous language cookie in their own app migration.
 
@@ -87,6 +87,63 @@ For profile editing, pass the translated `labels.editor` group in every locale. 
 Names accept 1 to 100 Unicode code points after trimming and reject control characters. Use Clear to return to the full email. Choose a JPEG, PNG or static WebP up to 5 MiB, 8192 pixels per side and 16 million pixels overall. A JPEG can have up to 32 scans. The panel uploads the preview as a 256 by 256 JPEG with the current CSRF header.
 
 For a separate layout, call `useAccounts(config, () => labels.value, () => actions.value)` once in setup and share the returned state in that app. It loads on mount. Bind `choices` to the action list, call `choose` with the selected command, then `submit` or `dismiss`. Use `reload` after an external session change. Password change, sign-out and accepted deletion clear the account. After a password reset, the panel reloads the session because the link can belong to another account. The lower-level `accountClient(config)` supplies typed HTTP operations without the panel's action guards.
+
+### Provider redirects
+
+Keep the registered callback at `https://example.com/auth/v1/oidc/{provider}/callback`. The accounts-go handler receives GET or Apple's form POST. Enable `WithOIDCReturn("/account/return")` after `WithOIDC` with a store that implements `OIDCReturnStore`. Serve the app at that fixed path, including any external base prefix. Exempt it from session redirects so a signed-out person can finish signing in. Keep provider parameters out of app routes and logs.
+
+In the browser, await `takeProviderReturn` before mounting the panel or loading third-party scripts. Keep the landing page free of analytics. Reserve it for provider returns, separate from mail links. The helper waits for the router, clears query and fragment, then redeems the tab's attempt once using the browser's HttpOnly cookie. It returns `undefined` elsewhere. Keep the result in memory and give it to one panel.
+
+```vue
+<script setup lang="ts">
+import { takeProviderReturn, type ProviderReturn } from '#ui/accounts'
+
+const config = {
+  mount: '/auth',
+  csrfCookie: '__Host-example-csrf',
+  providerReturnPath: '/account/return',
+  returnTo: '/reports',
+}
+const router = useRouter()
+const ready = ref(false)
+const providerReturn = shallowRef<ProviderReturn>()
+onMounted(async () => {
+  providerReturn.value = await takeProviderReturn(router, config)
+  ready.value = true
+})
+</script>
+<template>
+  <CustomAccounts
+    v-if="ready"
+    :config="config"
+    :provider-return="providerReturn"
+    :labels="labels"
+    :locale="locale"
+    :locales="locales"
+    @account="updateSession"
+  />
+</template>
+```
+
+For a custom layout, mount a child after the same preparation. In its setup, pass the result as the fifth argument.
+
+```ts
+import { useAccounts } from '#ui/accounts'
+
+const state = useAccounts(
+  props.config,
+  () => props.labels,
+  () => props.actions,
+  props.mail,
+  props.providerReturn,
+)
+```
+
+Use a clean root-relative `returnTo` for a guarded page. The default is the originating pathname. Both paths reject encoded slashes (`%2f`), backslashes (`%5c`) and percent signs (`%25`). If the current path contains one, set `returnTo` to a clean path. Query and fragment are discarded. Keep secrets out of path segments. The panel replaces the landing route after completion or dismissal. Allow your usual session guards to run on the destination. Refresh your session when the panel emits `account`.
+
+The provider asks for consent. A refusal uses `canceled`. Translate `oidc_stale` and `oidc_failed` in `labels.problems` and offer a fresh start. Redeem within one minute of verification and five minutes of starting. Reloading loses pending challenges. Finish sign-in with an authenticator or recovery code. For a sensitive action, check the target, re-enter the required values and confirm. Linking may take a second trip to the provider. Keep the panel mounted through any one-time display.
+
+A supplied `config.authorize(url)` takes precedence. The app owns navigation and returns the direct backend callback as a `Promise<Response>`. Preserve the status and body, including a 202 challenge or empty 204 for linking. Reject cancellation with an `AbortError`.
 
 ## Language model settings
 

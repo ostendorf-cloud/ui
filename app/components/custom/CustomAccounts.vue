@@ -8,6 +8,7 @@ import {
   type Command,
   type ProfileAccount,
   type MailLink,
+  type ProviderReturn,
 } from '#ui/accounts'
 const props = defineProps<{
   config: AccountConfig
@@ -16,6 +17,7 @@ const props = defineProps<{
   locale: string
   locales: { code: string; name: string }[]
   mail?: MailLink
+  providerReturn?: ProviderReturn
 }>()
 const emit = defineEmits<{
   navigate: []
@@ -28,6 +30,7 @@ const state = useAccounts(
   () => props.labels,
   () => props.actions ?? {},
   props.mail,
+  props.providerReturn,
 )
 watch(
   () => state.snapshot?.account,
@@ -102,12 +105,17 @@ function logout() {
       />
     </div>
     <p ref="status" role="status" tabindex="-1">{{ state.message }}</p>
+    <UiButton
+      v-if="state.returning && !state.pending && !state.selected && !oneTimeValue"
+      @click="state.dismiss"
+      >{{ labels.dismiss }}</UiButton
+    >
     <UiButton v-if="!state.snapshot && !state.pending" @click="state.reload">{{
       labels.retry
     }}</UiButton>
     <template v-if="state.snapshot">
       <template v-if="state.snapshot.methods">
-        <template v-if="labels.editor && state.snapshot.account">
+        <template v-if="labels.editor && state.snapshot.account && !state.returning">
           <h3 class="font-medium">{{ labels.profile }}</h3>
           <CustomProfileEditor
             :key="state.snapshot.account.id"

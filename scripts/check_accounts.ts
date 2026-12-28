@@ -521,3 +521,404 @@ async function checkProfile(page: Page, touch: boolean) {
   await expect(page.getByRole('img', { name: '李 明' })).toHaveText('李明')
   await expect(page.getByRole('img', { name: 'Élodie' })).toHaveText('É')
 }
+
+// The provider and registered callback are separate documents. Only the result
+// endpoint sees the attempt from this tab and the browser's HttpOnly cookie.
+export async function checkProvider(page: Page, origin: string) {
+  const home = origin + '/custom'
+  const landing = origin + '/provider-return'
+  const callback = origin + '/demo/auth/v1/oidc/demo/callback'
+  const secret = 'a'.repeat(43)
+  const log: string[] = []
+  page.on('console', (message) => log.push(message.text()))
+  page.on('pageerror', (error) => log.push('exception ' + error.message))
+  page.on('request', (request) => log.push(request.url()))
+  let scenario = 'login'
+  let starts = 0
+  let reads = 0
+  let rejectedLinks = 0
+  let attempt = ''
+  let operation = ''
+  let apple = false
+  const methods: string[] = []
+  const failures: string[] = []
+  await page.goto(home)
+  await page.getByLabel('Account demo').selectOption('redirect')
+  await page.getByRole('button', { name: 'Sign in with Example ID' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign in with' }).click()
+  await page.getByRole('button', { name: 'Decline' }).click({ timeout: 8000 })
+  await expect(page.getByText('You canceled the request.')).toBeVisible()
+  await page.context().addCookies([{ url: origin, name: 'demo-server', value: 'yes' }])
+  await page.route('https://provider.invalid/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<form action="${callback}" method="${apple ? 'post' : 'get'}"><button>Approve</button></form>`,
+    }),
+  )
+  await page.route('**/demo/auth/v1/**', async (route) => {
+    const request = route.request()
+    const headers = await request.allHeaders()
+    if (request.url() === callback || request.url() === callback + '?') {
+      methods.push(request.method())
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<script>location.replace('/provider-return?marker=1#remove')</script>`,
+      })
+    }
+    const body = request.postDataJSON()
+    if (request.url().endsWith('/start')) {
+      if (scenario === 'failedChain' && request.url().endsWith('/current/oidc/start')) {
+        rejectedLinks++
+        if (body.challenge !== secret) failures.push('missing proof')
+        return route.fulfill({ status: 429, json: { code: 'limited' } })
+      }
+      starts++
+      if (body.redirect !== true || body.provider !== 'demo') failures.push('start')
+      if (
+        scenario === 'chained' &&
+        request.url().endsWith('/current/oidc/start') &&
+        body.challenge !== secret
+      )
+        failures.push('missing proof')
+      operation = body.operation
+      attempt = '01942ae0-65ad-7111-8111-' + String(starts).padStart(12, '0')
+      return route.fulfill({
+        json: { authorization_url: 'https://provider.invalid/', attempt_id: attempt },
+        headers: { 'Set-Cookie': 'binding=' + starts + '; HttpOnly; SameSite=Lax; Path=/' },
+      })
+    }
+    reads++
+    if (!headers.cookie?.includes('binding=' + starts) || body.attempt_id !== attempt || !attempt) {
+      if (scenario !== 'superseded') failures.push('binding')
+      return route.fulfill({ status: 410, json: { code: 'oidc_stale' } })
+    }
+    attempt = ''
+    if (
+      ['credential', 'deletion', 'link', 'chained'].includes(scenario) &&
+      !headers['x-csrf-token']
+    )
+      failures.push('csrf')
+    if (scenario === 'refused' || scenario === 'stale')
+      return route.fulfill({
+        status: scenario === 'stale' ? 410 : 403,
+        json: { code: 'oidc_' + scenario, detail: 'private refusal' },
+      })
+    const responseHeaders: Record<string, string> = scenario.startsWith('retry')
+      ? { 'Demo-Fail-Read': 'once' }
+      : {}
+    if (scenario.startsWith('after')) responseHeaders['Demo-Fail-Read'] = 'after-write'
+    if (['signup', 'direct', 'retry'].includes(scenario))
+      return route.fulfill({
+        headers: responseHeaders,
+        json: { id: '01945000-1234-7001-8000-012345678901', email: 'reader@example.com' },
+      })
+    if (['link', 'retryLink'].includes(scenario) || (scenario === 'chained' && !operation))
+      return route.fulfill({ status: 204, headers: responseHeaders })
+    return route.fulfill({
+      status: 202,
+      headers: responseHeaders,
+      json: {
+        kind: operation
+          ? 'credential'
+          : ['retryChallenge', 'afterLogin'].includes(scenario)
+            ? 'login'
+            : scenario,
+        operation,
+        challenge: secret,
+        expires_at: new Date(Date.now() + 60000).toISOString(),
+      },
+    })
+  })
+  const panel = page.getByRole('region', { name: 'Account', exact: true })
+  const dialog = page.getByRole('dialog')
+  const button = (name: string) => panel.getByRole('button', { name, exact: true })
+  const submit = (name: string) => dialog.getByRole('button', { name, exact: true }).click()
+  const approve = async () => {
+    const before = reads
+    await page.getByText('Approve', { exact: true }).click()
+    await expect.poll(() => reads).toBe(before + 1)
+    await expect(page).not.toHaveURL(/marker/)
+    expect(await page.evaluate(() => document.cookie)).not.toContain('binding')
+  }
+  const clean = async () => {
+    const contents = await page.evaluate(() =>
+      JSON.stringify([
+        history.state,
+        sessionStorage,
+        localStorage,
+        location.href,
+        document.querySelector('details:last-of-type')?.textContent,
+      ]),
+    )
+    for (const value of [secret, 'demo-once', 'demo-password', 'private refusal', 'abcde-23456'])
+      expect(contents + log.join(' ')).not.toContain(value)
+    expect(contents).not.toContain('accounts:provider:')
+    expect(failures).toEqual([])
+  }
+  const start = async () => {
+    await page.goto(home)
+    await page.getByLabel('Account demo').selectOption('redirect')
+    await button('Sign in with Example ID').click()
+    await submit('Sign in with')
+  }
+  for (const [flow, message] of [
+    ['refused', 'You canceled the request.'],
+    ['stale', 'This request expired. Start again.'],
+    ['wrong', 'Request failed. Try again.'],
+  ] as const) {
+    scenario = flow
+    await start()
+    await approve()
+    await expect(panel.getByRole('status')).toHaveText(message)
+    await clean()
+    await button('Close').click()
+    await expect(page).toHaveURL(home)
+  }
+  await page.getByLabel('Account demo').selectOption('redirect')
+  const unlink = button('Unlink provider Example ID · reader@example.com · sample')
+  await button('Create account').click()
+  await dialog.getByLabel('Email', { exact: true }).fill('reader@example.com')
+  await dialog.getByLabel('New password').fill('demo-password')
+  await submit('Create account')
+  await expect(button('Profile')).toBeVisible()
+  await expect(unlink).toHaveCount(0)
+  for (const flow of ['refused', 'link']) {
+    scenario = flow
+    await button('Link provider Example ID').click()
+    await submit('Link provider')
+    await approve()
+    if (flow === 'refused') {
+      await expect(panel.getByRole('status')).toHaveText('You canceled the request.')
+      await button('Close').click()
+    }
+    await expect(page).toHaveURL(home)
+    await expect(button('Profile')).toBeVisible()
+    await expect(unlink).toHaveCount(flow === 'link' ? 1 : 0)
+    await clean()
+  }
+  await page.evaluate(() => sessionStorage.clear())
+  const key = 'accounts:provider:/demo/auth'
+  const context = {
+    path: '/provider-return',
+    action: 'provider',
+    flow: 'login',
+    target: 'demo',
+    attempt: '01942ae0-65ad-7111-8111-123456789abc',
+    expires: Date.now() + 240000,
+  }
+  const seed = async (record: object, mode = 'login', suffix = '') => {
+    await page.evaluate(
+      ({ key, record, mode }) => {
+        sessionStorage.setItem('demo-flow', mode)
+        sessionStorage.setItem(key, JSON.stringify(record))
+      },
+      { key, record, mode },
+    )
+    await page.goto(landing + suffix)
+  }
+  for (const destination of [
+    '//example.com',
+    '/\\example.com',
+    'https://user@example.com',
+    '/a/..//example.com',
+    '/provider-return',
+    '/%2fexample.com',
+  ]) {
+    await seed({ ...context, destination })
+    await expect(panel.getByRole('status')).toHaveText('Request failed. Try again.')
+    await button('Close').click()
+    await expect(page).toHaveURL(landing)
+    await clean()
+  }
+  await seed({ ...context, expires: Date.now() - 1 })
+  await expect(panel.getByRole('status')).toHaveText('This request expired. Start again.')
+  await clean()
+  expect(reads).toBe(starts)
+  await page.evaluate(() => sessionStorage.clear())
+  scenario = 'direct'
+  attempt = context.attempt
+  const beforeDirect = reads
+  await seed(context, 'blocked', '?marker=1')
+  await expect(page.locator('main output')).toHaveText([
+    'false',
+    'Request failed. Try again.',
+    'This request expired. Start again.',
+  ])
+  expect(reads).toBe(beforeDirect)
+  await clean()
+  await seed(context, 'direct')
+  await expect(page.locator('main output')).toHaveText([
+    'false',
+    'Request succeeded.',
+    'This request expired. Start again.',
+  ])
+  expect(reads).toBe(beforeDirect + 1)
+  await clean()
+  await page.evaluate(() => sessionStorage.clear())
+  scenario = 'retryChallenge'
+  await start()
+  await approve()
+  await button('Try again').click()
+  await expect(panel.getByRole('status')).toHaveText('This request expired. Start again.')
+  await expect(dialog).toHaveCount(0)
+  await button('Close').click()
+  await expect(page).toHaveURL(home)
+  scenario = 'superseded'
+  await start()
+  await expect(page.getByText('Approve', { exact: true })).toBeVisible()
+  const competing = await page.context().newPage()
+  await competing.route(home, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<p>Second tab</p>',
+      headers: { 'Set-Cookie': 'binding=newer; HttpOnly; SameSite=Lax; Path=/' },
+    }),
+  )
+  await competing.goto(home)
+  expect(await competing.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull()
+  await competing.close()
+  await approve()
+  await expect(panel.getByRole('status')).toHaveText('This request expired. Start again.')
+  await clean()
+  scenario = 'login'
+  apple = true
+  await start()
+  await approve()
+  await expect(page).toHaveURL(landing)
+  await submit('Recovery code')
+  await dialog.getByLabel('Recovery code').fill('abcde-23456')
+  await submit('Finish sign-in')
+  await expect(page).toHaveURL(home)
+  await expect(button('Profile')).toBeVisible()
+  await clean()
+  apple = false
+  for (const flow of ['link', 'failedChain', 'chained', 'deletion', 'credential']) {
+    scenario = flow
+    const action =
+      flow === 'credential'
+        ? 'Change password'
+        : flow === 'deletion'
+          ? 'Delete account'
+          : 'Link provider'
+    await button(action === 'Link provider' ? action + ' Example ID' : action).click()
+    if (flow !== 'link') await dialog.getByRole('combobox').selectOption('provider:demo')
+    if (flow === 'credential') await dialog.getByLabel('New password').fill('demo-password')
+    await submit(action)
+    await approve()
+    if (flow !== 'link') {
+      await expect(dialog.getByRole('heading')).toHaveText(action)
+      await expect(dialog.getByRole('combobox')).toHaveCount(0)
+      await clean()
+      if (flow === 'deletion') {
+        await expect(dialog.getByLabel('Current password')).toHaveCount(0)
+        await expect(page.locator('details')).not.toContainText('POST accounts/current/deletion')
+        await page.keyboard.press('Escape')
+      } else {
+        if (flow === 'credential') {
+          await expect(dialog.getByLabel('New password')).toHaveValue('')
+          await dialog.getByLabel('New password').fill('replacement-password')
+          await submit(action)
+          await expect(dialog.getByRole('status')).toHaveText('Check the required fields.')
+          await dialog.getByLabel('New password').fill('replacement-password')
+          await dialog.getByRole('textbox', { name: 'Authenticator code' }).first().focus()
+          await page.keyboard.type('123456')
+        }
+        await submit(action)
+        if (flow === 'chained') await approve()
+        if (flow === 'failedChain') {
+          await expect(panel.getByRole('status')).toHaveText('Request failed. Try again.')
+          expect(rejectedLinks).toBe(1)
+          await button('Close').click()
+        }
+      }
+    }
+    await expect(page).toHaveURL(home)
+    await clean()
+  }
+  scenario = 'credential'
+  operation = 'unlink_oidc'
+  for (const [account, subject] of [
+    ['other', 'sample'],
+    ['01945000-1234-7001-8000-012345678901', 'missing'],
+  ]) {
+    attempt = context.attempt
+    await seed({ ...context, flow: 'verify', action: operation, account, subject }, operation)
+    await expect(panel.getByRole('status')).toHaveText('This request expired. Start again.')
+    await expect(dialog).toHaveCount(0)
+    const displayName = panel.getByLabel('Display name', { exact: true })
+    await expect(button('Profile')).toBeVisible()
+    await expect(displayName).toHaveCount(0)
+    await button('Close').click()
+    await expect(displayName).toBeVisible()
+    await clean()
+  }
+  await page.evaluate(() => sessionStorage.removeItem('demo-flow'))
+  const retryRefresh = async () => {
+    await expect(panel.getByRole('status')).toHaveText('Request failed. Try again.')
+    await button('Try again').click()
+    await expect(page).toHaveURL(home)
+    await expect(button('Profile')).toBeVisible()
+    await clean()
+  }
+  scenario = 'retry'
+  await start()
+  await approve()
+  await retryRefresh()
+  scenario = 'retryLink'
+  await button('Link provider Example ID').click()
+  await submit('Link provider')
+  await approve()
+  await retryRefresh()
+  await page.evaluate(() => sessionStorage.removeItem('demo-flow'))
+  scenario = 'afterLogin'
+  await start()
+  await approve()
+  await submit('Recovery code')
+  await dialog.getByLabel('Recovery code').fill('abcde-23456')
+  await submit('Finish sign-in')
+  await retryRefresh()
+  scenario = 'afterKey'
+  const fillKey = async () => {
+    await dialog.getByLabel('Key name').fill('Reports')
+    await dialog.getByLabel('Scope').fill('read')
+    await submit('Create API key')
+  }
+  await button('Create API key').click()
+  await dialog.getByRole('combobox').selectOption('provider:demo')
+  await fillKey()
+  await approve()
+  await fillKey()
+  await expect(page.getByText('Request failed. Try again.', { exact: true })).toHaveCount(1)
+  await expect(dialog).toContainText('demo-once')
+  await expect(page).toHaveURL(landing)
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(home)
+  await expect(dialog).toHaveCount(0)
+  await clean()
+  scenario = 'afterUnlink'
+  await unlink.click()
+  await dialog.getByRole('combobox').selectOption('provider:demo')
+  await submit('Unlink provider')
+  await approve()
+  await submit('Unlink provider')
+  await retryRefresh()
+  await expect(unlink).toHaveCount(0)
+  await page.evaluate(() => sessionStorage.removeItem('demo-flow'))
+  scenario = 'signup'
+  await start()
+  await approve()
+  await expect(page).toHaveURL(home)
+  await expect(button('Profile')).toBeVisible()
+  await page.goto(landing)
+  await expect(button('Profile')).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(home)
+  await page.goForward()
+  await page.reload({ waitUntil: 'networkidle' })
+  await expect(dialog).toHaveCount(0)
+  expect(methods).toContain('POST')
+  expect(methods).toContain('GET')
+  expect(reads).toBe(starts + 3)
+  expect(log.filter((entry) => entry.startsWith('exception '))).toEqual([])
+  await clean()
+}
