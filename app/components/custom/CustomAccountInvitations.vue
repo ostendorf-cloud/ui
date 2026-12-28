@@ -12,6 +12,15 @@ const emit = defineEmits<{ lost: [] }>()
 const l = computed(() => props.labels.invitations!)
 const state = useManagement(props, () => emit('lost'))
 const submitLabel = computed(() => (state.delivery === 'mail' ? l.value.mail : l.value.create))
+const status = ref<HTMLElement>()
+const link = ref<HTMLElement>()
+async function change(action: 'create' | 'revoke', invitationId?: string) {
+  await state.run(action, invitationId)
+  await nextTick()
+  if (document.activeElement !== document.body) return
+  const target = link.value?.querySelector('input') ?? status.value
+  target?.focus()
+}
 const id = useId()
 const date = computed(
   () => new Intl.DateTimeFormat(props.locale, { dateStyle: 'medium', timeStyle: 'short' }),
@@ -20,7 +29,7 @@ const date = computed(
 <template>
   <section class="grid min-w-0 gap-3" :aria-label="l.manage">
     <h3 class="font-medium">{{ l.manage }}</h3>
-    <p role="status">
+    <p ref="status" role="status" tabindex="-1">
       {{
         state.pending
           ? labels.pending
@@ -41,7 +50,7 @@ const date = computed(
       >{{ labels.retry }}</UiButton
     >
     <template v-if="state.admitted">
-      <form class="grid gap-2" @submit.prevent="state.run('create')">
+      <form class="grid gap-2" @submit.prevent="change('create')">
         <UiLabel :for="id + 'delivery'">{{ l.delivery }}</UiLabel>
         <UiNativeSelect :id="id + 'delivery'" v-model="state.delivery" :disabled="state.pending">
           <option value="link">{{ l.link }}</option>
@@ -76,10 +85,10 @@ const date = computed(
           submitLabel
         }}</UiButton>
       </form>
-      <template v-if="state.link">
+      <div v-if="state.link" ref="link" class="grid gap-2">
         <UiInput readonly :aria-label="l.link" :model-value="state.link" />
         <UiButton :disabled="state.pending" @click="state.copy">{{ l.copy }}</UiButton>
-      </template>
+      </div>
       <p v-if="!state.items.length && !state.pending && !state.failed">{{ l.empty }}</p>
       <ul class="grid gap-2">
         <li v-for="item in state.items" :key="item.id" class="grid gap-1 break-all">
@@ -89,7 +98,7 @@ const date = computed(
             class="h-auto whitespace-normal break-all"
             variant="outline"
             :disabled="state.pending"
-            @click="state.run('revoke', item.id)"
+            @click="change('revoke', item.id)"
             >{{ l.revoke }} {{ item.purpose }} {{ item.id }}</UiButton
           >
         </li>

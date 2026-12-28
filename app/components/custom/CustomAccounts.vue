@@ -70,9 +70,21 @@ watch(
   },
   { flush: 'post' },
 )
+let mailLogin = false
+watch(
+  () => state.pending,
+  (pending) => {
+    if (pending || !mailLogin) return
+    mailLogin = false
+    if (!state.selected && state.message && document.activeElement === document.body)
+      status.value?.focus()
+  },
+  { flush: 'post' },
+)
 let trigger: HTMLElement | null = null
 function choose(command: Command) {
   trigger = document.activeElement as HTMLElement
+  mailLogin = command.action === 'mailLogin'
   state.choose(command)
 }
 function restore(event: Event) {

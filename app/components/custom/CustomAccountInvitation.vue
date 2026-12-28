@@ -4,6 +4,12 @@ import type { AccountLabels, AccountState } from '#ui/accounts'
 const props = defineProps<{ labels: AccountLabels; state: AccountState; destination?: string }>()
 defineEmits<{ switchAccount: [] }>()
 const l = computed(() => props.labels.invitations!)
+const status = ref<HTMLElement>()
+async function accept() {
+  await props.state.invitationAction('accept')
+  await nextTick()
+  if (document.activeElement === document.body) status.value?.focus()
+}
 const proof = ref('')
 const id = useId()
 const preview = computed(() => props.state.preview)
@@ -24,7 +30,7 @@ watch(preview, () => {
       }}</UiButton>
     </template>
     <template v-if="preview">
-      <p role="status">{{ l[preview.status] }}</p>
+      <p ref="status" role="status" tabindex="-1">{{ l[preview.status] }}</p>
       <template v-if="['open', 'confirmation', 'mismatch'].includes(preview.status)">
         <p v-if="preview.inviter">{{ l.from }} {{ preview.inviter }}</p>
         <p v-if="destination">{{ l.destination }} {{ destination }}</p>
@@ -35,7 +41,7 @@ watch(preview, () => {
         <UiButton
           v-if="state.snapshot?.account && preview.status === 'open'"
           :disabled="state.pending"
-          @click="state.invitationAction('accept')"
+          @click="accept"
           >{{ l.accept }}</UiButton
         >
         <UiButton
