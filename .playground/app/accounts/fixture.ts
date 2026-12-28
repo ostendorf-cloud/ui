@@ -14,8 +14,8 @@ const page = (items: unknown[]) => ({ items, next_cursor: '' })
 export function fixture(mode: string, requests: string[]): AccountConfig {
   let signed = false,
     totp = false,
-    linked = false,
-    passkey = false,
+    linked = mode === 'mixed',
+    passkey = mode === 'mixed',
     failed = false
   let keys: { id: string; name: string; scope: string }[] = []
   let csrf = 0
@@ -80,11 +80,11 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
       switch (route) {
         case 'GET sign-in-methods':
           return json({
-            password: true,
+            password: mode !== 'mixed',
             signup: !limited,
             password_reset: !limited,
             passkey: !limited,
-            providers: limited ? [] : [provider],
+            providers: limited || mode === 'mixed' ? [] : [provider],
           })
         case 'GET sessions/current':
           return signed ? json(account) : problem(401, 'unauthorized')
@@ -167,7 +167,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           passkey = false
           return empty()
         case 'POST accounts/current/oidc/unlink':
-          if (body.subject !== 'sample') return problem(400, 'invalid')
+          if (body.provider !== provider.id || body.subject !== 'sample')
+            return problem(400, 'invalid')
           linked = false
           return empty()
         case 'POST accounts/current/deletion':

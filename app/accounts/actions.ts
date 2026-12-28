@@ -81,14 +81,14 @@ export function commands(s: Snapshot, actions: AccountActions, mail?: 'reset' | 
   if (mail === 'confirmEmail' && actions.confirmationMail !== false) add(mail)
   if (!methods) {
     if (offered.password) add('login')
-    if (offered.signup) add('signup')
+    if (offered.password && offered.signup) add('signup')
     if (offered.password_reset) add('resetRequest')
     if (offered.passkey) add('passkey')
     for (const p of offered.providers) add('provider', p.id, p.display_name)
     return list.map((c) => Object.freeze(c))
   }
   add('logout')
-  if (offered.password) change('change_password')
+  change('change_password')
   if (actions.confirmationMail !== false) add('sendMail')
   if (actions.totpSetup !== false) change('setup_totp')
   if (methods.totp_enabled) {
@@ -102,7 +102,7 @@ export function commands(s: Snapshot, actions: AccountActions, mail?: 'reset' | 
   for (const p of offered.providers) change('link_oidc', p.id, p.display_name)
   for (const identity of methods.identities.items) {
     const p = identity.provider
-    if (identity.removable && p && offered.providers.some((v) => v.id === p.id))
+    if (identity.removable && p)
       change(
         'unlink_oidc',
         p.id,

@@ -28,6 +28,7 @@ const panel = ref<HTMLElement>()
         v-for="option in [
           'full',
           'restricted',
+          'mixed',
           'slow',
           'fail',
           'expired',
