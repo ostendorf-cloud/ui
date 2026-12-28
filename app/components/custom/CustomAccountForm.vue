@@ -1,0 +1,124 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<script setup lang="ts">
+import type { AccountLabels, AccountState, Command } from '#ui/accounts'
+import { fields } from '#ui/accounts/actions'
+import type { Values } from '#ui/accounts/operations'
+const props = defineProps<{ state: AccountState; command: Command; labels: AccountLabels }>()
+const emit = defineEmits<{ submit: [values: Values, method: string] }>()
+const id = useId()
+const description = computed(() => {
+  if (props.command.action === 'deletion') return props.labels.warning
+  if (props.command.action === 'complete') return props.labels.secondFactor
+  return props.command.detail ?? props.state.snapshot?.account?.email ?? props.labels.account
+})
+const form = ref<HTMLFormElement>()
+onMounted(() => {
+  if (props.command.action === 'complete' || props.command.action === 'confirmTotp')
+    form.value?.querySelector('input')?.focus()
+})
+const method = ref(props.state.verification[0]?.id ?? 'recent')
+watch(
+  () => props.state.verification,
+  (choices) => {
+    if (!choices.some((v) => v.id === method.value)) method.value = choices[0]?.id ?? ''
+  },
+)
+const values = ref<Values>({})
+const pin = ref<string[]>([])
+const recovery = ref(false)
+const factor = computed(
+  () =>
+    props.command.action === 'complete' ||
+    (props.command.proof &&
+      method.value !== 'recent' &&
+      props.state.snapshot?.methods?.totp_enabled),
+)
+watch([method, recovery], () => {
+  delete values.value.currentPassword
+  delete values.value.recovery
+  pin.value = []
+})
+const inputs = computed(() => {
+  const list = fields(props.command.action).filter((key) => key !== 'otp')
+  if (props.command.proof && method.value === 'password') list.push('currentPassword')
+  if (factor.value && recovery.value) list.push('recovery')
+  return list
+})
+function submit() {
+  emit('submit', { ...values.value, otp: recovery.value ? '' : pin.value.join('') }, method.value)
+  values.value = { email: values.value.email, name: values.value.name, scope: values.value.scope }
+  pin.value = []
+  nextTick(() => form.value?.querySelector<HTMLInputElement>('input:enabled')?.focus())
+}
+</script>
+<template>
+  <form ref="form" class="grid min-w-0 gap-4" novalidate @submit.prevent="submit">
+    <UiDialogHeader>
+      <UiDialogTitle>{{ labels[command.action] }}</UiDialogTitle>
+      <UiDialogDescription class="break-all">{{ description }}</UiDialogDescription>
+    </UiDialogHeader>
+    <fieldset class="grid min-w-0 gap-4" :disabled="state.pending">
+      <div v-if="state.result.setup" class="space-y-2">
+        <p>{{ labels.setup }}</p>
+        <code class="break-all">{{ state.result.setup }}</code>
+      </div>
+      <div v-if="command.proof" class="grid gap-2">
+        <UiLabel :for="id">{{ labels.verify }}</UiLabel>
+        <UiNativeSelect :id="id" v-model="method">
+          <option v-for="item in state.verification" :key="item.id" :value="item.id">
+            {{ item.label }}
+          </option>
+        </UiNativeSelect>
+      </div>
+      <div v-for="field in inputs" :key="field" class="grid gap-2">
+        <UiLabel :for="id + field">{{ labels[field] }}</UiLabel>
+        <UiInput
+          :id="id + field"
+          v-model="values[field]"
+          :type="
+            field === 'email'
+              ? 'email'
+              : field.toLowerCase().includes('password')
+                ? 'password'
+                : 'text'
+          "
+          :autocomplete="
+            field === 'newPassword'
+              ? 'new-password'
+              : field === 'email'
+                ? 'email'
+                : field === 'password' || field === 'currentPassword'
+                  ? 'current-password'
+                  : 'off'
+          "
+        />
+      </div>
+      <UiButton v-if="factor" type="button" variant="outline" @click="recovery = !recovery">{{
+        recovery ? labels.otp : labels.recovery
+      }}</UiButton>
+      <fieldset v-if="(factor && !recovery) || command.action === 'confirmTotp'" class="space-y-2">
+        <legend>{{ labels.otp }}</legend>
+        <UiPinInput v-model="pin" :disabled="state.pending">
+          <UiPinInputGroup>
+            <UiPinInputSlot
+              v-for="i in 6"
+              :key="i"
+              :index="i - 1"
+              :aria-label="labels.otp"
+              class="w-8"
+            />
+          </UiPinInputGroup>
+        </UiPinInput>
+      </fieldset>
+    </fieldset>
+    <p role="status">{{ state.message }}</p>
+    <CustomDialogFooter :close-label="labels.cancel">
+      <UiButton
+        :disabled="state.pending"
+        type="submit"
+        :variant="command.action === 'deletion' ? 'destructive' : 'default'"
+        >{{ labels[command.action] }}</UiButton
+      >
+    </CustomDialogFooter>
+  </form>
+</template>

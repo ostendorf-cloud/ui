@@ -1,0 +1,166 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<script setup lang="ts">
+import {
+  useAccounts,
+  type AccountConfig,
+  type AccountActions,
+  type AccountLabels,
+  type Command,
+  type Schema,
+  type MailLink,
+} from '#ui/accounts'
+const props = defineProps<{
+  config: AccountConfig
+  actions?: AccountActions
+  labels: AccountLabels
+  locale: string
+  locales: { code: string; name: string }[]
+  mail?: MailLink
+}>()
+const emit = defineEmits<{
+  navigate: []
+  locale: [code: string]
+  account: [value?: Schema['Account']]
+}>()
+const state = useAccounts(
+  props.config,
+  () => props.labels,
+  () => props.actions ?? {},
+  props.mail,
+)
+watch(
+  () => state.snapshot?.account,
+  (value, previous) => {
+    if (value?.id !== previous?.id) emit('account', value)
+  },
+)
+const oneTimeValue = computed(() => state.result.secret ?? state.result.codes?.join('\n'))
+const keys = computed(() =>
+  state.choices.filter((c) => c.action === 'create_api_key' || c.action === 'revoke'),
+)
+const deletion = computed(() => state.choices.filter((c) => c.action === 'deletion'))
+const main = computed(() =>
+  state.choices.filter(
+    (c) => !['logout', 'create_api_key', 'revoke', 'deletion'].includes(c.action),
+  ),
+)
+const root = ref<HTMLElement>()
+let trigger: HTMLElement | null = null
+function choose(command: Command) {
+  trigger = document.activeElement as HTMLElement
+  state.choose(command)
+}
+function restore(event: Event) {
+  event.preventDefault()
+  if (trigger?.isConnected) trigger.focus()
+  else root.value?.focus()
+}
+function logout() {
+  const command = state.choices.find((c) => c.action === 'logout')
+  if (command) state.choose(command)
+}
+</script>
+<template>
+  <section
+    ref="root"
+    tabindex="-1"
+    class="grid min-w-0 max-w-xl gap-4 rounded-lg border p-4"
+    :aria-label="labels.account"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-lg font-medium">{{ labels.account }}</h2>
+      <CustomAccountProfile
+        :labels="labels"
+        :email="state.snapshot?.account?.email"
+        :pending="state.pending"
+        :locale="locale"
+        :locales="locales"
+        @navigate="emit('navigate')"
+        @locale="emit('locale', $event)"
+        @logout="logout"
+      />
+    </div>
+    <p role="status">{{ state.message }}</p>
+    <UiButton v-if="!state.snapshot && !state.pending" @click="state.reload">{{
+      labels.retry
+    }}</UiButton>
+    <template v-if="state.snapshot">
+      <template v-if="state.snapshot.methods">
+        <h3 class="font-medium">{{ labels.security }}</h3>
+        <p v-if="state.snapshot.methods.totp_enabled">
+          {{ labels.remaining }} {{ state.snapshot.methods.recovery_codes_remaining }}
+        </p>
+        <ul v-if="state.snapshot.methods.identities.items.length">
+          <li
+            v-for="(identity, i) in state.snapshot.methods.identities.items"
+            :key="i"
+            class="break-all"
+          >
+            {{ identity.provider?.display_name ?? labels.unknownProvider }} {{ identity.email }}
+          </li>
+        </ul>
+        <p v-if="state.snapshot.offered.passkey && !state.snapshot.passkeys.length">
+          {{ labels.emptyPasskeys }}
+        </p>
+      </template>
+      <p v-else>{{ labels.signedOut }}</p>
+      <CustomAccountActions
+        :commands="main"
+        :labels="labels"
+        :pending="state.pending"
+        @choose="choose"
+      />
+      <template v-if="keys.length">
+        <h3 class="font-medium">{{ labels.apiKeys }}</h3>
+        <p v-if="!state.snapshot.keys.length">{{ labels.emptyKeys }}</p>
+        <CustomAccountActions
+          :commands="keys"
+          :labels="labels"
+          :pending="state.pending"
+          @choose="choose"
+        />
+      </template>
+      <CustomAccountActions
+        v-if="deletion.length"
+        :commands="deletion"
+        :labels="labels"
+        :pending="state.pending"
+        @choose="choose"
+      />
+    </template>
+    <UiDialog
+      :open="
+        Boolean(
+          (state.selected && state.selected.action !== 'logout') ||
+          state.result.codes ||
+          state.result.secret,
+        )
+      "
+      @update:open="!$event && state.dismiss()"
+    >
+      <CustomDialogContent
+        class="max-h-[90dvh] overflow-y-auto"
+        :close-label="labels.dismiss"
+        @close-auto-focus="restore"
+      >
+        <CustomAccountForm
+          v-if="state.selected"
+          :key="state.selected.action"
+          :command="state.selected"
+          :state="state"
+          :labels="labels"
+          @submit="state.submit"
+        />
+        <template v-else-if="state.result.secret || state.result.codes">
+          <UiDialogTitle>{{ state.result.secret ? labels.secret : labels.codes }}</UiDialogTitle>
+          <UiDialogDescription class="break-all whitespace-pre-wrap">{{
+            oneTimeValue
+          }}</UiDialogDescription>
+          <UiDialogClose as-child
+            ><UiButton>{{ labels.dismiss }}</UiButton></UiDialogClose
+          >
+        </template>
+      </CustomDialogContent>
+    </UiDialog>
+  </section>
+</template>

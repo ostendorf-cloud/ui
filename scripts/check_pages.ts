@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { checkAccounts, checkMailHistory } from './check_accounts.ts'
 
 // Opens every page of the built playground in Chromium, without a Content-Security-Policy. It fails
 // on a console error, a page error, a failed request, a response of 400 or more, and on a page
@@ -65,6 +66,10 @@ try {
       // The error page answers with 200 and replaces the app, and main with it.
       const headings = await page.locator('main h1').count()
       if (headings !== 1) report(`expected one h1 inside main, found ${headings}`)
+      if (path === '/custom') {
+        await checkMailHistory(page)
+        await checkAccounts(page)
+      }
     } catch (error) {
       report(`the check failed: ${error instanceof Error ? error.message : String(error)}`)
     }

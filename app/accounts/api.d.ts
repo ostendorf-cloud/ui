@@ -1,0 +1,1971 @@
+// SPDX-License-Identifier: Apache-2.0
+// accounts-go v0.1.0 api/openapi.yaml, openapi-typescript 7.13.0 without comments.
+export interface paths {
+  '/v1/sign-in-methods': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['SignInMethods']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/sign-in-methods': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['AccountSignInMethods']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/deletion': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['DeleteAccount']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/deletion/passkeys/begin': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['BeginDeletionPasskey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/deletion/passkeys/finish': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['FinishDeletionPasskey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/deletion/oidc/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['StartDeletionOIDC']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/credential-changes/passkeys/begin': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['BeginCredentialPasskey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/credential-changes/passkeys/finish': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['FinishCredentialPasskey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/credential-changes/oidc/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['StartCredentialOIDC']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/totp/recovery-codes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['RegenerateRecoveryCodes']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/oidc/unlink': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['UnlinkOIDC']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/api-keys': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['ListAPIKeys']
+    put?: never
+    post: operations['CreateAPIKey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/api-keys/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete: operations['RevokeAPIKey']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/email-confirmation': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['RequestEmailConfirmation']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/email-confirmations/confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['ConfirmEmail']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/password-resets': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['RequestPasswordReset']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/password-resets/confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['ResetPassword']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['Signup']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/sessions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['Login']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/sessions/current': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['Current']
+    put?: never
+    post?: never
+    delete: operations['Logout']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/password': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['ChangePassword']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/sessions/complete': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['CompleteLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/totp-enrollments': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['BeginTOTP']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/totp-enrollments/confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['ConfirmTOTP']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/totp/disable': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['DisableTOTP']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/passkeys/registration/begin': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['BeginRegistration']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/passkeys/registration/finish': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['FinishRegistration']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/sessions/passkeys/begin': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['BeginPasskeyLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/sessions/passkeys/finish': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['FinishPasskeyLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/passkeys': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['ListPasskeys']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/passkeys/{credentialId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete: operations['RemovePasskey']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/sessions/oidc/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['StartOIDC']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/oidc/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['StartOIDCLink']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/oidc/{provider}/callback': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        provider: string
+      }
+      cookie?: never
+    }
+    get: operations['OIDCCallback']
+    put?: never
+    post: operations['AppleCallback']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+}
+export type webhooks = Record<string, never>
+export interface components {
+  schemas: {
+    SignInProvider: {
+      id: string
+      display_name: string
+    }
+    OfferedMethods: {
+      password: boolean
+      passkey: boolean
+      signup: boolean
+      password_reset: boolean
+      providers: components['schemas']['SignInProvider'][]
+    }
+    LinkedIdentity: {
+      provider: components['schemas']['SignInProvider'] | null
+      subject: string
+      email: string | null
+      linked_at: string
+      removable: boolean
+    }
+    AccountMethods: {
+      password_set: boolean
+      totp_enabled: boolean
+      recovery_codes_remaining: number
+      identities: {
+        items: components['schemas']['LinkedIdentity'][]
+        next_cursor: string
+      }
+    }
+    APIKeyInput: {
+      challenge?: components['schemas']['ChallengeValue']
+      current_password?: string
+      totp_code?: components['schemas']['AuthenticatorCode']
+      recovery_code?: string
+      name: string
+      scope: string
+      expires_at?: string
+    }
+    APIKey: {
+      name: string
+      scope: string
+      expires_at?: string
+      id: string
+      created_at: string
+      updated_at: string
+      last_used_at?: string
+    }
+    APIKeys: {
+      items: components['schemas']['APIKey'][]
+      next_cursor: string
+    }
+    APIKeyGrant: {
+      key: components['schemas']['APIKey']
+      secret: string
+    }
+    ConfirmEmailInput: {
+      token: string
+    }
+    RequestPasswordResetInput: {
+      email: components['schemas']['Email']
+    }
+    ResetPasswordInput: {
+      token: string
+      newPassword: string
+    }
+    ProviderChoice: {
+      provider: string
+    }
+    Authorization: {
+      authorization_url: string
+    }
+    CredentialID: string
+    Passkey: {
+      id: components['schemas']['CredentialID']
+      created_at: string
+    }
+    Passkeys: {
+      next_cursor: string
+      items: components['schemas']['Passkey'][]
+    }
+    CreationOptions: {
+      publicKey: {
+        challenge: string
+        rp: Record<string, never>
+        user: Record<string, never>
+        pubKeyCredParams: Record<string, never>[]
+        authenticatorSelection: Record<string, never>
+        attestation: string
+      }
+    }
+    RequestOptions: {
+      publicKey: {
+        challenge: string
+        rpId: string
+        userVerification: string
+      }
+    }
+    Assertion: {
+      id: components['schemas']['CredentialID']
+      rawId: components['schemas']['CredentialID']
+      type: 'public-key'
+      response: {
+        clientDataJSON: string
+        authenticatorData: string
+        signature: string
+        userHandle: string
+      }
+    }
+    Attestation: {
+      id: components['schemas']['CredentialID']
+      rawId: components['schemas']['CredentialID']
+      type: 'public-key'
+      response: {
+        clientDataJSON: string
+        transports?: string[]
+        attestationObject: string
+      }
+    }
+    ChallengeValue: string
+    AuthenticatorCode: string
+    Confirmation: {
+      totp_code: components['schemas']['AuthenticatorCode']
+    }
+    RecoveryCodes: {
+      recovery_codes: string[]
+    }
+    Challenge: {
+      challenge: components['schemas']['ChallengeValue']
+      expires_at: string
+    }
+    Provisioning: {
+      provisioning_uri: string
+      expires_at: string
+    }
+    Completion: {
+      challenge: components['schemas']['ChallengeValue']
+      totp_code?: components['schemas']['AuthenticatorCode']
+      recovery_code?: string
+    }
+    DeletionProof: {
+      challenge?: components['schemas']['ChallengeValue']
+      current_password?: string
+      totp_code?: components['schemas']['AuthenticatorCode']
+      recovery_code?: string
+    }
+    CredentialOperation:
+      | 'register_passkey'
+      | 'remove_passkey'
+      | 'link_oidc'
+      | 'unlink_oidc'
+      | 'change_password'
+      | 'setup_totp'
+      | 'disable_totp'
+      | 'regenerate_codes'
+      | 'create_api_key'
+    CredentialIntent: {
+      operation: components['schemas']['CredentialOperation']
+    }
+    CredentialProvider: {
+      operation: components['schemas']['CredentialOperation']
+      provider: string
+    }
+    LinkInput: {
+      provider: string
+      challenge?: components['schemas']['ChallengeValue']
+      current_password?: string
+      totp_code?: components['schemas']['AuthenticatorCode']
+      recovery_code?: string
+    }
+    UnlinkInput: {
+      provider: string
+      subject: string
+      challenge?: components['schemas']['ChallengeValue']
+      current_password?: string
+      totp_code?: components['schemas']['AuthenticatorCode']
+      recovery_code?: string
+    }
+    CredentialProof: {
+      challenge?: components['schemas']['ChallengeValue']
+      current_password?: string
+      totp_code?: components['schemas']['AuthenticatorCode']
+      recovery_code?: string
+    }
+    Account: {
+      id: string
+      email: string
+    }
+    Email: string
+    Registration: {
+      email: components['schemas']['Email']
+      password: string
+    }
+    Credentials: {
+      email: components['schemas']['Email']
+      password: string
+    }
+    Replacement: {
+      challenge?: components['schemas']['ChallengeValue']
+      current_password?: string
+      totp_code?: components['schemas']['AuthenticatorCode']
+      recovery_code?: string
+      new_password: string
+    }
+    Problem: {
+      status: number
+      code:
+        | 'invalid'
+        | 'unauthorized'
+        | 'forbidden'
+        | 'fresh_authentication_required'
+        | 'missing'
+        | 'method'
+        | 'conflict'
+        | 'large'
+        | 'media'
+        | 'limited'
+        | 'internal'
+      detail: string
+    }
+  }
+  responses: {
+    Error: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/problem+json': components['schemas']['Problem']
+      }
+    }
+  }
+  parameters: {
+    Origin: string
+  }
+  requestBodies: never
+  headers: never
+  pathItems: never
+}
+export type $defs = Record<string, never>
+export interface operations {
+  SignInMethods: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OfferedMethods']
+        }
+      }
+      500: components['responses']['Error']
+    }
+  }
+  AccountSignInMethods: {
+    parameters: {
+      query?: {
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AccountMethods']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  DeleteAccount: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeletionProof']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  BeginDeletionPasskey: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RequestOptions']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  FinishDeletionPasskey: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Assertion']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Challenge']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  StartDeletionOIDC: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProviderChoice']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Authorization']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  BeginCredentialPasskey: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CredentialIntent']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RequestOptions']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  FinishCredentialPasskey: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Assertion']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Challenge']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  StartCredentialOIDC: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CredentialProvider']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Authorization']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  RegenerateRecoveryCodes: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['CredentialProof']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RecoveryCodes']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      409: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  UnlinkOIDC: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UnlinkInput']
+      }
+    }
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      409: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  ListAPIKeys: {
+    parameters: {
+      query?: {
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['APIKeys']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  CreateAPIKey: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['APIKeyInput']
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          'Cache-Control'?: 'no-store'
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['APIKeyGrant']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      409: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  RevokeAPIKey: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  RequestEmailConfirmation: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  ConfirmEmail: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConfirmEmailInput']
+      }
+    }
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  RequestPasswordReset: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RequestPasswordResetInput']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  ResetPassword: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResetPasswordInput']
+      }
+    }
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  Signup: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Registration']
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Account']
+        }
+      }
+      400: components['responses']['Error']
+      403: components['responses']['Error']
+      409: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  Login: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Credentials']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Account']
+        }
+      }
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Challenge']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  Current: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Account']
+        }
+      }
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  Logout: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  ChangePassword: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Replacement']
+      }
+    }
+    responses: {
+      204: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  CompleteLogin: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Completion']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Account']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  BeginTOTP: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['CredentialProof']
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Provisioning']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      409: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  ConfirmTOTP: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Confirmation']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RecoveryCodes']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      409: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  DisableTOTP: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['CredentialProof']
+      }
+    }
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  BeginRegistration: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['CredentialProof']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreationOptions']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  FinishRegistration: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Attestation']
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Passkey']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      409: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  BeginPasskeyLogin: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RequestOptions']
+        }
+      }
+      400: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  FinishPasskeyLogin: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Assertion']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Account']
+        }
+      }
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Challenge']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  ListPasskeys: {
+    parameters: {
+      query?: {
+        limit?: number
+        cursor?: components['schemas']['CredentialID']
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Passkeys']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  RemovePasskey: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path: {
+        credentialId: components['schemas']['CredentialID']
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['CredentialProof']
+      }
+    }
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      409: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  StartOIDC: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProviderChoice']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Authorization']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  StartOIDCLink: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LinkInput']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Authorization']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  OIDCCallback: {
+    parameters: {
+      query: {
+        state: string
+        code?: string
+        error?: string
+      }
+      header?: never
+      path: {
+        provider: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Account']
+        }
+      }
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Challenge']
+        }
+      }
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  AppleCallback: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path: {
+        provider: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/x-www-form-urlencoded': {
+          state: string
+          code?: string
+          error?: string
+        }
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Account']
+        }
+      }
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Challenge']
+        }
+      }
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+}
