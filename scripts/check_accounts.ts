@@ -243,13 +243,13 @@ export async function checkAccounts(page: Page) {
     'Die Anfrage ist fehlgeschlagen. Versuche es erneut.',
   )
   await close()
-  await page.reload()
+  await page.reload({ waitUntil: 'networkidle' })
   await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible()
   await page.evaluate(() => localStorage.removeItem('ui-locale'))
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'languages', { value: ['de-AT'], configurable: true }),
   )
-  await page.reload()
+  await page.reload({ waitUntil: 'networkidle' })
   await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('ui-locale'))).toBeNull()
   await page.addInitScript(() => {
@@ -265,7 +265,7 @@ export async function checkAccounts(page: Page) {
     }
     Object.defineProperty(navigator, 'languages', { value: ['fr-FR'], configurable: true })
   })
-  await page.reload()
+  await page.reload({ waitUntil: 'networkidle' })
   await expect(button('Sign in')).toBeVisible()
   await button('Account language').click()
   await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()
