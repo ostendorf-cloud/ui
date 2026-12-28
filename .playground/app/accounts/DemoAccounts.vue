@@ -34,6 +34,8 @@ const panel = ref<HTMLElement>()
           'expired',
           'missing',
           'fresh',
+          'refreshFailure',
+          'sessionLoss',
           'cancel',
           'unsupported',
           'reset',

@@ -112,7 +112,7 @@ export function commands(s: Snapshot, actions: AccountActions, mail?: 'reset' | 
   }
   if (actions.apiKeys !== false) {
     change('create_api_key')
-    for (const key of s.keys) add('revoke', key.id, [key.name, key.scope].join(' · '))
+    for (const key of s.keys) add('revoke', key.id, [key.name, key.scope, key.id].join(' · '))
   }
   if (actions.deletion !== false) change('deletion')
   return list.map((c) => Object.freeze(c))

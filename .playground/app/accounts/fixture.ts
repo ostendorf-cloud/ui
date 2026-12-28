@@ -19,6 +19,12 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     failed = false
   let keys: { id: string; name: string; scope: string }[] = []
   let csrf = 0
+  let nextKey = 1
+  let failRead = false
+  function issued() {
+    failRead = mode === 'refreshFailure'
+    if (mode === 'sessionLoss') signed = false
+  }
   const limited = mode === 'restricted'
   function session(status = 200) {
     signed = true
@@ -89,6 +95,10 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         case 'GET sessions/current':
           return signed ? json(account) : problem(401, 'unauthorized')
         case 'GET accounts/current/sign-in-methods':
+          if (failRead) {
+            failRead = false
+            return problem(500, 'other')
+          }
           return json({
             password_set: true,
             totp_enabled: totp,
@@ -141,6 +151,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         case 'POST accounts/current/totp/recovery-codes':
           if (!totp && body.totp_code !== '123456') return problem(400, 'invalid')
           totp = true
+          issued()
           return json({ recovery_codes: ['abcde-23456', 'abcde-67890'] })
         case 'POST accounts/current/totp/disable':
           totp = false
@@ -152,8 +163,9 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         case 'POST accounts/current/api-keys': {
           if (mode === 'fresh' && !body.current_password && !body.challenge)
             return problem(403, 'fresh_authentication_required')
-          const key = { id: String(keys.length + 1), name: body.name, scope: body.scope }
+          const key = { id: String(nextKey++), name: body.name, scope: body.scope }
           keys.push(key)
+          issued()
           return json({ key, secret: 'demo-once' }, 201)
         }
         case 'GET accounts/current/passkeys':

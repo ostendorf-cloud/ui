@@ -29,11 +29,15 @@ export function operations(config: AccountConfig, signal: AbortSignal) {
   const header = { Origin: location.origin }
   const params = { header }
   const credential = config.credential ?? browserCredential
-  async function load(actions: AccountActions): Promise<Snapshot> {
+  async function load(
+    actions: AccountActions,
+    onAccount?: (account: Schema['Account']) => void,
+  ): Promise<Snapshot> {
     const offered = (await api.GET('/v1/sign-in-methods')).data!
     const snapshot: Snapshot = { offered, keys: [], passkeys: [] }
     try {
       snapshot.account = (await api.GET('/v1/sessions/current')).data!
+      onAccount?.(snapshot.account)
       const identities = await pages(async (cursor) => {
         const { data } = await api.GET('/v1/accounts/current/sign-in-methods', {
           params: { query: { cursor } },

@@ -108,6 +108,10 @@ export function useAccounts(
     if (cmd.action === 'logout') void submit({})
   }
   function dismiss() {
+    if (result.value.secret || result.value.codes) {
+      result.value = {}
+      return
+    }
     if (pending.value) return
     if (selected.value && selected.value.action === mail.value?.action) mail.value = undefined
     clear()
@@ -183,10 +187,13 @@ export function useAccounts(
       if (['logout', 'deletion', 'change_password', 'reset'].includes(cmd.action)) {
         snapshot.value = { offered: s.offered, keys: [], passkeys: [] }
       } else {
-        const next = await api.load(actions())
+        if (response.secret || response.codes) result.value = response
+        const next = await api.load(actions(), (account) => {
+          if (version === generation && account.id !== s.account?.id) result.value = {}
+        })
         if (version !== generation) return
         snapshot.value = next
-        if (next.account && next.account.id === s.account?.id) result.value = response
+        if (!next.account) result.value = {}
       }
       notice.value = cmd.action === 'deletion' ? 'accepted' : 'success'
     } catch (error) {
