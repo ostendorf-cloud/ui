@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { GitBranch } from '@lucide/vue'
+import DemoAiSettings from '../ai-settings/DemoAiSettings.vue'
 import DemoAccounts from '../accounts/DemoAccounts.vue'
 
 const locale = ref('de-DE')
@@ -76,6 +77,7 @@ const messages = ['One', 'Two', 'Three']
   <div class="space-y-12">
     <h1 class="text-2xl font-semibold">Custom components</h1>
     <DemoAccounts />
+    <DemoAiSettings />
     <p class="max-w-prose text-muted-foreground">
       Own components of the library. None holds a text of its own: every label is a prop. The
       playground passes English words, an app passes the message of its active language.
