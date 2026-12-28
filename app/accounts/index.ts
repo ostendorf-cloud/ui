@@ -127,6 +127,7 @@ export function useAccounts(
     const s = snapshot.value
     if (
       !labels().editor ||
+      returning.value ||
       !s?.account ||
       pending.value ||
       selected.value ||
@@ -381,7 +382,7 @@ export function useAccounts(
       if (!response.secret && !response.codes) leave()
     } catch (error) {
       if (version !== generation) return
-      if (method === 'verified') clear()
+      if (method === 'verified' && selected.value) clear()
       if (!selected.value) {
         snapshot.value = undefined
       }

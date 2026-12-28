@@ -40,7 +40,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   let failAfterWrite = false
   let failRead = false
   function issued() {
-    failRead = mode === 'refreshFailure'
+    failRead = failAfterWrite || mode === 'refreshFailure'
     if (mode === 'sessionLoss') signed = false
   }
   const limited = mode === 'restricted'

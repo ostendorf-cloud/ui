@@ -610,7 +610,7 @@ export async function checkProvider(page: Page, origin: string) {
     if (['signup', 'direct', 'retry'].includes(scenario))
       return route.fulfill({
         headers: responseHeaders,
-        json: { id: 'example', email: 'reader@example.com' },
+        json: { id: '01945000-1234-7001-8000-012345678901', email: 'reader@example.com' },
       })
     if (['link', 'retryLink'].includes(scenario) || (scenario === 'chained' && !operation))
       return route.fulfill({ status: 204, headers: responseHeaders })
@@ -650,7 +650,7 @@ export async function checkProvider(page: Page, origin: string) {
         document.querySelector('details:last-of-type')?.textContent,
       ]),
     )
-    for (const value of [secret, 'demo-password', 'private refusal', 'abcde-23456'])
+    for (const value of [secret, 'demo-once', 'demo-password', 'private refusal', 'abcde-23456'])
       expect(contents + log.join(' ')).not.toContain(value)
     expect(contents).not.toContain('accounts:provider:')
     expect(failures).toEqual([])
@@ -816,12 +816,17 @@ export async function checkProvider(page: Page, origin: string) {
   operation = 'unlink_oidc'
   for (const [account, subject] of [
     ['other', 'sample'],
-    ['example', 'missing'],
+    ['01945000-1234-7001-8000-012345678901', 'missing'],
   ]) {
     attempt = context.attempt
     await seed({ ...context, flow: 'verify', action: operation, account, subject }, operation)
     await expect(panel.getByRole('status')).toHaveText('This request expired. Start again.')
     await expect(dialog).toHaveCount(0)
+    const displayName = panel.getByLabel('Display name', { exact: true })
+    await expect(button('Profile')).toBeVisible()
+    await expect(displayName).toHaveCount(0)
+    await button('Close').click()
+    await expect(displayName).toBeVisible()
     await clean()
   }
   await page.evaluate(() => sessionStorage.removeItem('demo-flow'))
@@ -849,6 +854,24 @@ export async function checkProvider(page: Page, origin: string) {
   await dialog.getByLabel('Recovery code').fill('abcde-23456')
   await submit('Finish sign-in')
   await retryRefresh()
+  scenario = 'afterKey'
+  const fillKey = async () => {
+    await dialog.getByLabel('Key name').fill('Reports')
+    await dialog.getByLabel('Scope').fill('read')
+    await submit('Create API key')
+  }
+  await button('Create API key').click()
+  await dialog.getByRole('combobox').selectOption('provider:demo')
+  await fillKey()
+  await approve()
+  await fillKey()
+  await expect(page.getByText('Request failed. Try again.', { exact: true })).toHaveCount(1)
+  await expect(dialog).toContainText('demo-once')
+  await expect(page).toHaveURL(landing)
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(home)
+  await expect(dialog).toHaveCount(0)
+  await clean()
   scenario = 'afterUnlink'
   await button('Unlink provider Example ID · reader@example.com · sample').click()
   await dialog.getByRole('combobox').selectOption('provider:demo')

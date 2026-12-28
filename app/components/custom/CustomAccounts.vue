@@ -115,7 +115,7 @@ function logout() {
     }}</UiButton>
     <template v-if="state.snapshot">
       <template v-if="state.snapshot.methods">
-        <template v-if="labels.editor && state.snapshot.account">
+        <template v-if="labels.editor && state.snapshot.account && !state.returning">
           <h3 class="font-medium">{{ labels.profile }}</h3>
           <CustomProfileEditor
             :key="state.snapshot.account.id"
