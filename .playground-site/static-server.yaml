@@ -17,6 +17,10 @@ variables:
   privacy_hetzner_database_backup_days: { type: text }
   privacy_hetzner_file_backup_days: { type: text }
   privacy_hetzner_file_lock_days: { type: text }
+  model_provider_name: { type: text }
+  model_provider_country: { type: text }
+  model_provider_country_de_de: { type: text }
+  model_provider_country_en_us: { type: text }
   operator_name: { type: text }
   operator_street: { type: text }
   operator_postal_code: { type: text }

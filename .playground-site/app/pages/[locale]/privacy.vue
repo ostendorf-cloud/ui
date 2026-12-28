@@ -35,6 +35,21 @@ const { locale, t } = useSite()
       :file-lock-days="hetznerFileLockDaysPlaceholder"
       :files="t.files"
     />
+    <section id="model" class="space-y-3">
+      <h2 class="text-xl font-semibold">
+        {{ locale === 'de-DE' ? 'Sprachmodell' : 'Language model' }}
+      </h2>
+      <LegalModelProvider
+        :locale="locale"
+        name="https://__ss_model_provider_name__.invalid"
+        country="https://__ss_model_provider_country__.invalid"
+        :localized-country="
+          locale === 'de-DE'
+            ? 'https://__ss_model_provider_country_de_de__.invalid'
+            : 'https://__ss_model_provider_country_en_us__.invalid'
+        "
+      />
+    </section>
     <LegalController :locale="locale" :operator="operatorPlaceholders" />
     <LegalRights :locale="locale" />
     <LegalEncryption :locale="locale" :cloudflare="cloudflarePlaceholder" />
