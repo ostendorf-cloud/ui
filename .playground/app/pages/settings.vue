@@ -17,6 +17,7 @@ const state = ref('ready')
 const allowed = ref(true)
 const delayed = ref(route.query.delay === 'yes')
 const expanded = ref(false)
+const identity = ref('both')
 const fail = ref(false)
 const permission = ref<NotificationPermission | 'unsupported'>('default')
 const enabled = ref(false)
@@ -131,8 +132,15 @@ const names = computed(() => ({
       <template #account>
         <CustomSettingsAccount
           :labels="labels"
-          display-name="Robin Example"
-          email="robin@example.com"
+          :display-name="identity === 'none' ? '' : 'Robin Example'"
+          :email="identity === 'both' ? 'robin@example.com' : undefined"
+          :description="
+            identity === 'both'
+              ? undefined
+              : de
+                ? 'Die Angaben kommen vom Anmeldedienst.'
+                : 'These details come from the sign-in provider.'
+          "
         >
           <div v-if="expanded" class="h-screen">{{ labels.account }}</div>
         </CustomSettingsAccount>
@@ -219,6 +227,12 @@ const names = computed(() => ({
             <option v-for="item in ['default', 'denied', 'unsupported', 'granted']" :key="item">
               {{ item }}
             </option>
+          </select></label
+        >
+        <label
+          >Account details
+          <select v-model="identity">
+            <option v-for="item in ['both', 'name', 'none']" :key="item">{{ item }}</option>
           </select></label
         >
         <label><input v-model="allowed" type="checkbox" /> Allow data</label>

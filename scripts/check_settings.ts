@@ -34,6 +34,14 @@ export async function checkSettings(page: Page, origin: string) {
   await state.selectOption('error')
   await button(english.retry).click()
   await expect(main.getByRole('switch')).toBeVisible()
+  const lines = page.locator('#account p')
+  const details = page.getByLabel('Account details')
+  const source = 'These details come from the sign-in provider.'
+  await expect(lines).toHaveText(['Robin Example', 'robin@example.com'])
+  await details.selectOption('name')
+  await expect(lines).toHaveText([source, 'Robin Example'])
+  await details.selectOption('none')
+  await expect(lines).toHaveText([source])
 
   for (const query of ['?tab=no', '?tab=data&tab=data#missing', '?tab=data#account']) {
     await open(query)
