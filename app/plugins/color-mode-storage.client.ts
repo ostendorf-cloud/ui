@@ -22,7 +22,9 @@ export default defineNuxtPlugin(() => {
   // The watcher of the module writes system as well. It runs before the flush, this one after it.
   watch(
     () => colorMode.preference,
-    () => {
+    (preference) => {
+      // A settings page can change the choice while no theme switch is mounted.
+      document.documentElement.dataset.themePreference = preference
       changed = true
       store()
     },

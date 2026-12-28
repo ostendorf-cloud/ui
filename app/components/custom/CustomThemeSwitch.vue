@@ -32,14 +32,6 @@ function choose(value: unknown) {
   if (typeof value !== 'string' || value === '') return
   colorMode.preference = value
 }
-
-// Whoever sets the preference, a second switch or a settings page, the icon follows it.
-watch(
-  () => colorMode.preference,
-  (value) => {
-    document.documentElement.dataset.themePreference = value
-  },
-)
 </script>
 
 <template>
