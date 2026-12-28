@@ -29,6 +29,10 @@ license: Apache-2.0
 - Follow [account setup](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#accounts) for the mount, CSRF cookie, enabled actions and session changes.
 - On mail landing pages, await `takeMailLink(router, action)` in the browser before mounting `CustomAccounts` with `mail`.
 - Translate `CustomAccounts` labels.
+- Supply `labels.editor` with accounts-go v0.3.0 for profile editing.
+- Handle session changes with `account` and update the same person's identity with `profile`.
+- Give `CustomAvatar` a stable `accountId`, the name or full email as `identity` and an authorized `pictureUrl` when available.
+- Set `decorative` beside visible identity text.
 - Route `navigate` and `locale`.
 - Reuse `ui-locale` and retire the app's language cookie during migration.
 

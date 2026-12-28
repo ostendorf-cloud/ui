@@ -119,7 +119,7 @@ tasks:
       - python scripts/check_commits.py subjects "{{.BASE}}" "{{.HEAD}}"
 
   check:contrast:
-    desc: Every severity token pair in tokens.css has at least 4.5:1 contrast in light and dark
+    desc: Every severity and avatar token pair in tokens.css has at least 4.5:1 contrast in light and dark
     cmds:
       - python scripts/check_contrast.py
 

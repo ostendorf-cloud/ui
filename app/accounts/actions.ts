@@ -31,6 +31,36 @@ export interface Command {
 }
 export type Field =
   'email' | 'password' | 'newPassword' | 'currentPassword' | 'name' | 'scope' | 'otp' | 'recovery'
+export function displayName(raw: string) {
+  const value = raw.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')
+  return value && !/[\p{Cc}\p{Cs}]/u.test(raw) && Array.from(value).length <= 100
+    ? value
+    : undefined
+}
+export type ProfileLabels = Record<
+  | 'name'
+  | 'hint'
+  | 'saveName'
+  | 'clear'
+  | 'picture'
+  | 'replace'
+  | 'remove'
+  | 'savePicture'
+  | 'preview'
+  | 'horizontal'
+  | 'vertical'
+  | 'zoom'
+  | 'invalidName'
+  | 'invalidPicture'
+  | 'large',
+  string
+>
+export type ProfileAccount = Schema['Account'] & {
+  displayName?: string
+  pictureUrl?: string
+  pictureVersion?: string
+}
+export type ProfileChange = { name: string | null } | { picture: Blob | null }
 export type AccountLabels = Record<
   | Action
   | Field
@@ -62,10 +92,10 @@ export type AccountLabels = Record<
   | 'emptyPasskeys'
   | 'signedOut',
   string
-> & { problems: Record<string, string> }
+> & { editor?: ProfileLabels; problems: Record<string, string> }
 export type Snapshot = {
   offered: Schema['OfferedMethods']
-  account?: Schema['Account']
+  account?: ProfileAccount
   methods?: Schema['AccountMethods']
   keys: Schema['APIKey'][]
   passkeys: Schema['Passkey'][]

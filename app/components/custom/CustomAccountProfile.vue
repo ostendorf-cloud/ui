@@ -4,6 +4,9 @@ import type { AccountLabels } from '#ui/accounts'
 import { storeLocale } from '#ui/locale'
 defineProps<{
   email?: string
+  accountId?: string
+  displayName?: string
+  pictureUrl?: string
   labels: AccountLabels
   locale: string
   locales: { code: string; name: string }[]
@@ -19,12 +22,21 @@ function choose(code: string) {
   <div class="flex flex-wrap items-center gap-2">
     <UiDropdownMenu v-if="email">
       <UiDropdownMenuTrigger as-child
-        ><UiButton variant="outline" :disabled="pending">{{
-          labels.profile
-        }}</UiButton></UiDropdownMenuTrigger
+        ><UiButton variant="outline" :disabled="pending"
+          ><CustomAvatar
+            v-if="accountId"
+            :account-id="accountId"
+            :identity="displayName || email"
+            :picture-url="pictureUrl"
+            decorative
+          />{{ labels.profile }}</UiButton
+        ></UiDropdownMenuTrigger
       >
       <UiDropdownMenuContent align="start" class="max-w-64">
-        <UiDropdownMenuLabel class="break-all">{{ email }}</UiDropdownMenuLabel>
+        <UiDropdownMenuLabel class="break-all whitespace-normal"
+          ><span v-if="displayName && displayName !== email" class="block">{{ displayName }}</span
+          >{{ email }}</UiDropdownMenuLabel
+        >
         <UiDropdownMenuItem @select="emit('navigate')">{{ labels.account }}</UiDropdownMenuItem>
         <UiDropdownMenuItem @select="emit('logout')">{{ labels.logout }}</UiDropdownMenuItem>
       </UiDropdownMenuContent>

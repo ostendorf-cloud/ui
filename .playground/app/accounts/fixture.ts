@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+import { decodePicture, drawCrop } from '#ui/accounts/picture'
+import { displayName } from '#ui/accounts/actions'
 import { AccountError, type AccountConfig } from '#ui/accounts/client'
 const provider = { id: 'demo', display_name: 'Example ID' }
-const account = { id: 'example', email: 'reader@example.com' }
+const account = { id: '01945000-1234-7001-8000-012345678901', email: 'reader@example.com' }
 const challenge = { challenge: 'a'.repeat(43), expires_at: '2031-01-01T00:00:00Z' }
 const empty = (status = 204) => new Response(null, { status })
 const json = (value: unknown, status = 200) => Response.json(value, { status })
@@ -18,6 +20,18 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     failed = false
   const subjects = new Set(mode === 'mixed' ? ['sample', 'second'] : [])
   let keys: { id: string; name: string; scope: string }[] = []
+  let picture: Blob | undefined
+  let rejected = false
+  const profile = {
+    account_id: account.id,
+    email: account.email,
+    display_name: null as string | null,
+    picture_version: null as string | null,
+  }
+  function saved() {
+    document.cookie = 'demo-csrf=' + ++csrf + '; SameSite=Strict; Path=/'
+    return json(profile)
+  }
   let csrf = 0
   let nextKey = 1
   let failRead = false
@@ -69,7 +83,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         failed = true
         return problem(500, 'other')
       }
-      const body = request.body ? await request.json() : {}
+      const upload = route === 'PUT accounts/current/profile/picture'
+      const body = request.body && !upload ? await request.json() : {}
       const protectedWrite =
         request.method !== 'GET' && /^(accounts|sessions)\/current/.test(route.split(' ')[1]!)
       if (
@@ -83,7 +98,59 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         return problem(401, 'unauthorized')
       }
       if (protectedWrite && mode === 'missing') return problem(404, 'invalid')
+      if (route.includes('accounts/current/profile') && !signed) return problem(401, 'unauthorized')
+      if (route.startsWith('GET accounts/' + account.id + '/pictures/')) {
+        if (
+          !signed ||
+          !picture ||
+          route !== 'GET accounts/' + account.id + '/pictures/' + profile.picture_version
+        )
+          return problem(404, 'missing')
+        return new Response(picture, {
+          headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-cache' },
+        })
+      }
       switch (route) {
+        case 'GET accounts/current/profile':
+          return json(profile)
+        case 'PUT accounts/current/profile': {
+          if (mode === 'profileRetry' && !rejected) {
+            rejected = true
+            return problem(400, 'invalid')
+          }
+          const name = body.display_name
+          if (name !== null && (typeof name !== 'string' || !displayName(name)))
+            return problem(400, 'invalid')
+          profile.display_name = name === null ? null : displayName(name)!
+          if (mode === 'profileSlow') {
+            await new Promise((resolve) => setTimeout(resolve, 900))
+            return json(profile)
+          }
+          return saved()
+        }
+        case 'PUT accounts/current/profile/picture': {
+          const file = await request.blob()
+          if (!['image/jpeg', 'image/webp', 'image/png'].includes(file.type))
+            return problem(415, 'media')
+          const image = await decodePicture(new File([file], 'picture', { type: file.type }))
+          if (image === 'large') return problem(413, 'large')
+          if (image === 'invalidPicture') return problem(400, 'invalid')
+          const canvas = document.createElement('canvas')
+          canvas.width = canvas.height = 256
+          drawCrop(canvas, image, 50, 50, 100)
+          image.close()
+          const jpeg = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve, 'image/jpeg'),
+          )
+          if (!jpeg) return problem(500, 'other')
+          picture = jpeg
+          profile.picture_version = crypto.randomUUID()
+          return saved()
+        }
+        case 'DELETE accounts/current/profile/picture':
+          picture = undefined
+          profile.picture_version = null
+          return saved()
         case 'GET sign-in-methods':
           return json({
             password: mode !== 'mixed',

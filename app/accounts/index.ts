@@ -8,13 +8,21 @@ import {
   type AccountLabels,
   type Command,
   type Snapshot,
+  type ProfileChange,
 } from './actions'
 import { AccountError, type AccountConfig, type Schema } from './client'
 import { operations, type Result, type Values } from './operations'
 
 export type { AccountConfig, Schema } from './client'
 export { accountClient } from './client'
-export type { AccountActions, AccountLabels, Command } from './actions'
+export type {
+  AccountActions,
+  AccountLabels,
+  Command,
+  ProfileAccount,
+  ProfileLabels,
+  ProfileChange,
+} from './actions'
 
 export type MailLink = { action: 'confirmEmail' | 'reset'; token: string }
 
@@ -67,9 +75,11 @@ export function useAccounts(
       ...providers.map((p) => ({ id: 'provider:' + p.id, label: p.display_name })),
     ]
   })
+  const profileIssue = ref<'invalidName' | 'invalidPicture' | 'large'>()
   const message = computed(() => {
     const l = labels()
     if (pending.value) return l.pending
+    if (profileIssue.value && l.editor) return l.editor[profileIssue.value]
     const e = problem.value
     if (e instanceof AccountError) {
       if (!e.status && (e.code === 'unsupported' || e.code === 'canceled')) return l[e.code]
@@ -79,7 +89,49 @@ export function useAccounts(
       return l.canceled
     return e ? l.error : notice.value ? l[notice.value] : ''
   })
+  async function saveProfile(change: ProfileChange) {
+    const s = snapshot.value
+    if (
+      !labels().editor ||
+      !s?.account ||
+      pending.value ||
+      selected.value ||
+      result.value.secret ||
+      result.value.codes
+    )
+      return false
+    const version = generation
+    clear()
+    pending.value = true
+    try {
+      const account = await api.saveProfile(change)
+      if (version !== generation) return false
+      if (account.id !== s.account.id) {
+        await reload()
+        return false
+      }
+      snapshot.value = { ...s, account }
+      notice.value = 'success'
+      return true
+    } catch (error) {
+      if (version !== generation) return false
+      if (error instanceof AccountError) {
+        if (error.status === 401) {
+          await reload()
+          return false
+        }
+        if (error.code === 'invalid' || error.code === 'media')
+          profileIssue.value = 'name' in change ? 'invalidName' : 'invalidPicture'
+        if (error.code === 'large') profileIssue.value = 'large'
+      }
+      problem.value = error
+      return false
+    } finally {
+      if (version === generation) pending.value = false
+    }
+  }
   function clear() {
+    profileIssue.value = undefined
     selected.value = undefined
     result.value = {}
     challenge = ''
@@ -95,7 +147,7 @@ export function useAccounts(
     try {
       controller?.abort()
       controller = new AbortController()
-      api = operations(config, controller.signal)
+      api = operations(config, controller.signal, !!labels().editor)
       const next = await api.load(actions())
       if (version === generation) snapshot.value = next
     } catch (error) {
@@ -260,6 +312,7 @@ export function useAccounts(
     choose,
     dismiss,
     submit,
+    saveProfile,
   })
 }
 export type AccountState = ReturnType<typeof useAccounts>

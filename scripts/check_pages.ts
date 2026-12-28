@@ -94,7 +94,7 @@ const browser = await chromium.launch()
 try {
   for (const path of paths) {
     const report = (problem: string) => problems.push(`${path}: ${problem}`)
-    const page = await browser.newPage()
+    const page = await browser.newPage({ hasTouch: path === '/custom' })
     // No server: every request is answered from the build directory.
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url())

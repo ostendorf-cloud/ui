@@ -72,6 +72,7 @@ Use one panel per app shell. It shows sign-in when signed out and the profile me
   :locales="locales"
   @navigate="openAccount"
   @account="updateAccount"
+  @profile="updateIdentity"
   @locale="switchLocale"
 />
 ```
@@ -89,11 +90,29 @@ The panel emits `account` with the current account when its ID changes and with 
 
 While the first reads run, the panel announces progress. A failed read offers retry. A challenge keeps sign-in open until the user enters an authenticator or recovery code. A credential change can ask for fresh proof. Deletion always requires proof and confirmation. A successful request disables access and leaves cleanup pending. Copy recovery codes and new API keys before closing the dialog. If the account refresh fails, the dialog still shows the issued value. Close it and retry the refresh. If two identities have the same provider and email, compare their subject IDs before unlinking one. Compare key IDs before revoking a key with the same name and scope as another key.
 
+Supply `labels.editor` to enable the Profile section. Use [the English and German sets](../.playground/app/accounts/labels.ts) for the complete `ProfileLabels` keys. The panel emits `profile` with a `ProfileAccount` when the saved name or picture version changes for the same ID. Both events carry the optional `displayName`, `pictureUrl` and `pictureVersion` when available.
+
 ### Account controls
 
-`CustomAccountProfile` takes `email` when signed in and requires `pending`, `labels`, `locale` and `locales`. It emits `navigate`, `logout` and `locale`. It stores an explicit choice under `ui-locale`.
+`CustomAccountProfile` takes `email` when signed in and requires `pending`, `labels`, `locale` and `locales`. It emits `navigate`, `logout` and `locale`. It stores an explicit choice under `ui-locale`. Pass `accountId` for an avatar and optionally `displayName` and `pictureUrl`. The menu shows the full email once when the name is absent.
+
+`CustomProfileEditor` takes the signed-in `account`, the shared `state` from `useAccounts`, the editor `labels` and a translated `cancel` label. Key it by account ID. It calls `state.saveProfile` for each save. Clearing sends a null name. Choosing a picture lets the person pan and zoom locally. Only Save uploads the square.
 
 `CustomAccountActions` takes `commands`, `labels` and `pending`. It emits `choose` with an offered command. `CustomAccountForm` takes `command`, `state` and `labels` inside the dialog and emits `submit` with the fields and selected verification method. See [the panel](../app/components/custom/CustomAccounts.vue) for the bindings and [the demo](../.playground/app/accounts/DemoAccounts.vue) for two language sets.
+
+## CustomAvatar
+
+Pass a stable `accountId` and the visible name or full email as `identity`. Supply an authorized same-origin `pictureUrl` when available. Change the URL to retry a failed load. Missing and failed pictures show the first grapheme of the first and last words, or one for a single word. The ID selects the primary or secondary token pair in both themes. Check contrast again after overriding these colors.
+
+```vue
+<CustomAvatar
+  :account-id="person.id"
+  :identity="person.displayName || person.email"
+  :picture-url="person.pictureUrl"
+/>
+```
+
+The standalone image has the identity as its accessible name. Add `decorative` beside visible identity text.
 
 ## Site
 
