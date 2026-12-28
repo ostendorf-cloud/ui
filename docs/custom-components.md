@@ -4,6 +4,42 @@ The own components live in `app/components/custom/` and have the prefix `Custom`
 
 An own component wraps an upstream component. [Components of the library](components.md) says which one replaces which. Where a table below says an attribute passes through, the wrapper has one root component, so every attribute and every event listener you set lands on the upstream component.
 
+## CustomAccounts
+
+Use one panel per app shell. It shows sign-in when signed out and the profile menu, security settings and enabled account actions after sign-in. [Connect the panel](using-in-an-app.md#accounts) to the app's account mount.
+
+```vue
+<CustomAccounts
+  :config="{ mount: '/auth', csrfCookie: '__Host-example-csrf', authorize }"
+  :actions="{ apiKeys: false }"
+  :labels="accountLabels"
+  :locale="locale"
+  :locales="locales"
+  @navigate="openAccount"
+  @account="updateAccount"
+  @locale="switchLocale"
+/>
+```
+
+| Prop      | Type                             | Default     | Description                                                                                                                                                |
+| --------- | -------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config`  | `AccountConfig`                  | required    | Same-origin mount, readable cookie name and provider navigation. Keep this configuration stable for the panel's lifetime.                                  |
+| `labels`  | `AccountLabels`                  | required    | Translated field and button names, feedback and a `problems` map keyed by Problem code. Unknown codes and HTTP 404 use `error`.                            |
+| `locale`  | `string`                         | required    | Active language tag                                                                                                                                        |
+| `locales` | `{code: string, name: string}[]` | required    | Available languages with their own names                                                                                                                   |
+| `actions` | `AccountActions`                 | all enabled | Set `deletion`, `apiKeys`, `totpSetup` or `confirmationMail` to false to omit that action and its requests. Existing authenticator challenges still apply. |
+| `mail`    | Return value of `takeMailLink`   | absent      | Confirmation or reset link for this mount. The user submits the form to redeem it.                                                                         |
+
+The panel emits `account` with the current account when its ID changes and with undefined on sign-out. It emits `navigate` for the account menu item and `locale` with the chosen code. The app supplies both routes.
+
+While the first reads run, the panel announces progress. A failed read offers retry. A challenge keeps sign-in open until the user enters an authenticator or recovery code. A credential change can ask for fresh proof. Deletion always requires proof and confirmation. A successful request disables access and leaves cleanup pending. Copy recovery codes and new API keys before closing the dialog.
+
+### Account controls
+
+`CustomAccountProfile` takes `email` when signed in and requires `pending`, `labels`, `locale` and `locales`. It emits `navigate`, `logout` and `locale`. It stores an explicit choice under `ui-locale`.
+
+`CustomAccountActions` takes `commands`, `labels` and `pending`. It emits `choose` with an offered command. `CustomAccountForm` takes `command`, `state` and `labels` inside the dialog and emits `submit` with the fields and selected verification method. See [the panel](../app/components/custom/CustomAccounts.vue) for the bindings and [the demo](../.playground/app/accounts/DemoAccounts.vue) for two language sets.
+
 ## Site
 
 How a site combines these is in [Shared parts of a site](using-in-an-app.md#shared-parts-of-a-site).

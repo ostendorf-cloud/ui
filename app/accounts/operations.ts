@@ -1,0 +1,233 @@
+// SPDX-License-Identifier: Apache-2.0
+import {
+  accountClient,
+  AccountError,
+  browserCredential,
+  checkResponse,
+  type AccountConfig,
+  type Schema,
+} from './client'
+import type { AccountActions, Command, Field, Operation, Snapshot } from './actions'
+
+export type Values = Partial<Record<Field, string>>
+export type Result = { challenge?: string; setup?: string; codes?: string[]; secret?: string }
+type Proof = Schema['CredentialProof']
+
+async function pages<T>(read: (cursor?: string) => Promise<{ items: T[]; next_cursor: string }>) {
+  const items: T[] = []
+  let cursor: string | undefined
+  do {
+    const page = await read(cursor)
+    items.push(...page.items)
+    cursor = page.next_cursor
+  } while (cursor)
+  return items
+}
+
+export function operations(config: AccountConfig, signal: AbortSignal) {
+  const api = accountClient(config, signal)
+  const header = { Origin: location.origin }
+  const params = { header }
+  const credential = config.credential ?? browserCredential
+  async function load(actions: AccountActions): Promise<Snapshot> {
+    const offered = (await api.GET('/v1/sign-in-methods')).data!
+    const snapshot: Snapshot = { offered, keys: [], passkeys: [] }
+    try {
+      snapshot.account = (await api.GET('/v1/sessions/current')).data!
+      const identities = await pages(async (cursor) => {
+        const { data } = await api.GET('/v1/accounts/current/sign-in-methods', {
+          params: { query: { cursor } },
+        })
+        snapshot.methods = data!
+        return data!.identities
+      })
+      snapshot.methods!.identities.items = identities
+      if (offered.passkey)
+        snapshot.passkeys = await pages(
+          async (cursor) =>
+            (await api.GET('/v1/accounts/current/passkeys', { params: { query: { cursor } } }))
+              .data!,
+        )
+      if (actions.apiKeys !== false)
+        snapshot.keys = await pages(
+          async (cursor) =>
+            (await api.GET('/v1/accounts/current/api-keys', { params: { query: { cursor } } }))
+              .data!,
+        )
+      return snapshot
+    } catch (error) {
+      if (error instanceof AccountError && error.status === 401)
+        return { offered, keys: [], passkeys: [] }
+      throw error
+    }
+  }
+
+  async function callback(
+    start: Schema['Authorization'],
+    expected: 200 | 202 | 204,
+  ): Promise<Result> {
+    signal.throwIfAborted()
+    const url = new URL(start.authorization_url)
+    if (url.protocol !== 'https:' || !config.authorize) throw new AccountError(0, 'unsupported')
+    const response = await config.authorize(url.href)
+    await checkResponse(response)
+    if (response.status === 202 && expected !== 204) {
+      const { challenge } = await response.json()
+      if (typeof challenge === 'string' && challenge) return { challenge }
+    }
+    if (response.status !== expected || expected === 202) throw new AccountError(0)
+    return {}
+  }
+
+  async function verify(operation: Operation, provider?: string) {
+    const deleting = operation === 'deletion'
+    if (provider) {
+      const start = deleting
+        ? await api.POST('/v1/accounts/current/deletion/oidc/start', { params, body: { provider } })
+        : await api.POST('/v1/accounts/current/credential-changes/oidc/start', {
+            params,
+            body: { provider, operation },
+          })
+      return (await callback(start.data!, 202)).challenge!
+    }
+    const start = deleting
+      ? await api.POST('/v1/accounts/current/deletion/passkeys/begin', { params })
+      : await api.POST('/v1/accounts/current/credential-changes/passkeys/begin', {
+          params,
+          body: { operation },
+        })
+    const body = (await credential(start.data!)) as Schema['Assertion']
+    const finish = deleting
+      ? await api.POST('/v1/accounts/current/deletion/passkeys/finish', { params, body })
+      : await api.POST('/v1/accounts/current/credential-changes/passkeys/finish', { params, body })
+    return finish.data!.challenge
+  }
+
+  async function run(cmd: Command, v: Values, proof: Proof, token: string): Promise<Result> {
+    const id = cmd.target!
+    const email = v.email!
+    const password = v.password ?? v.newPassword!
+    switch (cmd.action) {
+      case 'signup':
+        await api.POST('/v1/accounts', { params, body: { email, password } })
+        break
+      case 'login': {
+        const { data } = await api.POST('/v1/sessions', { params, body: { email, password } })
+        return 'challenge' in data! ? data : {}
+      }
+      case 'complete':
+        await api.POST('/v1/sessions/complete', { params, body: { ...proof, challenge: token } })
+        break
+      case 'logout':
+        await api.DELETE('/v1/sessions/current', { params })
+        break
+      case 'change_password':
+        await api.POST('/v1/accounts/current/password', {
+          params,
+          body: { ...proof, new_password: password },
+        })
+        break
+      case 'sendMail':
+        await api.POST('/v1/accounts/current/email-confirmation', { params })
+        break
+      case 'confirmEmail':
+        await api.POST('/v1/email-confirmations/confirm', { params, body: { token } })
+        break
+      case 'resetRequest':
+        await api.POST('/v1/password-resets', { params, body: { email } })
+        break
+      case 'reset':
+        await api.POST('/v1/password-resets/confirm', {
+          params,
+          body: { token, newPassword: password },
+        })
+        break
+      case 'setup_totp': {
+        const { data } = await api.POST('/v1/accounts/current/totp-enrollments', {
+          params,
+          body: proof,
+        })
+        return { setup: data!.provisioning_uri }
+      }
+      case 'confirmTotp': {
+        const { data } = await api.POST('/v1/accounts/current/totp-enrollments/confirm', {
+          params,
+          body: { totp_code: v.otp! },
+        })
+        return { codes: data!.recovery_codes }
+      }
+      case 'regenerate_codes': {
+        const { data } = await api.POST('/v1/accounts/current/totp/recovery-codes', {
+          params,
+          body: proof,
+        })
+        return { codes: data!.recovery_codes }
+      }
+      case 'disable_totp':
+        await api.POST('/v1/accounts/current/totp/disable', { params, body: proof })
+        break
+      case 'create_api_key': {
+        const { data } = await api.POST('/v1/accounts/current/api-keys', {
+          params,
+          body: { ...proof, name: v.name!, scope: v.scope! },
+        })
+        return { secret: data!.secret }
+      }
+      case 'revoke':
+        await api.DELETE('/v1/accounts/current/api-keys/{id}', { params: { header, path: { id } } })
+        break
+      case 'passkey': {
+        const start = await api.POST('/v1/sessions/passkeys/begin', { params })
+        const body = (await credential(start.data!)) as Schema['Assertion']
+        const { data } = await api.POST('/v1/sessions/passkeys/finish', { params, body })
+        return 'challenge' in data! ? data : {}
+      }
+      case 'register_passkey': {
+        const start = await api.POST('/v1/accounts/current/passkeys/registration/begin', {
+          params,
+          body: proof,
+        })
+        const body = (await credential(start.data!)) as Schema['Attestation']
+        await api.POST('/v1/accounts/current/passkeys/registration/finish', { params, body })
+        break
+      }
+      case 'remove_passkey':
+        await api.DELETE('/v1/accounts/current/passkeys/{credentialId}', {
+          params: { header, path: { credentialId: id } },
+          body: proof,
+        })
+        break
+      case 'provider':
+        return callback(
+          (await api.POST('/v1/sessions/oidc/start', { params, body: { provider: id } })).data!,
+          200,
+        )
+      case 'link_oidc':
+        return callback(
+          (
+            await api.POST('/v1/accounts/current/oidc/start', {
+              params,
+              body: { provider: id, ...proof },
+            })
+          ).data!,
+          204,
+        )
+      case 'unlink_oidc':
+        await api.POST('/v1/accounts/current/oidc/unlink', {
+          params,
+          body: { provider: id, subject: cmd.subject!, ...proof },
+        })
+        break
+      case 'deletion': {
+        const { response } = await api.POST('/v1/accounts/current/deletion', {
+          params,
+          body: proof,
+        })
+        if (response.status !== 202) throw new AccountError(0)
+        break
+      }
+    }
+    return {}
+  }
+  return { load, run, verify }
+}

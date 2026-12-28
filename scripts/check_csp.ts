@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { checkAccountKeyboard } from './check_accounts.ts'
 
 // Serves the built playground under the Content-Security-Policy of static-server 0.2.0 and drives the
 // header controls, the chart page, the page /csp and the dialog footer on /custom in Chromium. It
@@ -594,6 +595,7 @@ try {
   if (viewport) await page.setViewportSize(viewport)
   await page.keyboard.press('Escape')
   await footer.waitFor({ state: 'detached' })
+  await checkAccountKeyboard(page)
 
   // Self-test: a style element added at run time must be blocked.
   const before = violations.length

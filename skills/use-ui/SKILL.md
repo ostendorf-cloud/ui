@@ -18,6 +18,13 @@ license: Apache-2.0
 - Put Cancel first in dialogs. Pass `closeLabel` to `CustomDialogFooter`.
 - Group language and theme switches in `CustomHeaderControls`.
 
+## Accounts
+
+- Follow [account setup](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#accounts) for the mount, CSRF cookie, enabled actions and session changes.
+- Pass translated labels to `CustomAccounts`.
+- Route `navigate` and `locale` in the app.
+- Reuse `ui-locale` and retire the app's language cookie during migration.
+
 ## Parts of a site
 
 - Follow [Shared parts of a site](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#shared-parts-of-a-site) for locale, start page, header, footer and legal pages.

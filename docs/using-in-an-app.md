@@ -72,6 +72,18 @@ export default defineNuxtConfig({
 
 `UiSidebarProvider` brings its own provider, so tooltips inside it work without this one.
 
+## Accounts
+
+Mount accounts-go v0.1.0 at a path on the app's HTTPS origin. For example, a mount of `/auth` places the public methods read at `/auth/v1/sign-in-methods`. Set `csrfCookie` to the readable CSRF cookie name configured in the handler. The client reads it again for each protected write and copies the value to `X-CSRF-Token`. The browser manages the HttpOnly session cookie.
+
+1. Add [CustomAccounts](custom-components.md#customaccounts) to the app shell. Import the configuration and label types from `#ui/accounts`. Translate every label and map Problem codes in `labels.problems`. Keep secrets out of logs, storage and server-rendered state.
+2. Match `actions` to the app's deletion, API key, authenticator setup and confirmation mail settings. Omitted entries default to true. The public and account methods reads determine the remaining choices, including provider IDs and removable identities.
+3. For providers, pass `config.authorize(url)`. The app takes the browser to the returned HTTPS authorization URL and supplies the backend callback as a `Promise<Response>` to the waiting panel. Preserve status and body, including a 202 challenge and an empty 204 for linking. Reject cancellation with an AbortError. The API returns JSON or an empty response directly. Arrange this handoff in the app before enabling providers. Keep callback parameters out of logs.
+4. On the app's mail landing page, call `takeMailLink('reset')` or `takeMailLink('confirmEmail')` from `#ui/accounts` immediately in the browser. Pass its result as `mail`. The helper removes the token fragment from history. Keep third-party scripts off this page.
+5. Handle `navigate` and `locale` in the router. For a route without a language, call `preferredLocale(['en-US', 'de-DE'], 'en-US')` from `#ui/locale`. It checks the stored choice, browser languages and default in order. If storage is blocked, the localized route still carries the choice. Alert Board, Solobill and Inbox Agent each retire their previous language cookie in their own app migration.
+
+For a separate layout, call `useAccounts(config, () => labels.value, () => actions.value)` once in setup and share the returned state in that app. It loads on mount. Bind `choices` to the action list, call `choose` with the selected command, then `submit` or `dismiss`. Use `reload` after an external session change. Password change, reset, sign-out and accepted deletion clear the account. The lower-level `accountClient(config)` supplies typed HTTP operations without the panel's action guards.
+
 ## Shared parts of a site
 
 The layer has parts that every site needs. Each one is optional: a site or an app switches it on by using it, and an update changes nothing for an app that uses none.
