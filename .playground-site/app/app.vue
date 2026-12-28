@@ -6,6 +6,7 @@ import { preferredLocale } from '#ui/locale'
 const config = useRuntimeConfig().public
 const { locale, t, pathIn } = useSite()
 const versionedFooter = computed(() => ({
+  docsUrl: ownLinks.value.length ? 'https://example.com/guide' : '',
   version: {
     kind: 'release' as const,
     value: '0.4.0',

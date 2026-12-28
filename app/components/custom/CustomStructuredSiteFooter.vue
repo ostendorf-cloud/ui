@@ -80,7 +80,7 @@ const groups = computed(() => [
         <p class="text-base font-medium">{{ product.name }}</p>
         <p class="text-muted-foreground">{{ product.line }}</p>
       </div>
-      <div class="hidden min-w-0 flex-wrap items-start gap-x-6 gap-y-2 has-[nav]:flex">
+      <div class="hidden min-w-0 flex-wrap items-baseline gap-x-6 gap-y-2 has-[nav]:flex">
         <nav
           v-for="(group, index) in groups"
           :key="index"

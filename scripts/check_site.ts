@@ -352,15 +352,20 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     const versions = page.locator('footer[data-versioned]')
     expect((await versions.count()) === 2, `${where}: missing versioned footer`)
     const { imprint_url, privacy_url, release_notes_url } = test.variables
+    const project = own.length ? ['https://example.com/guide'] : []
     const legal = [imprint_url, privacy_url].filter(Boolean)
     for (const footer of await versions.all()) {
       const items = footer.locator('nav li')
-      expect((await items.count()) === legal.length + 1, `${where}: wrong legal row length`)
+      expect(
+        (await items.count()) === project.length + legal.length + 1,
+        `${where}: wrong navigation item count`,
+      )
       const hrefs = await footer
         .locator('a')
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')))
       expect(
-        JSON.stringify(hrefs) === JSON.stringify([...legal, release_notes_url].filter(Boolean)),
+        JSON.stringify(hrefs) ===
+          JSON.stringify([...project, ...legal, release_notes_url].filter(Boolean)),
         `${where}: wrong links ${hrefs}`,
       )
       const item = items.last()
@@ -804,7 +809,9 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         footers.map((footer) => {
           const container = footer.firstElementChild!
           const row = container.querySelector(':scope > div:not(:has(p))')!
-          const links = Array.from(row.querySelectorAll('nav a'))
+          const links = Array.from(
+            row.querySelectorAll('nav li > a, nav li span[aria-hidden="true"]'),
+          ).filter((item) => item.getClientRects().length > 0)
           const tops = links.map((link) => {
             const range = document.createRange()
             range.selectNodeContents(link)
