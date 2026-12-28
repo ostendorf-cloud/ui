@@ -164,7 +164,7 @@ type AppVersion =
   | { kind: 'build'; value: string; label: string }
 ```
 
-By default the component renders nothing. A blank value has the same effect. Both footers place the version after the legal links and keep the row even when only the version remains.
+By default the component renders nothing. A blank value has the same effect. Both footers put project and legal links on one line when they fit. The groups wrap first, then the links within a group. Both footers place the version after the legal links and keep the row even when only the version remains.
 
 For a release, both `0.4.0` and `v0.4.0` appear as `v0.4.0`. The version links to `releaseNotesUrl` when supplied. If the address is blank or static-server removes the link, the version stays as text. Builds always show the original value as plain text, even for a tag such as `v0.4.0`. Supply the full translated `label` for screen readers.
 
@@ -175,7 +175,7 @@ For a release, both `0.4.0` and `v0.4.0` appear as `v0.4.0`. The version links t
 
 ### CustomStructuredSiteFooter
 
-The footer shows the product, documentation and source links, license sentence, imprint, privacy page and terms, then © with the current year and Simon Ostendorf. The browser updates the year if the build ran in an earlier year. Empty groups disappear. The footer has no slots or free text overrides.
+The footer shows the product, documentation and source links, imprint, privacy page and terms, optional version, license sentence, then © with the current year and Simon Ostendorf. The browser updates the year if the build ran in an earlier year. Empty groups disappear. The footer has no slots or free text overrides.
 
 | Prop                                                                         | Type                                          | Default     | Description                                                                                                            |
 | ---------------------------------------------------------------------------- | --------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -193,7 +193,7 @@ See [Header and footer](using-in-an-app.md#3-header-and-footer) for examples wit
 
 ### CustomSiteFooter
 
-The copyright line and two navigations: one with the own pages, the repository and the documentation, one with the imprint and the privacy page. A link shows when its address is set. It works with placeholders of static-server and with addresses that arrive later. Links open in the same tab.
+The slot and copyright move to their own line when the links need more room. The footer has two navigations: one with the own pages, the repository and the documentation, one with the imprint and the privacy page. A link shows when its address is set. It works with placeholders of static-server and with addresses that arrive later. Links open in the same tab.
 
 | Prop                                                           | Type                              | Default     | Description                                                                    |
 | -------------------------------------------------------------- | --------------------------------- | ----------- | ------------------------------------------------------------------------------ |

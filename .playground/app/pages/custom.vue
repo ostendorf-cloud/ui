@@ -174,12 +174,13 @@ const messages = ['One', 'Two', 'Three']
     </section>
 
     <section class="space-y-4">
-      <h2 class="text-lg font-medium">Site footer, with all links and with none</h2>
+      <h2 class="text-lg font-medium">Site footer</h2>
       <div class="rounded-md border">
         <CustomSiteFooter
           v-bind="{ ...footerLabels, ...footerLinks }"
           copyright="© 2026 Example"
           :version="release"
+          container-class="w-[min(91%,80rem)]"
           :links="[{ to: '/legal', label: 'Terms' }]"
         >
           <p>Own content</p>
@@ -190,6 +191,12 @@ const messages = ['One', 'Two', 'Three']
           copyright="© 2026 Example"
           :version="{ kind: 'build', value: '  ', label: 'Build' }"
         />
+        <CustomSiteFooter
+          v-bind="footerLabels"
+          :docs-url="footerLinks.docsUrl"
+          copyright="© 2026 Example"
+        />
+        <CustomSiteFooter v-bind="footerLabels" :version="release" copyright="© 2026 Example" />
         <CustomSiteFooter v-bind="footerLabels" copyright="© 2026 Example" />
       </div>
     </section>
@@ -236,6 +243,12 @@ const messages = ['One', 'Two', 'Three']
           v-bind="example.labels"
           :locale="example.locale"
           license="reserved"
+        />
+        <CustomStructuredSiteFooter
+          v-bind="example.labels"
+          :locale="example.locale"
+          license="reserved"
+          :version="{ kind: 'build', value: '2026.1', label: 'Build' }"
         />
       </div>
     </section>

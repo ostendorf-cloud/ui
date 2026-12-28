@@ -56,12 +56,12 @@ function navigation(label: string, links: [string, string][], version?: AppVersi
   const addresses = showVersion ? undefined : items.map((item) => item.url).join(' ')
   return [{ label, items, version, addresses }]
 }
-const sections = computed(() => ({
-  project: navigation(props.linksLabel, [
+const groups = computed(() => [
+  ...navigation(props.linksLabel, [
     [props.docsUrl, props.docsLabel],
     [props.repositoryUrl, props.repositoryLabel],
   ]),
-  legal: navigation(
+  ...navigation(
     props.legalLabel,
     [
       [props.imprintUrl, props.imprintLabel],
@@ -70,7 +70,7 @@ const sections = computed(() => ({
     ],
     props.version,
   ),
-}))
+])
 </script>
 
 <template>
@@ -80,27 +80,15 @@ const sections = computed(() => ({
         <p class="text-base font-medium">{{ product.name }}</p>
         <p class="text-muted-foreground">{{ product.line }}</p>
       </div>
-      <template v-for="(groups, section) in sections" :key="section">
-        <!-- Keep the plain name for prerendered pages where static-server removed the anchor. -->
-        <p v-if="section === 'legal'" class="text-muted-foreground">
-          {{ wording.prefix
-          }}<a
-            v-for="url in licenseUrl && wording.name ? [licenseUrl] : []"
-            :key="url"
-            :data-ss-any="url"
-            :href="url"
-            :class="cn(linkClass, 'peer text-foreground underline')"
-            >{{ wording.name }}</a
-          ><span v-if="wording.name" class="peer-[:any-link]:hidden">{{ wording.name }}</span
-          >.
-        </p>
+      <div class="hidden min-w-0 flex-wrap items-start gap-x-6 gap-y-2 has-[nav]:flex">
         <nav
           v-for="(group, index) in groups"
           :key="index"
+          class="min-w-0 max-w-full"
           :aria-label="group.label"
           :data-ss-any="group.addresses"
         >
-          <ul class="flex flex-wrap items-center gap-x-6">
+          <ul class="flex flex-wrap items-center gap-x-6 gap-y-2">
             <li v-for="item in group.items" :key="item.key" :data-ss-any="item.url">
               <a
                 :href="item.url"
@@ -113,7 +101,20 @@ const sections = computed(() => ({
             </li>
           </ul>
         </nav>
-      </template>
+      </div>
+      <!-- Keep the plain name for prerendered pages where static-server removed the anchor. -->
+      <p class="text-muted-foreground">
+        {{ wording.prefix
+        }}<a
+          v-for="url in licenseUrl && wording.name ? [licenseUrl] : []"
+          :key="url"
+          :data-ss-any="url"
+          :href="url"
+          :class="cn(linkClass, 'peer text-foreground underline')"
+          >{{ wording.name }}</a
+        ><span v-if="wording.name" class="peer-[:any-link]:hidden">{{ wording.name }}</span
+        >.
+      </p>
       <p class="text-muted-foreground" data-allow-mismatch="text">{{ copyright }}</p>
     </div>
   </footer>

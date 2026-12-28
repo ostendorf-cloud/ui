@@ -110,6 +110,7 @@ const choice = computed({
       </main>
       <CustomSiteFooter
         data-legacy
+        container-class="w-[min(91%,80rem)]"
         :links="ownLinks"
         :copyright="`© ${year} Example`"
         :repository-url="config.repositoryUrl"
