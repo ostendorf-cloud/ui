@@ -21,7 +21,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { chromium, expect } from '@playwright/test'
+import { chromium, expect, type Page } from '@playwright/test'
 import { colorModeKey } from '../app/color-mode.ts'
 
 const root = resolve(process.argv[2] ?? '.playground/.output/public')
@@ -161,7 +161,7 @@ async function read(path: string): Promise<Buffer | undefined> {
 
 const server = createServer(async (request, response) => {
   const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname)
-  const file = join(root, normalize(pathname))
+  const file = join(root, normalize(pathname.replace(/^\/app\//, '/')))
   let path = file
   if (file !== root && !file.startsWith(root + sep)) {
     response.writeHead(403).end()
@@ -185,6 +185,9 @@ const server = createServer(async (request, response) => {
     'content-type': types[extname(path)] ?? 'application/octet-stream',
   }
   if (extname(path) === '.html') {
+    if (pathname.startsWith('/app/')) {
+      body = Buffer.from(body.toString('utf8').replace('baseURL:"/"', 'baseURL:"/app/"'))
+    }
     const { scripts, styles } = inlineHashes(body.toString('utf8'))
     headers['content-security-policy'] = policy(scripts, styles)
   }
@@ -202,8 +205,7 @@ let splitterSteps = false
 let emptyReports = 0
 problems.push(...(await compareStyles(await (await fetch(`${origin}/csp`)).text())))
 const browser = await chromium.launch()
-try {
-  const page = await browser.newPage()
+async function monitor(page: Page) {
   await page.addInitScript(() => {
     document.addEventListener('securitypolicyviolation', (event) => {
       console.log(`CSP violation: ${event.violatedDirective} ${event.blockedURI}`)
@@ -228,7 +230,111 @@ try {
   page.on('response', (response) => {
     if (response.status() >= 400) problems.push(`${response.url()} answered ${response.status()}`)
   })
+}
+async function checkPictures(theme: 'dark' | 'light') {
+  const opposite = theme === 'dark' ? 'light' : 'dark'
+  const base = theme === 'dark' ? '/app' : ''
+  const page = await browser.newPage({
+    colorScheme: opposite,
+    reducedMotion: theme === 'dark' ? 'reduce' : 'no-preference',
+    viewport: { width: base ? 390 : 1280, height: 720 },
+  })
+  await monitor(page)
+  await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [
+    colorModeKey,
+    theme,
+  ] as const)
+  const requests: string[] = []
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.pathname.includes('footer-') || url.pathname.includes('rejected'))
+      requests.push(url.pathname)
+  })
+  const delay = Promise.withResolvers<boolean>()
+  await page.route('**/footer-*-preview.png', async (route) => {
+    await delay.promise
+    await route.continue()
+  })
+  await page.goto(origin + base + '/custom', { waitUntil: 'domcontentloaded' })
+  const trigger = (kind: string) => page.getByRole('button', { name: `Enlarge ${kind} footer` })
+  const site = trigger('site')
+  const preview = site.locator('img')
+  const path = (variant: string, size: string) => `${base}/footer-${variant}-${size}.png`
+  await expect(preview).toHaveAttribute('src', path(theme, 'preview'))
+  await page.evaluate(() => document.fonts.ready)
+  const geometry = () =>
+    site.evaluate((el) => [
+      el.clientWidth,
+      el.clientHeight,
+      el.closest('[data-slot="card"]')!.clientHeight,
+      el.closest('section')!.nextElementSibling!.getBoundingClientRect().top + scrollY,
+    ])
+  const before = await geometry()
+  expect(before[1]).toBeGreaterThan(0)
+  delay.resolve(true)
+  await page.waitForLoadState('networkidle')
+  expect(await geometry()).toEqual(before)
+  const wanted = [path(theme, 'preview'), path('default', 'preview')]
+  expect(requests.toSorted()).toEqual(wanted.toSorted())
+  async function expand(kind: string, variant: string, key: string) {
+    const button = trigger(kind)
+    const alt = await button.locator('img').getAttribute('alt')
+    expect(alt).toBeTruthy()
+    if (key === 'click') await button.click()
+    else {
+      await button.focus()
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Shift+Tab')
+      await expect(button).toBeFocused()
+      await expect(button).not.toHaveCSS('box-shadow', 'none')
+      await page.keyboard.press(key)
+    }
+    const dialog = page.getByRole('dialog', { name: `Enlarge ${kind} footer` })
+    const close = dialog.getByRole('button', { name: `Close ${kind} footer` })
+    const image = dialog.getByRole('img', { name: alt! })
+    await expect(image).toHaveAttribute('src', path(variant, 'full'))
+    await image.evaluate((el) => (el as HTMLImageElement).decode())
+    wanted.push(path(variant, 'full'))
+    expect(requests.toSorted()).toEqual(wanted.toSorted())
+    await expect(image).toBeInViewport({ ratio: 1 })
+    await expect(close).toBeInViewport({ ratio: 1 })
+    const closeBox = (await close.boundingBox())!
+    expect(closeBox.y + closeBox.height).toBeLessThan((await image.boundingBox())!.y)
+    await expect(image).toHaveCSS('object-fit', 'contain')
+    for (const layer of [dialog, page.locator('[data-slot="dialog-overlay"]')]) {
+      await expect(layer).toHaveCSS('animation-name', 'none')
+      await expect(layer).toHaveCSS('transition-duration', '0s')
+    }
+    for (const tab of ['Tab', 'Shift+Tab']) {
+      await page.keyboard.press(tab)
+      await expect(close).toBeFocused()
+    }
+    if (key === 'click') await close.click()
+    else await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(button).toBeFocused()
+    expect(await geometry()).toEqual(before)
+  }
+  await expand('site', theme, 'Enter')
+  await expand('tablet', 'default', 'click')
+  await page.getByRole('banner').getByRole('button', { name: 'Theme', exact: true }).first().click()
+  await page.getByRole('menuitemradio', { name: opposite, exact: false }).click()
+  await expect(preview).toHaveAttribute('src', path(opposite, 'preview'))
+  wanted.push(path(opposite, 'preview'))
+  await preview.evaluate((el) => (el as HTMLImageElement).decode())
+  expect(requests.toSorted()).toEqual(wanted.toSorted())
+  await expand('site', opposite, 'Space')
+  await page.context().close()
+}
 
+try {
+  await checkPictures('dark')
+  await checkPictures('light')
+  const page = await browser.newPage()
+  await monitor(page)
+  page.on('request', (request) => {
+    if (request.url().includes('rejected.png')) problems.push('requested a rejected picture')
+  })
   const theme = page.getByRole('button', { name: 'Theme', exact: true })
   const language = page.getByRole('button', { name: 'Language', exact: true })
   const german = page.locator('header button[aria-label="Language"] rect[fill="#000000"]')
@@ -435,6 +541,8 @@ try {
 
   // The components for which reka-ui adds a style element at run time.
   await page.goto(`${origin}/csp`, { waitUntil: 'networkidle' })
+  await expect(page.locator('[data-rejected] button:disabled')).toHaveCount(6)
+  await expect(page.locator('[data-rejected] img')).toHaveCount(0)
   const expectSheet = async (component: string) => {
     const style = page.locator(`[data-reka-${component}-viewport] + style`)
     if (!(await style.evaluate((element: HTMLStyleElement) => element.sheet !== null))) {

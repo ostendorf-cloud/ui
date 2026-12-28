@@ -402,6 +402,36 @@ Wraps `UiSidebarRail`. The prop `label` sets its accessible name and its title, 
 
 ## Dialogs and sheets
 
+### CustomExpandablePicture
+
+Copy the four `footer-light-*` and `footer-dark-*` PNG files from `.playground/public/` into your app’s `public/` directory. Put the picture inside a card.
+
+```vue
+<template>
+  <UiCard class="p-6">
+    <CustomExpandablePicture
+      preview-src="/footer-light-preview.png"
+      preview-dark-src="/footer-dark-preview.png"
+      full-src="/footer-light-full.png"
+      full-dark-src="/footer-dark-full.png"
+      :width="990"
+      :height="133"
+      alt="Project and legal links beside the copyright block"
+      open-label="Enlarge site footer"
+      close-label="Close site footer"
+    />
+  </UiCard>
+</template>
+```
+
+Pass positive numbers for the preview’s pixel `width` and `height`. The button fills the available width and reserves that ratio before hydration. Use the same dimensions for both previews.
+
+Pass strings for the other props. Translate `alt` for both images, `openLabel` for the button and dialog title, and `closeLabel` for the close button.
+
+Use local public paths for `previewSrc` and `fullSrc`. The component adds the app base once. Under `/app/`, `shot.png`, `/shot.png` and `/app/shot.png` all load `/app/shot.png`. Omit schemes, network paths, backslashes, whitespace, query strings, fragments and parent directory segments. The component rejects encoded separators and encoded dots too.
+
+After mount the preview follows the active site theme. In dark mode, optional `previewDarkSrc` and `fullDarkSrc` each fall back to their own default. The browser requests the full image only when you click the preview or press Enter or Space on it. The image scales to fit the viewport. Tab stays inside the dialog. Press Escape or use the close button to return focus to the preview.
+
 ### CustomDialogContent, CustomDialogScrollContent and CustomSheetContent
 
 They replace `UiDialogContent`, `UiDialogScrollContent` and `UiSheetContent`. Each hides the upstream close button and draws one with the label you pass. The default slot is the content. Every prop of the Reka UI `DialogContent` passes through, and so do its events: `escapeKeyDown`, `pointerDownOutside`, `focusOutside`, `interactOutside`, `openAutoFocus` and `closeAutoFocus`.

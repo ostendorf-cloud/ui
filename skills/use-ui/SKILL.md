@@ -46,6 +46,8 @@ license: Apache-2.0
 - Give `CustomSiteHeader` `docsUrl` and translated `docsLabel`.
 - Avoid duplicate links.
 - Put repository and app actions in `#controls`.
+- Give `CustomExpandablePicture` local preview and full paths, preview dimensions and translated alt, open and close labels. Pass dark paths only when they differ.
+- Let both footers wrap project and legal links together. Keep the license sentence below them.
 - Use `CustomStructuredSiteFooter` for the shared license sentence and copyright.
 - Check LICENSE and NOTICE. Use `license="Apache-2.0"` or `license="Elastic-2.0"` with `:product="{ name, line }"`.
 - Omit the product for `license="reserved"` (personal content).

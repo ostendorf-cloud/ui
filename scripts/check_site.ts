@@ -258,6 +258,22 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     await page.goto(`${site}${path}`, { waitUntil: 'networkidle' })
   }
 
+  async function checkPreview(page: Page, hydrated: boolean) {
+    const trigger = page.getByRole('button', { name: 'Fußzeile vergrößern' })
+    const box = await trigger.boundingBox()
+    expect(
+      !!box && box.width > 0 && Math.abs(box.height - (box.width * 133) / 990) < 1,
+      'preview ratio changed',
+    )
+    const images = trigger.locator('img')
+    expect((await images.count()) === Number(hydrated), 'preview must wait for hydration')
+    if (hydrated)
+      expect(
+        (await images.getAttribute('src')) === `${test.base}/footer-dark-preview.png`,
+        'unexpected dark preview',
+      )
+  }
+
   // The start pages: the script leads on, with query and fragment.
   const startPages = async () => {
     const choices: { languages: string[]; stored?: string; want: string }[] = [
@@ -306,6 +322,8 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     }
 
     const page = await open({ javaScriptEnabled: false })
+    await page.goto(`${site}/de-DE`)
+    await checkPreview(page, false)
     await page.goto(`${site}/imprint/`)
     await page.getByRole('link', { name: 'English' }).click()
     await page.waitForLoadState('networkidle')
@@ -826,10 +844,11 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
 
   // A browser in a later year than the build shows its own year, without a message.
   const laterYear = async () => {
-    const page = await open()
+    const page = await open({ colorScheme: 'dark' })
     await page.setViewportSize({ width: 360, height: 740 })
     await page.clock.setFixedTime(new Date('2041-06-15T12:00:00Z'))
     await load(page, '/de-DE')
+    await checkPreview(page, true)
     const footer = await page.locator('footer[data-legacy]').innerText()
     expect(footer.includes('© 2041 Example'), `in 2041 the footer says ${footer}`)
     await footerLinks(page, 'start in 2041', [`${test.base}/de-DE`])

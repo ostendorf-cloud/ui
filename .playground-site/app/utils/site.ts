@@ -8,6 +8,9 @@ export const siteLocales = [
 const words = {
   'de-DE': {
     home: 'Beispiel',
+    picture: 'Links in der Fußzeile',
+    enlarge: 'Fußzeile vergrößern',
+    closePicture: 'Bild schließen',
     terms: 'Nutzungsbedingungen',
     line: 'Rechnungen schreiben',
     start: 'Start',
@@ -28,6 +31,9 @@ const words = {
   },
   'en-US': {
     home: 'Example',
+    picture: 'Footer links',
+    enlarge: 'Enlarge footer',
+    closePicture: 'Close picture',
     terms: 'Terms',
     line: 'Write invoices',
     start: 'Start',
