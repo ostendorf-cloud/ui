@@ -21,7 +21,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     totp = server && scenario === 'change_password',
     passkey = mode === 'mixed',
     failed = false
-  const subjects = new Set(mode === 'mixed' ? ['sample', 'second'] : signed ? ['sample'] : [])
+  const linked = redirect && sessionStorage.getItem('demo-linked') === 'yes'
+  const subjects = new Set(mode === 'mixed' ? ['sample', 'second'] : linked ? ['sample'] : [])
   let keys: { id: string; name: string; scope: string }[] = []
   let picture: Blob | undefined
   let rejected = false
@@ -44,8 +45,13 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     if (mode === 'sessionLoss') signed = false
   }
   const limited = mode === 'restricted'
+  function linkProvider() {
+    subjects.add('sample')
+    sessionStorage.setItem('demo-linked', 'yes')
+  }
   function session(status = 200) {
     signed = true
+    if (scenario === 'login' && status === 200) linkProvider()
     if (redirect) sessionStorage.setItem('demo-flow', 'signed')
     document.cookie = 'demo-csrf=' + ++csrf + '; SameSite=Strict; Path=/'
     return json(account, status)
@@ -150,7 +156,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         failAfterWrite = result.headers.get('Demo-Fail-Read') === 'after-write'
         failed = result.headers.get('Demo-Fail-Read') === 'once'
         if (result.status === 200) session()
-        if (result.ok) subjects.add('sample')
+        if (scenario === 'link' && result.status === 204) linkProvider()
         if (signed) sessionStorage.setItem('demo-flow', 'signed')
         else sessionStorage.removeItem('demo-flow')
         return result
@@ -328,6 +334,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           failed = failAfterWrite
           if (body.provider !== provider.id || !subjects.delete(body.subject))
             return problem(400, 'invalid')
+          if (redirect) sessionStorage.removeItem('demo-linked')
           return empty()
         case 'POST accounts/current/deletion':
           if (body.current_password !== 'demo-password' && body.challenge !== challenge.challenge)

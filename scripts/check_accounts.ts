@@ -674,6 +674,29 @@ export async function checkProvider(page: Page, origin: string) {
     await button('Close').click()
     await expect(page).toHaveURL(home)
   }
+  await page.getByLabel('Account demo').selectOption('redirect')
+  const unlink = button('Unlink provider Example ID · reader@example.com · sample')
+  await button('Create account').click()
+  await dialog.getByLabel('Email', { exact: true }).fill('reader@example.com')
+  await dialog.getByLabel('New password').fill('demo-password')
+  await submit('Create account')
+  await expect(button('Profile')).toBeVisible()
+  await expect(unlink).toHaveCount(0)
+  for (const flow of ['refused', 'link']) {
+    scenario = flow
+    await button('Link provider Example ID').click()
+    await submit('Link provider')
+    await approve()
+    if (flow === 'refused') {
+      await expect(panel.getByRole('status')).toHaveText('You canceled the request.')
+      await button('Close').click()
+    }
+    await expect(page).toHaveURL(home)
+    await expect(button('Profile')).toBeVisible()
+    await expect(unlink).toHaveCount(flow === 'link' ? 1 : 0)
+    await clean()
+  }
+  await page.evaluate(() => sessionStorage.clear())
   const key = 'accounts:provider:/demo/auth'
   const context = {
     path: '/provider-return',
@@ -873,12 +896,13 @@ export async function checkProvider(page: Page, origin: string) {
   await expect(dialog).toHaveCount(0)
   await clean()
   scenario = 'afterUnlink'
-  await button('Unlink provider Example ID · reader@example.com · sample').click()
+  await unlink.click()
   await dialog.getByRole('combobox').selectOption('provider:demo')
   await submit('Unlink provider')
   await approve()
   await submit('Unlink provider')
   await retryRefresh()
+  await expect(unlink).toHaveCount(0)
   await page.evaluate(() => sessionStorage.removeItem('demo-flow'))
   scenario = 'signup'
   await start()

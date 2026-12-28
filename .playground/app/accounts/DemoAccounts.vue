@@ -45,7 +45,10 @@ watch(
   (value) => {
     saved.value = undefined
     providerReturn.value = undefined
-    if (value !== 'redirect') sessionStorage.removeItem('demo-flow')
+    if (value !== 'redirect') {
+      sessionStorage.removeItem('demo-flow')
+      sessionStorage.removeItem('demo-linked')
+    }
     const action = value === 'resetOther' ? 'reset' : value
     mail.value =
       action === 'confirmEmail' || action === 'reset'
@@ -90,8 +93,8 @@ const panel = ref<HTMLElement>()
     </UiNativeSelect>
     <p>Use demo-password for deletion, 123456 for the authenticator or abcde-23456 for recovery.</p>
     <CustomAccounts
-      :key="mode + revision"
       v-if="ready"
+      :key="mode + revision"
       :provider-return="providerReturn"
       :config="config"
       :labels="mode === 'legacy' ? { ...labels, editor: undefined } : labels"
