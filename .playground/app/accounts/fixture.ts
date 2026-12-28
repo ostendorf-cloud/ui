@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { decodePicture, drawCrop } from '#ui/accounts/picture'
 import { displayName } from '#ui/accounts/actions'
-import { AccountError, type AccountConfig } from '#ui/accounts/client'
+import { type Schema, AccountError, type AccountConfig } from '#ui/accounts/client'
 const provider = { id: 'demo', display_name: 'Example ID' }
 const account = { id: '01945000-1234-7001-8000-012345678901', email: 'reader@example.com' }
 const challenge = { challenge: 'a'.repeat(43), expires_at: '2031-01-01T00:00:00Z' }
@@ -25,6 +25,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   const subjects = new Set(mode === 'mixed' ? ['sample', 'second'] : linked ? ['sample'] : [])
   let keys: { id: string; name: string; scope: string }[] = []
   let picture: Blob | undefined
+  let invitationFailures = 0
   let rejected = false
   const profile = {
     account_id: account.id,
@@ -56,6 +57,19 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     document.cookie = 'demo-csrf=' + ++csrf + '; SameSite=Strict; Path=/'
     return json(account, status)
   }
+  const invitations: Schema['InvitationMetadata'][] = []
+  const only = mode === 'mailOnly'
+  const invited = mode.startsWith('invite')
+  const policy =
+    mode === 'closed' || mode === 'inviteClosed'
+      ? 'closed'
+      : mode === 'invitationOnly' || (invited && mode !== 'inviteOpen')
+        ? 'invitation_only'
+        : 'open'
+  let accepted = false
+  let resume = mode === 'mailResume'
+  if (mode.startsWith('manage') || ['inviteSigned', 'inviteMismatch', 'inviteProof'].includes(mode))
+    session()
   return {
     mount: '/demo/auth/',
     csrfCookie: 'demo-csrf',
@@ -70,6 +84,10 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           }
           if (url.endsWith('/proof')) return json(challenge, 202)
           subjects.add('sample')
+          if (mode === 'inviteProviderNew') {
+            accepted = true
+            return session()
+          }
           return json(challenge, 202)
         },
     async credential() {
@@ -162,7 +180,10 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         return result
       }
       const protectedWrite =
-        request.method !== 'GET' && /^(accounts|sessions)\/current/.test(route.split(' ')[1]!)
+        route === 'POST invitations' ||
+        route === 'POST invitations/accept' ||
+        route.startsWith('DELETE invitations/') ||
+        (request.method !== 'GET' && /^(accounts|sessions)\/current/.test(route.split(' ')[1]!))
       if (
         !path.startsWith('/demo/auth/v1/') ||
         request.credentials !== 'same-origin' ||
@@ -185,6 +206,126 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         return new Response(picture, {
           headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-cache' },
         })
+      }
+      if (
+        (mode === 'inviteRetry' && route === 'POST invitations/preview') ||
+        (mode === 'manageRetry' && route === 'GET invitations')
+      ) {
+        if (++invitationFailures <= 2) return problem(500, 'internal')
+      }
+      if (route === 'POST invitations/preview') {
+        const status: Schema['InvitationPreview']['status'] =
+          accepted && body.token
+            ? 'accepted'
+            : !body.token && !resume
+              ? 'invalid'
+              : mode === 'inviteMismatch' && signed
+                ? 'mismatch'
+                : mode === 'inviteProof' && body.confirmation !== 'c'.repeat(43)
+                  ? 'confirmation'
+                  : mode === 'inviteInvalid'
+                    ? 'invalid'
+                    : mode === 'inviteExpired'
+                      ? 'expired'
+                      : mode === 'inviteRevoked'
+                        ? 'revoked'
+                        : mode === 'inviteExhausted'
+                          ? 'exhausted'
+                          : 'open'
+        return json({
+          status,
+          inviter: 'Alex',
+          purpose: 'Example team',
+        } satisfies Schema['InvitationPreview'])
+      }
+      if (route === 'POST invitations/confirmations' || route === 'POST invitations')
+        requests.push(route + ' locale=' + body.locale)
+      if (route === 'POST invitations/confirmations') return empty(202)
+      if (route === 'POST invitations/accept') {
+        if (
+          !signed ||
+          (!body.token && !resume) ||
+          mode === 'inviteMismatch' ||
+          (mode === 'inviteProof' && !body.confirmation)
+        )
+          return problem(403, 'invitation_mismatch')
+        accepted = true
+        return empty()
+      }
+      if (route === 'GET invitations') {
+        if (mode === 'manageSlow') {
+          await new Promise((resolve) => setTimeout(resolve, 800))
+          return problem(403, 'forbidden')
+        }
+        if (mode === 'manageDenied' || (mode === 'manageLoss' && invitations.length))
+          return problem(403, 'forbidden')
+        if (new URL(request.url).searchParams.get('status') !== 'open')
+          return problem(400, 'invalid')
+        if (invitations.length && !new URL(request.url).searchParams.has('cursor'))
+          return json({ items: [], next_cursor: 'next' } satisfies Schema['InvitationPage'])
+        return json(page(invitations))
+      }
+      if (route === 'POST invitations') {
+        const input: Schema['InvitationInput'] = body
+        if (
+          !input.inviter ||
+          !input.purpose ||
+          JSON.stringify(input.payload) !==
+            JSON.stringify(
+              ['Read project', 'Projekt lesen'].includes(input.purpose)
+                ? { project: 2 }
+                : { team: 1 },
+            ) ||
+          (input.delivery === 'link' && input.email !== undefined) ||
+          !Date.parse(input.expires_at) ||
+          input.max_uses ||
+          (input.delivery === 'mail' && !input.email)
+        )
+          return problem(400, 'invalid')
+        const item: Schema['InvitationMetadata'] = {
+          id: account.id.slice(0, -2) + String(++nextKey).padStart(2, '0'),
+          inviter: input.inviter,
+          purpose: input.purpose,
+          delivery: input.delivery,
+          expires_at: input.expires_at,
+          created_at: new Date().toISOString(),
+          uses: 0,
+          max_uses: 1,
+        }
+        invitations.push(item)
+        return json(
+          {
+            invitation: item,
+            link:
+              input.delivery === 'link'
+                ? 'https://example.com/invite#' + 'm'.repeat(43)
+                : undefined,
+          } satisfies Schema['CreatedInvitation'],
+          201,
+        )
+      }
+      if (route.startsWith('DELETE invitations/')) {
+        const index = invitations.findIndex((item) => route.endsWith(item.id))
+        if (index < 0) return problem(404, 'missing')
+        invitations.splice(index, 1)
+        return empty()
+      }
+      if (
+        ['POST accounts', 'POST sessions/oidc/start', 'POST email-sign-ins'].includes(route) &&
+        invited &&
+        policy !== 'closed'
+      ) {
+        if (!body.invited_signup?.token) return problem(400, 'invalid')
+        resume = route === 'POST sessions/oidc/start' && mode === 'inviteOpen'
+      }
+      if (route === 'POST email-sign-ins') return empty(202)
+      if (route === 'POST email-sign-ins/confirm') {
+        if (
+          !body.token ||
+          ['mailInvalid', 'mailExpired', 'mailSuperseded', 'mailReused'].includes(mode)
+        )
+          return problem(400, 'invalid')
+        return mode === 'mailFactor' ? json(challenge, 202) : session()
       }
       switch (route) {
         case 'GET accounts/current/profile':
@@ -233,11 +374,14 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             return problem(500, 'other')
           }
           return json({
-            password: mode !== 'mixed',
-            signup: !limited,
-            password_reset: !limited,
-            passkey: !limited,
-            providers: limited || mode === 'mixed' ? [] : [provider],
+            password: !only && mode !== 'mixed',
+            signup_mode: limited || mode === 'legacy' ? undefined : policy,
+            email_sign_in:
+              mode.startsWith('mail') || invited || mode === 'closed' || mode === 'invitationOnly',
+            signup: !limited && policy === 'open',
+            password_reset: !only && !limited,
+            passkey: !only && !limited,
+            providers: only || limited || mode === 'mixed' ? [] : [provider],
           })
         case 'GET sessions/current':
           return signed ? json(account) : problem(401, 'unauthorized')

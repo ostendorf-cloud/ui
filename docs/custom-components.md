@@ -86,7 +86,15 @@ Use one panel per app shell. It shows sign-in when signed out and the profile me
 | `locales`        | `{code: string, name: string}[]` | required    | Available languages with their own names                                                                                                                   |
 | `actions`        | `AccountActions`                 | all enabled | Set `deletion`, `apiKeys`, `totpSetup` or `confirmationMail` to false to omit that action and its requests. Existing authenticator challenges still apply. |
 | `providerReturn` | `ProviderReturn`                 | absent      | Single-use result from [provider redirects](using-in-an-app.md#provider-redirects). Pass it on mount.                                                      |
-| `mail`           | `MailLink`                       | absent      | Confirmation or reset link for this mount. The user submits the form to redeem it.                                                                         |
+| `mail`           | `MailLink`                       | absent      | Email confirmation, reset, sign-in, invitation or independent confirmation proof for this mount.                                                           |
+| `destination`    | `string`                         | absent      | Localized destination for an invitation.                                                                                                                   |
+| `manager`        | `InvitationManager`              | absent      | Public inviter name and permitted purpose and payload choices for the signed-in issuer.                                                                    |
+
+Supply `labels.access` for email sign-in and the open, invitation-only and closed registration messages. Supply both `labels.access` and `labels.invitations` for [invitation links and management](using-in-an-app.md#invitations-and-email-sign-in). Both groups are optional. Older servers can still use the boolean `signup` flag.
+
+`CustomAccountInvitation` uses the panel's `state`, `labels` and optional `destination`. It emits `switchAccount` to sign out. A preview shows the public inviter and purpose, the current account and any need to confirm an address. An invalid, expired, used or revoked invitation shows only its status. An existing account needs a separate acceptance click.
+
+`CustomAccountInvitations` takes `config`, `manager`, `labels` and `locale`. The panel reloads the session on `lost`. The list shows open invitations and local expiry times. You can retry failed reads. A permission denial clears the list and the link. Copy a new link before leaving or making another change. If copying fails, select the link and copy it manually.
 
 The panel emits `account` with the current account when its ID changes and with undefined on sign-out. It emits `navigate` for the account menu item and `locale` with the chosen code. The app supplies both routes.
 

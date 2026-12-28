@@ -61,6 +61,9 @@ export function accountClient(config: AccountConfig, signal?: AbortSignal) {
         !(
           schemaPath === '/v1/oidc/results' ||
           schemaPath.startsWith('/v1/accounts/current/') ||
+          schemaPath === '/v1/invitations' ||
+          schemaPath === '/v1/invitations/{id}' ||
+          schemaPath === '/v1/invitations/accept' ||
           schemaPath === '/v1/sessions/current'
         )
       )

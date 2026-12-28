@@ -8,7 +8,9 @@ export interface AccountActions {
   confirmationMail?: boolean
 }
 export type Operation = Schema['CredentialOperation'] | 'deletion'
+type MailAction = 'mailRequest' | 'mailLogin'
 export type Action =
+  | MailAction
   | Operation
   | 'login'
   | 'signup'
@@ -62,7 +64,7 @@ export type ProfileAccount = Schema['Account'] & {
 }
 export type ProfileChange = { name: string | null } | { picture: Blob | null }
 export type AccountLabels = Record<
-  | Action
+  | Exclude<Action, MailAction>
   | Field
   | 'retry'
   | 'pending'
@@ -92,7 +94,40 @@ export type AccountLabels = Record<
   | 'emptyPasskeys'
   | 'signedOut',
   string
-> & { editor?: ProfileLabels; problems: Record<string, string> }
+> & {
+  access?: Record<
+    MailAction | 'inbox' | 'invalidMail' | 'closed' | 'invitation_only' | 'open' | 'combined',
+    string
+  >
+  invitations?: Record<
+    | Schema['InvitationPreview']['status']
+    | 'from'
+    | 'destination'
+    | 'purpose'
+    | 'accept'
+    | 'request'
+    | 'proof'
+    | 'paste'
+    | 'manage'
+    | 'delivery'
+    | 'mail'
+    | 'link'
+    | 'expires'
+    | 'create'
+    | 'copy'
+    | 'copied'
+    | 'copyFailed'
+    | 'empty'
+    | 'revoke'
+    | 'denied'
+    | 'switchAccount'
+    | 'apply'
+    | 'sent',
+    string
+  >
+  editor?: ProfileLabels
+  problems: Record<string, string>
+}
 export type Snapshot = {
   offered: Schema['OfferedMethods']
   account?: ProfileAccount
@@ -100,7 +135,18 @@ export type Snapshot = {
   keys: Schema['APIKey'][]
   passkeys: Schema['Passkey'][]
 }
-export function commands(s: Snapshot, actions: AccountActions, mail?: 'reset' | 'confirmEmail') {
+export function commandLabel(labels: AccountLabels, action: Action) {
+  return action === 'mailLogin' || action === 'mailRequest'
+    ? labels.access![action]
+    : labels[action]
+}
+export function commands(
+  s: Snapshot,
+  actions: AccountActions,
+  mail?: string,
+  access = false,
+  invited = false,
+) {
   const list: Command[] = []
   const add = (action: Action, target?: string, detail?: string, subject?: string) =>
     list.push({ action, target, detail, subject })
@@ -111,7 +157,14 @@ export function commands(s: Snapshot, actions: AccountActions, mail?: 'reset' | 
   if (mail === 'confirmEmail' && actions.confirmationMail !== false) add(mail)
   if (!methods) {
     if (offered.password) add('login')
-    if (offered.password && offered.signup) add('signup')
+    if (access && offered.email_sign_in) add(mail === 'mailLogin' ? 'mailLogin' : 'mailRequest')
+    if (
+      offered.password &&
+      (offered.signup_mode
+        ? offered.signup_mode === 'open' || (offered.signup_mode === 'invitation_only' && invited)
+        : offered.signup)
+    )
+      add('signup')
     if (offered.password_reset) add('resetRequest')
     if (offered.passkey) add('passkey')
     for (const p of offered.providers) add('provider', p.id, p.display_name)
@@ -157,6 +210,7 @@ export function fields(action: Action): Field[] {
     case 'change_password':
     case 'reset':
       return ['newPassword']
+    case 'mailRequest':
     case 'resetRequest':
       return ['email']
     case 'create_api_key':

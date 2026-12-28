@@ -14,13 +14,61 @@ const locale = ref<string>(preferredLocale(['en-US', 'de-DE'], 'en-US'))
 const locales = [
   { code: 'en-US', name: 'English' },
   { code: 'de-DE', name: 'Deutsch' },
+  { code: 'de-AT', name: 'Deutsch (Österreich)' },
+]
+const examples = [
+  'mailOnly',
+  'mailMixed',
+  'mailLogin',
+  'mailFactor',
+  'mailInvalid',
+  'mailExpired',
+  'mailReused',
+  'mailSuperseded',
+  'mailResume',
+  'closed',
+  'invitationOnly',
+  'invite',
+  'inviteOpen',
+  'inviteProviderNew',
+  'inviteClosed',
+  'inviteSigned',
+  'inviteMismatch',
+  'inviteProof',
+  'inviteInvalid',
+  'inviteExpired',
+  'inviteRevoked',
+  'inviteExhausted',
+  'inviteRetry',
+  'manage',
+  'manageDenied',
+  'manageLoss',
+  'manageRetry',
+  'manageSlow',
 ]
 const mode = ref('full')
 const saved = shallowRef<ProfileAccount>()
 const sessions = ref(0)
 const updates = ref(0)
 const revision = ref(0)
-const labels = computed(() => (locale.value === 'de-DE' ? german : english))
+const labels = computed(() => (locale.value.startsWith('de') ? german : english))
+const manager = computed(() =>
+  mode.value.startsWith('manage')
+    ? {
+        inviter: 'Alex',
+        choices: [
+          {
+            purpose: locale.value.startsWith('de') ? 'Team beitreten' : 'Join team',
+            payload: { team: 1 },
+          },
+          {
+            purpose: locale.value.startsWith('de') ? 'Projekt lesen' : 'Read project',
+            payload: { project: 2 },
+          },
+        ],
+      }
+    : undefined,
+)
 const ready = ref(false)
 const providerReturn = shallowRef<ProviderReturn>()
 const requests = ref<string[]>([])
@@ -31,6 +79,12 @@ const mail = shallowRef<MailLink>()
 onMounted(async () => {
   if (sessionStorage.getItem('demo-flow')) mode.value = 'redirect'
   providerReturn.value = await takeProviderReturn(router, config.value)
+  const landing = router.currentRoute.value.query.mail
+  if (landing === 'mailLogin' || landing === 'invitation') {
+    const link = await takeMailLink(router, landing)
+    mode.value = landing === 'invitation' ? 'invite' : 'mailLogin'
+    mail.value = link ?? { action: landing, token: '' }
+  }
   if (location.search === '?mail=reset' && location.hash) {
     const link = await takeMailLink(router, 'reset')
     if (link) {
@@ -49,9 +103,18 @@ watch(
       sessionStorage.removeItem('demo-flow')
       sessionStorage.removeItem('demo-linked')
     }
-    const action = value === 'resetOther' ? 'reset' : value
+    const action = value.startsWith('invite')
+      ? 'invitation'
+      : value.startsWith('mail') && !['mailOnly', 'mailMixed'].includes(value)
+        ? 'mailLogin'
+        : value === 'resetOther'
+          ? 'reset'
+          : value
     mail.value =
-      action === 'confirmEmail' || action === 'reset'
+      action === 'confirmEmail' ||
+      action === 'reset' ||
+      action === 'invitation' ||
+      action === 'mailLogin'
         ? { action, token: 'm'.repeat(43) }
         : undefined
   },
@@ -66,6 +129,7 @@ const panel = ref<HTMLElement>()
       <option
         v-for="option in [
           'full',
+          ...examples,
           'profileRetry',
           'profileSlow',
           'legacy',
@@ -92,12 +156,29 @@ const panel = ref<HTMLElement>()
       </option>
     </UiNativeSelect>
     <p>Use demo-password for deletion, 123456 for the authenticator or abcde-23456 for recovery.</p>
+    <UiLabel for="account-language">English / Deutsch</UiLabel>
+    <UiNativeSelect id="account-language" v-model="locale"
+      ><option v-for="item in locales" :key="item.code" :value="item.code">
+        {{ item.name }}
+      </option></UiNativeSelect
+    >
     <CustomAccounts
       v-if="ready"
       :key="mode + revision"
       :provider-return="providerReturn"
       :config="config"
-      :labels="mode === 'legacy' ? { ...labels, editor: undefined } : labels"
+      :manager="manager"
+      :destination="locale.startsWith('de') ? 'Beispiel' : 'Example'"
+      :labels="
+        examples.includes(mode)
+          ? labels
+          : {
+              ...labels,
+              access: undefined,
+              invitations: undefined,
+              editor: mode === 'legacy' ? undefined : labels.editor,
+            }
+      "
       :actions="mode === 'restricted' ? disabled : undefined"
       :mail="mail"
       :locale="locale"
@@ -124,7 +205,7 @@ const panel = ref<HTMLElement>()
         :picture-url="saved.pictureUrl"
       />
       <UiButton variant="outline" @click="revision++">{{
-        locale === 'de-DE' ? 'Profil neu laden' : 'Reload profile'
+        locale.startsWith('de') ? 'Profil neu laden' : 'Reload profile'
       }}</UiButton>
     </div>
     <details>

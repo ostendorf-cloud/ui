@@ -3,6 +3,7 @@
 import {
   useAccounts,
   type AccountConfig,
+  type InvitationManager,
   type AccountActions,
   type AccountLabels,
   type Command,
@@ -16,6 +17,8 @@ const props = defineProps<{
   labels: AccountLabels
   locale: string
   locales: { code: string; name: string }[]
+  manager?: InvitationManager
+  destination?: string
   mail?: MailLink
   providerReturn?: ProviderReturn
 }>()
@@ -31,6 +34,7 @@ const state = useAccounts(
   () => props.actions ?? {},
   props.mail,
   props.providerReturn,
+  () => props.locale,
 )
 watch(
   () => state.snapshot?.account,
@@ -66,9 +70,21 @@ watch(
   },
   { flush: 'post' },
 )
+let mailLogin = false
+watch(
+  () => state.pending,
+  (pending) => {
+    if (pending || !mailLogin) return
+    mailLogin = false
+    if (!state.selected && state.message && document.activeElement === document.body)
+      status.value?.focus()
+  },
+  { flush: 'post' },
+)
 let trigger: HTMLElement | null = null
 function choose(command: Command) {
   trigger = document.activeElement as HTMLElement
+  mailLogin = command.action === 'mailLogin'
   state.choose(command)
 }
 function restore(event: Event) {
@@ -114,7 +130,23 @@ function logout() {
       labels.retry
     }}</UiButton>
     <template v-if="state.snapshot">
+      <CustomAccountInvitation
+        v-if="labels.invitations"
+        :labels="labels"
+        :state="state"
+        :destination="destination"
+        @switch-account="logout"
+      />
       <template v-if="state.snapshot.methods">
+        <CustomAccountInvitations
+          v-if="manager && labels.invitations && state.snapshot.account && !state.returning"
+          :key="state.snapshot.account.id"
+          :config="config"
+          :labels="labels"
+          :manager="manager"
+          :locale="locale"
+          @lost="state.reload"
+        />
         <template v-if="labels.editor && state.snapshot.account && !state.returning">
           <h3 class="font-medium">{{ labels.profile }}</h3>
           <CustomProfileEditor
@@ -142,7 +174,12 @@ function logout() {
           {{ labels.emptyPasskeys }}
         </p>
       </template>
-      <p v-else>{{ labels.signedOut }}</p>
+      <template v-else
+        ><p>{{ labels.signedOut }}</p>
+        <p v-if="labels.access && state.snapshot.offered.signup_mode && !state.combined">
+          {{ labels.access[state.snapshot.offered.signup_mode] }}
+        </p>
+      </template>
       <CustomAccountActions
         :commands="main"
         :labels="labels"
@@ -170,7 +207,7 @@ function logout() {
     <UiDialog
       :open="
         Boolean(
-          (state.selected && state.selected.action !== 'logout') ||
+          (state.selected && !['logout', 'mailLogin'].includes(state.selected.action)) ||
           state.result.codes ||
           state.result.secret,
         )

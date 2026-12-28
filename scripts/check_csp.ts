@@ -21,7 +21,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { chromium } from '@playwright/test'
+import { chromium, expect } from '@playwright/test'
 import { colorModeKey } from '../app/color-mode.ts'
 
 const root = resolve(process.argv[2] ?? '.playground/.output/public')
@@ -596,6 +596,64 @@ try {
   await page.keyboard.press('Escape')
   await footer.waitFor({ state: 'detached' })
   await checkAccountKeyboard(page)
+  const demo = page.getByLabel('Account demo')
+  const retry = page.getByRole('button', { name: 'Try again', exact: true })
+  for (const mode of ['inviteRetry', 'manageRetry']) {
+    await demo.selectOption(mode)
+    await retry.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('Request failed. Try again.', { exact: true })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(retry).toBeFocused()
+    await page.keyboard.press('Enter')
+    const result =
+      mode === 'inviteRetry'
+        ? page.getByText('You have an invitation.', { exact: true })
+        : page.getByRole('heading', { name: 'Open invitations' })
+    await expect(result).toBeFocused()
+  }
+  await demo.selectOption('inviteProof')
+  await page.getByRole('button', { name: 'Send a confirmation code' }).focus()
+  await page.keyboard.press('Enter')
+  const code = page.getByLabel('Confirmation code', { exact: true })
+  await expect(code).toBeFocused()
+  await page.keyboard.type('c'.repeat(43))
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Check code' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('You have an invitation.', { exact: true })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Accept invitation' })).toBeFocused()
+  await demo.selectOption('inviteSigned')
+  const accept = page.getByRole('button', { name: 'Accept invitation' })
+  await accept.focus()
+  await expect(accept).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('You accepted the invitation.')).toBeFocused()
+  await demo.selectOption('mailLogin')
+  await page.getByRole('button', { name: 'Sign in with this link' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Request succeeded.', { exact: true })).toBeFocused()
+  await demo.selectOption('manage')
+  const manager = page.getByRole('region', { name: 'Open invitations' })
+  await manager.getByLabel('Expires').fill('2035-01-02T10:00')
+  await manager.getByRole('button', { name: 'Create link' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(manager.getByLabel('Invitation link')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(manager.getByRole('button', { name: 'Copy link' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(manager.getByRole('button', { name: /^Revoke invitation/ })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(manager.getByRole('status')).toHaveText('This invitation was revoked.')
+  await expect(manager.getByRole('status')).toBeFocused()
+  await demo.selectOption('mailOnly')
+  const request = page.getByRole('button', { name: 'Email me a sign-in link' })
+  await request.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog').getByLabel('Email', { exact: true })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(request).toBeFocused()
 
   // Self-test: a style element added at run time must be blocked.
   const before = violations.length

@@ -1,12 +1,18 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { commandLabel, fields } from '#ui/accounts/actions'
 import type { AccountLabels, AccountState, Command } from '#ui/accounts'
-import { fields } from '#ui/accounts/actions'
 import type { Values } from '#ui/accounts/operations'
 const props = defineProps<{ state: AccountState; command: Command; labels: AccountLabels }>()
 const emit = defineEmits<{ submit: [values: Values, method: string] }>()
 const id = useId()
 const description = computed(() => {
+  if (
+    props.state.combined &&
+    props.labels.access &&
+    ['provider', 'signup', 'mailRequest'].includes(props.command.action)
+  )
+    return props.labels.access.combined
   if (props.command.action === 'deletion') return props.labels.warning
   if (props.command.action === 'complete') return props.labels.secondFactor
   return props.command.detail ?? props.state.snapshot?.account?.email ?? props.labels.account
@@ -55,7 +61,7 @@ function submit() {
 <template>
   <form ref="form" class="grid min-w-0 gap-4" novalidate @submit.prevent="submit">
     <UiDialogHeader>
-      <UiDialogTitle>{{ labels[command.action] }}</UiDialogTitle>
+      <UiDialogTitle>{{ commandLabel(labels, command.action) }}</UiDialogTitle>
       <UiDialogDescription class="break-all">{{ description }}</UiDialogDescription>
     </UiDialogHeader>
     <fieldset class="grid min-w-0 gap-4" :disabled="state.pending">
@@ -118,7 +124,7 @@ function submit() {
         :disabled="state.pending"
         type="submit"
         :variant="command.action === 'deletion' ? 'destructive' : 'default'"
-        >{{ labels[command.action] }}</UiButton
+        >{{ commandLabel(labels, command.action) }}</UiButton
       >
     </CustomDialogFooter>
   </form>
