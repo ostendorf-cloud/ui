@@ -14,7 +14,9 @@ export async function checkAiSettings(page: Page) {
     await page.setViewportSize(l === english ? size : { width: 360, height: 740 })
     await demo.getByRole('combobox', { name: 'Language' }).selectOption(locale)
     const mode = demo.getByLabel(l === english ? 'Scenario' : 'Beispiel')
-    const response = demo.getByLabel(l === english ? 'Test result' : 'Testergebnis')
+    const response = demo.getByRole('combobox', {
+      name: l === english ? 'Test result' : 'Testergebnis',
+    })
     const panel = demo.getByRole('region', { name: l.title, exact: true })
     const button = (name: string) => panel.getByRole('button', { name, exact: true })
     const field = (name: string) => panel.getByLabel(name, { exact: true })
@@ -25,7 +27,22 @@ export async function checkAiSettings(page: Page) {
     const test = button(l.test)
     const save = button(l.save)
     const dialog = page.getByRole('dialog', { name: l.confirm })
-    const dummy = crypto.randomUUID()
+    let dummy = crypto.randomUUID()
+    async function checkKey() {
+      expect(
+        await page.evaluate(
+          (k) =>
+            [
+              document.body.innerText,
+              location.href,
+              JSON.stringify(localStorage),
+              JSON.stringify(sessionStorage),
+              JSON.stringify(history.state),
+            ].some((s) => s?.includes(k)),
+          dummy,
+        ),
+      ).toBe(false)
+    }
     await mode.selectOption('active')
     await expect(panel).toContainText(l.person)
     expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
@@ -76,44 +93,66 @@ export async function checkAiSettings(page: Page) {
       await expect(panel).toContainText(l.on)
       await expect(panel).toContainText('North 0')
       await expect(demo).toContainText('claude · https://west.example.com/v1 · West 2 · ' + l.key)
-      expect(
-        await page.evaluate(
-          (k) =>
-            [
-              document.body.innerText,
-              location.href,
-              JSON.stringify(localStorage),
-              JSON.stringify(sessionStorage),
-              JSON.stringify(history.state),
-            ].some((s) => s?.includes(k)),
-          dummy,
-        ),
-      ).toBe(false)
-      if (value === 'refused') await key.fill(crypto.randomUUID())
+      await checkKey()
+      if (value === 'refused') {
+        dummy = crypto.randomUUID()
+        await key.fill(dummy)
+      }
     }
+    const longName = 'West 2 ' + 'x'.repeat(90)
+    await model.fill(longName)
     await save.click()
     await expect(panel).toContainText(l.off)
     await expect(key).toHaveValue('')
-    await expect(panel).toContainText('west.example.com · West 2')
+    await expect(panel).toContainText('west.example.com · ' + longName)
+    await checkKey()
     await button(l.enable).press('Enter')
     await expect(panel).toContainText(l.on)
-    await button(l.remove).click()
+    await page.setViewportSize({ width: 360, height: 740 })
+    await button(l.remove).press('Enter')
+    await expect(dialog).toContainText(longName)
     await expect(dialog).toContainText('River 3')
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
     await dialog.getByRole('button', { name: l.cancel }).click()
     await expect(panel).toContainText(l.on)
     await button(l.remove).click()
     await dialog.getByRole('button', { name: l.remove }).click()
+    if (l === english) await page.setViewportSize(size)
     await expect(panel).toContainText(l.empty)
     await expect(panel).toContainText(l.off)
     await expect(button(l.enable)).toBeEnabled()
     await button(l.selected).click()
     await expect(status).toHaveText(l.success)
     await expect(panel).toContainText(l.off)
-    await mode.selectOption('organization')
-    await expect(panel).toContainText(l.organization)
-    await button(l.preset + ' · North 1').click()
-    await key.fill(dummy)
-    await test.click()
+    const hold = demo.getByRole('checkbox', {
+      name: l === english ? 'Hold next test result' : 'Nächstes Testergebnis zurückhalten',
+    })
+    const deliver = demo.getByRole('button', {
+      name: l === english ? 'Deliver test result' : 'Testergebnis zustellen',
+    })
+    for (const duringRequest of [true, false]) {
+      await mode.selectOption('organization')
+      await expect(panel).toContainText(l.organization)
+      await button(l.preset + ' · North 1').click()
+      await key.fill(dummy)
+      await response.selectOption('refused')
+      await hold.click()
+      await test.click()
+      await expect(status).toHaveText(l.pending)
+      await expect(deliver).toBeVisible()
+      await mode.selectOption('active')
+      await expect(key).toHaveValue('')
+      await response.selectOption('success')
+      await test.press('Enter')
+      if (!duringRequest) await expect(status).toHaveText(l.success)
+      await deliver.press('Enter')
+      await expect(deliver).toHaveCount(0)
+      if (duringRequest) {
+        await expect(status).toHaveText(l.pending)
+        await expect(test).toBeDisabled()
+      }
+      await expect(status).toHaveText(l.success)
+    }
     await mode.selectOption('viewer')
     await expect(panel).toContainText(l.viewer)
     await expect(panel.getByRole('button')).toHaveCount(0)

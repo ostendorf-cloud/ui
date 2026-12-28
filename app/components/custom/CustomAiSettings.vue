@@ -241,8 +241,8 @@ function remove() {
               labels.remove
             }}</UiButton>
           </UiDialogTrigger>
-          <CustomDialogContent :close-label="labels.close">
-            <UiDialogTitle>{{ labels.confirm }}</UiDialogTitle>
+          <CustomDialogContent :close-label="labels.close" class="[overflow-wrap:anywhere]">
+            <UiDialogTitle class="pr-8">{{ labels.confirm }}</UiDialogTitle>
             <UiDialogDescription>
               {{ own.name }} · {{ labels.fallback }} ·
               {{ operator ? operator.provider + ' · ' + operator.name : labels.none }}

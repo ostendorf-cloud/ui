@@ -137,11 +137,22 @@ const draftDisclosure = computed(
         : 'The test sends only made-up questions.',
     },
 )
+const holdNext = ref(false)
+const held = ref<AiStatus>()
+function release() {
+  status.value = held.value
+  held.value = undefined
+}
 function run({ id, subject }: AiRequest, result: AiStatus['result'], apply?: () => void) {
   actions.value++
   status.value = { id, subject, result: 'pending' }
+  if (!apply && holdNext.value) {
+    held.value = { id, subject, result }
+    holdNext.value = false
+    return
+  }
   setTimeout(() => {
-    if (settings.value.subject !== subject) return
+    if (apply && settings.value.subject !== subject) return
     if (apply && mode.value === 'failure') result = 'failed'
     else apply?.()
     status.value = { id, subject, result }
@@ -231,6 +242,13 @@ function remove(request: AiRequest) {
           </option>
         </select></label
       >
+      <label class="flex items-center gap-2">
+        <UiCheckbox v-model="holdNext" :disabled="!!held" />
+        {{ de ? 'Nächstes Testergebnis zurückhalten' : 'Hold next test result' }}
+      </label>
+      <UiButton v-if="held" type="button" @click="release">
+        {{ de ? 'Testergebnis zustellen' : 'Deliver test result' }}
+      </UiButton>
     </div>
     <p>{{ de ? 'Weitere Basisadresse' : 'Custom base address' }} · https://custom.example.com/v1</p>
     <p v-if="mode === 'local'">{{ local }}</p>
