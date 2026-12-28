@@ -139,7 +139,7 @@ const state = useAccounts(
 )
 ```
 
-Use a clean root-relative `returnTo` for a guarded page. The default is the originating pathname. Query and fragment are discarded. Keep secrets out of path segments. The panel replaces the landing route after completion or dismissal. Allow your usual session guards to run on the destination. Refresh your session when the panel emits `account`.
+Use a clean root-relative `returnTo` for a guarded page. The default is the originating pathname. Both paths reject encoded slashes (`%2f`), backslashes (`%5c`) and percent signs (`%25`). If the current path contains one, set `returnTo` to a clean path. Query and fragment are discarded. Keep secrets out of path segments. The panel replaces the landing route after completion or dismissal. Allow your usual session guards to run on the destination. Refresh your session when the panel emits `account`.
 
 The provider asks for consent. A refusal uses `canceled`. Translate `oidc_stale` and `oidc_failed` in `labels.problems` and offer a fresh start. Redeem within one minute of verification and five minutes of starting. Reloading loses pending challenges. Finish sign-in with an authenticator or recovery code. For a sensitive action, check the target, re-enter the required values and confirm. Linking may take a second trip to the provider. Keep the panel mounted through any one-time display.
 

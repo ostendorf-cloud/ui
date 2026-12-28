@@ -213,7 +213,7 @@ export async function takeProviderReturn(
     if (intent.destination !== undefined) {
       const destination = local(intent.destination, path)
       handoff.finish = async () => {
-        if (location.pathname !== path || attempts.get(name) !== marker) return
+        if (location.pathname !== path) return
         const base = router.options.history.base.replace(/\/$/, '')
         const target = local(destination, path).slice(base.length)
         if (

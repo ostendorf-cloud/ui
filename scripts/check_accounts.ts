@@ -536,6 +536,7 @@ export async function checkProvider(page: Page, origin: string) {
   let scenario = 'login'
   let starts = 0
   let reads = 0
+  let rejectedLinks = 0
   let attempt = ''
   let operation = ''
   let apple = false
@@ -566,6 +567,11 @@ export async function checkProvider(page: Page, origin: string) {
     }
     const body = request.postDataJSON()
     if (request.url().endsWith('/start')) {
+      if (scenario === 'failedChain' && request.url().endsWith('/current/oidc/start')) {
+        rejectedLinks++
+        if (body.challenge !== secret) failures.push('missing proof')
+        return route.fulfill({ status: 429, json: { code: 'limited' } })
+      }
       starts++
       if (body.redirect !== true || body.provider !== 'demo') failures.push('start')
       if (
@@ -597,14 +603,21 @@ export async function checkProvider(page: Page, origin: string) {
         status: scenario === 'stale' ? 410 : 403,
         json: { code: 'oidc_' + scenario, detail: 'private refusal' },
       })
-    if (scenario === 'signup')
-      return route.fulfill({ json: { id: 'example', email: 'reader@example.com' } })
+    const responseHeaders: Record<string, string> = scenario.startsWith('retry')
+      ? { 'Demo-Fail-Read': 'once' }
+      : {}
+    if (['signup', 'direct', 'retry'].includes(scenario))
+      return route.fulfill({
+        headers: responseHeaders,
+        json: { id: 'example', email: 'reader@example.com' },
+      })
     if (scenario === 'link' || (scenario === 'chained' && !operation))
       return route.fulfill({ status: 204 })
     return route.fulfill({
       status: 202,
+      headers: responseHeaders,
       json: {
-        kind: operation ? 'credential' : scenario,
+        kind: operation ? 'credential' : scenario === 'retryChallenge' ? 'login' : scenario,
         operation,
         challenge: secret,
         expires_at: new Date(Date.now() + 60000).toISOString(),
@@ -665,7 +678,7 @@ export async function checkProvider(page: Page, origin: string) {
     attempt: '01942ae0-65ad-7111-8111-123456789abc',
     expires: Date.now() + 240000,
   }
-  const seed = async (record: object, mode = 'login') => {
+  const seed = async (record: object, mode = 'login', suffix = '') => {
     await page.evaluate(
       ({ key, record, mode }) => {
         sessionStorage.setItem('demo-flow', mode)
@@ -673,7 +686,7 @@ export async function checkProvider(page: Page, origin: string) {
       },
       { key, record, mode },
     )
-    await page.goto(landing)
+    await page.goto(landing + suffix)
   }
   for (const destination of [
     '//example.com',
@@ -694,6 +707,34 @@ export async function checkProvider(page: Page, origin: string) {
   await clean()
   expect(reads).toBe(starts)
   await page.evaluate(() => sessionStorage.clear())
+  scenario = 'direct'
+  attempt = context.attempt
+  const beforeDirect = reads
+  await seed(context, 'blocked', '?marker=1')
+  await expect(page.locator('main output')).toHaveText([
+    'false',
+    'Request failed. Try again.',
+    'This request expired. Start again.',
+  ])
+  expect(reads).toBe(beforeDirect)
+  await clean()
+  await seed(context, 'direct')
+  await expect(page.locator('main output')).toHaveText([
+    'false',
+    'Request succeeded.',
+    'This request expired. Start again.',
+  ])
+  expect(reads).toBe(beforeDirect + 1)
+  await clean()
+  await page.evaluate(() => sessionStorage.clear())
+  scenario = 'retryChallenge'
+  await start()
+  await approve()
+  await button('Try again').click()
+  await expect(panel.getByRole('status')).toHaveText('This request expired. Start again.')
+  await expect(dialog).toHaveCount(0)
+  await button('Close').click()
+  await expect(page).toHaveURL(home)
   scenario = 'superseded'
   await start()
   await expect(page.getByText('Approve', { exact: true })).toBeVisible()
@@ -723,7 +764,7 @@ export async function checkProvider(page: Page, origin: string) {
   await expect(button('Profile')).toBeVisible()
   await clean()
   apple = false
-  for (const flow of ['link', 'chained', 'deletion', 'credential']) {
+  for (const flow of ['link', 'failedChain', 'chained', 'deletion', 'credential']) {
     scenario = flow
     const action =
       flow === 'credential'
@@ -748,9 +789,19 @@ export async function checkProvider(page: Page, origin: string) {
         if (flow === 'credential') {
           await expect(dialog.getByLabel('New password')).toHaveValue('')
           await dialog.getByLabel('New password').fill('replacement-password')
+          await submit(action)
+          await expect(dialog.getByRole('status')).toHaveText('Check the required fields.')
+          await dialog.getByLabel('New password').fill('replacement-password')
+          await dialog.getByRole('textbox', { name: 'Authenticator code' }).first().focus()
+          await page.keyboard.type('123456')
         }
         await submit(action)
         if (flow === 'chained') await approve()
+        if (flow === 'failedChain') {
+          await expect(panel.getByRole('status')).toHaveText('Request failed. Try again.')
+          expect(rejectedLinks).toBe(1)
+          await button('Close').click()
+        }
       }
     }
     await expect(page).toHaveURL(home)
@@ -769,6 +820,14 @@ export async function checkProvider(page: Page, origin: string) {
     await clean()
   }
   await page.evaluate(() => sessionStorage.removeItem('demo-flow'))
+  scenario = 'retry'
+  await start()
+  await approve()
+  await button('Try again').click()
+  await expect(page).toHaveURL(home)
+  await expect(button('Profile')).toBeVisible()
+  await clean()
+  await page.evaluate(() => sessionStorage.removeItem('demo-flow'))
   scenario = 'signup'
   await start()
   await approve()
@@ -783,7 +842,7 @@ export async function checkProvider(page: Page, origin: string) {
   await expect(dialog).toHaveCount(0)
   expect(methods).toContain('POST')
   expect(methods).toContain('GET')
-  expect(reads).toBe(starts + 2)
+  expect(reads).toBe(starts + 3)
   expect(log.filter((entry) => entry.startsWith('exception '))).toEqual([])
   await clean()
 }

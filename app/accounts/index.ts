@@ -54,10 +54,13 @@ export function useAccounts(
   let challenge = ''
   let incoming = providerReturn
   let finish: (() => Promise<void>) | undefined
+  // Only completed sign-ins and links can be checked again after a failed read.
+  let completed: ReturnType<ProviderReturn['consume']>['intent']
   const returning = ref(false)
   const verified = ref(false)
   let expires = 0
   function leave() {
+    completed = undefined
     const navigate = finish
     finish = undefined
     returning.value = false
@@ -176,8 +179,6 @@ export function useAccounts(
     const version = ++generation
     const handoff = incoming
     incoming = undefined
-    finish = undefined
-    returning.value = false
     clear()
     snapshot.value = undefined
     pending.value = true
@@ -185,9 +186,12 @@ export function useAccounts(
       controller?.abort()
       controller = new AbortController()
       const resumed = handoff?.consume(config)
-      finish = resumed?.finish
-      returning.value = !!resumed
-      const intent = resumed?.intent
+      if (resumed) {
+        finish = resumed.finish
+        returning.value = true
+        if (!resumed.challenge) completed = resumed.intent
+      }
+      const intent = resumed?.intent ?? completed
       api = operations(
         intent ? { ...config, returnTo: intent.destination } : config,
         controller.signal,
@@ -196,7 +200,9 @@ export function useAccounts(
       const next = await api.load(actions())
       if (version !== generation) return
       snapshot.value = next
+      completed = undefined
       if (resumed?.error) throw resumed.error
+      if (returning.value && !intent) throw new AccountError(410, 'oidc_stale')
       if (!intent) return
       if (next.account?.id !== intent.account) throw new AccountError(410, 'oidc_stale')
       const pendingChallenge = resumed?.challenge

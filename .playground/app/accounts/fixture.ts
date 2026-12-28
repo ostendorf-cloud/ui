@@ -18,7 +18,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   const server = redirect && document.cookie.includes('demo-server=yes')
   const scenario = redirect ? sessionStorage.getItem('demo-flow') : null
   let signed = !!scenario && scenario !== 'login',
-    totp = false,
+    totp = server && scenario === 'change_password',
     passkey = mode === 'mixed',
     failed = false
   const subjects = new Set(mode === 'mixed' ? ['sample', 'second'] : signed ? ['sample'] : [])
@@ -146,6 +146,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
                 },
                 202,
               )
+        if (result.headers.has('Demo-Fail-Read')) failed = true
         if (result.status === 200) session()
         if (result.ok) subjects.add('sample')
         if (signed) sessionStorage.setItem('demo-flow', 'signed')
@@ -219,6 +220,10 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           profile.picture_version = null
           return saved()
         case 'GET sign-in-methods':
+          if (server && failed) {
+            failed = false
+            return problem(500, 'other')
+          }
           return json({
             password: mode !== 'mixed',
             signup: !limited,
@@ -261,6 +266,12 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           signed = false
           return empty()
         case 'POST accounts/current/password':
+          if (
+            server &&
+            totp &&
+            (body.totp_code !== '123456' || body.challenge !== challenge.challenge)
+          )
+            return problem(400, 'invalid')
           if (!body.new_password) return problem(400, 'invalid')
           if (redirect) sessionStorage.removeItem('demo-flow')
           signed = false
