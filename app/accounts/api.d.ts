@@ -1,6 +1,54 @@
 // SPDX-License-Identifier: Apache-2.0
-// accounts-go v0.1.0 api/openapi.yaml, openapi-typescript 7.13.0 without comments.
+// accounts-go v0.3.0 api/openapi.yaml, openapi-typescript 7.13.0 --default-non-nullable false without comments, binary images as Blob.
 export interface paths {
+  '/v1/accounts/current/profile': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['GetProfile']
+    put: operations['SetDisplayName']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/current/profile/picture': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['PutPicture']
+    post?: never
+    delete: operations['DeletePicture']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/accounts/{account_id}/pictures/{picture_version}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['GetPicture']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/sign-in-methods': {
     parameters: {
       query?: never
@@ -529,6 +577,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/oidc/results': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['takeOIDCResult']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/oidc/{provider}/callback': {
     parameters: {
       query?: never
@@ -551,6 +615,12 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    Profile: {
+      account_id: string
+      email: string
+      display_name: string | null
+      picture_version: string | null
+    }
     SignInProvider: {
       id: string
       display_name: string
@@ -614,10 +684,18 @@ export interface components {
       token: string
       newPassword: string
     }
+    ReturnChallenge: {
+      kind: 'login' | 'credential' | 'deletion'
+      operation?: components['schemas']['CredentialOperation']
+      challenge: components['schemas']['ChallengeValue']
+      expires_at: string
+    }
     ProviderChoice: {
+      redirect?: boolean
       provider: string
     }
     Authorization: {
+      attempt_id?: string
       authorization_url: string
     }
     CredentialID: string
@@ -708,10 +786,12 @@ export interface components {
       operation: components['schemas']['CredentialOperation']
     }
     CredentialProvider: {
+      redirect?: boolean
       operation: components['schemas']['CredentialOperation']
       provider: string
     }
     LinkInput: {
+      redirect?: boolean
       provider: string
       challenge?: components['schemas']['ChallengeValue']
       current_password?: string
@@ -766,12 +846,16 @@ export interface components {
         | 'media'
         | 'limited'
         | 'internal'
+        | 'oidc_stale'
+        | 'oidc_failed'
+        | 'oidc_refused'
       detail: string
     }
   }
   responses: {
     Error: {
       headers: {
+        'Set-Cookie'?: string
         [name: string]: unknown
       }
       content: {
@@ -788,6 +872,165 @@ export interface components {
 }
 export type $defs = Record<string, never>
 export interface operations {
+  GetProfile: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Profile']
+        }
+      }
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  SetDisplayName: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          display_name: string | null
+        }
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Profile']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  PutPicture: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'image/jpeg': Blob
+        'image/png': Blob
+        'image/webp': Blob
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Profile']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  DeletePicture: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Profile']
+        }
+      }
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  GetPicture: {
+    parameters: {
+      query?: never
+      header?: {
+        'If-None-Match'?: string
+      }
+      path: {
+        account_id: string
+        picture_version: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          'X-Content-Type-Options'?: string
+          ETag?: string
+          'Cache-Control'?: string
+          Vary?: string
+          [name: string]: unknown
+        }
+        content: {
+          'image/jpeg': Blob
+        }
+      }
+      304: {
+        headers: {
+          'X-Content-Type-Options'?: string
+          ETag?: string
+          'Cache-Control'?: string
+          Vary?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
   SignInMethods: {
     parameters: {
       query?: never
@@ -1868,6 +2111,58 @@ export interface operations {
       500: components['responses']['Error']
     }
   }
+  takeOIDCResult: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          attempt_id: string
+        }
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Account']
+        }
+      }
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReturnChallenge']
+        }
+      }
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      409: components['responses']['Error']
+      410: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+      502: components['responses']['Error']
+    }
+  }
   OIDCCallback: {
     parameters: {
       query: {
@@ -1894,6 +2189,7 @@ export interface operations {
       }
       202: {
         headers: {
+          'Set-Cookie'?: string
           [name: string]: unknown
         }
         content: {
@@ -1902,6 +2198,14 @@ export interface operations {
       }
       204: {
         headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      303: {
+        headers: {
+          Location?: string
           [name: string]: unknown
         }
         content?: never
@@ -1947,6 +2251,7 @@ export interface operations {
       }
       202: {
         headers: {
+          'Set-Cookie'?: string
           [name: string]: unknown
         }
         content: {
@@ -1955,6 +2260,14 @@ export interface operations {
       }
       204: {
         headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      303: {
+        headers: {
+          Location?: string
           [name: string]: unknown
         }
         content?: never

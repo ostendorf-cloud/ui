@@ -118,12 +118,59 @@ export async function checkAccounts(page: Page) {
   await submit('Change password')
   await expect(button('Use passkey')).toBeVisible()
   await expect(requests).toContainText('POST accounts/current/password')
+  await mode.selectOption('legacy')
+  await signup()
+  await expect(panel.getByLabel('Display name')).toHaveCount(0)
+  await logout()
+  await mode.selectOption('profileRetry')
+  await signup()
+  const draft = panel.getByLabel('Display name')
+  await draft.fill('Ada')
+  await button('Save name').click()
+  await expect(panel.getByRole('status')).toContainText('100')
+  await expect(draft).toHaveAttribute('aria-invalid', 'true')
+  await expect(draft).toBeFocused()
+  await button('Save name').click()
+  await expect(button('Profile')).toContainText('A')
+  await expect(draft).toHaveAttribute('aria-invalid', 'false')
+  await draft.fill('Still editing')
+  await page.context().clearCookies({ name: 'demo-csrf' })
+  await button('Save name').click()
+  const unauthorized = 'Check your credentials and try again.'
+  await expect(panel.getByRole('status')).toHaveText(unauthorized)
+  await expect(draft).toHaveValue('Still editing')
+  await expect(draft).toBeFocused()
+  const picker = panel.locator('input[type=file]')
+  const png = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1]!)
+  await picker.setInputFiles({
+    name: 'draft.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(png, 'base64'),
+  })
+  await button('Save picture').click()
+  await expect(panel.getByRole('status')).toHaveText(unauthorized)
+  await expect(picker).toBeFocused()
+  await expect(panel.getByRole('img', { name: 'Picture preview' })).toBeVisible()
+  await expect(draft).toHaveValue('Still editing')
+  await mode.selectOption('profileSlow')
+  await signup()
+  await draft.fill('Pending name')
+  await button('Save name').click()
+  await expect(button('Save name')).toBeDisabled()
+  await expect(button('Profile')).toBeDisabled()
   await mode.selectOption('full')
   await open('Request password reset')
   await email()
   await submit('Request password reset')
   await expect(panel.getByRole('status')).toHaveText('Request succeeded.')
   await signup()
+  const size = page.viewportSize()!
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await checkProfile(page, true)
+  await expect(panel).not.toContainText('Pending name')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.setViewportSize(size)
   await run('Send confirmation email')
   await run('Set up authenticator')
   await expect(dialog).toContainText('otpauth:')
@@ -219,6 +266,13 @@ export async function checkAccounts(page: Page) {
   await close()
   await mode.selectOption('expired')
   await signup()
+  await draft.fill('Expired')
+  await button('Save name').click()
+  await expect(button('Sign in')).toBeVisible()
+  await expect(draft).toHaveCount(0)
+  await expect(panel.getByRole('status')).toHaveText(unauthorized)
+  await expect(panel.getByRole('status')).toBeFocused()
+  await signup()
   await run('Send confirmation email')
   await expect(button('Sign in')).toBeVisible()
   const createKey = async () => {
@@ -277,6 +331,7 @@ export async function checkAccounts(page: Page) {
   await signup()
   await button('Account language').click()
   await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()
+  await expect(page.getByLabel('Anzeigename')).toBeVisible()
   await page.getByRole('button', { name: 'Bestätigungsmail senden' }).click()
   await submit('Bestätigungsmail senden')
   await expect(dialog.getByRole('status')).toHaveText(
@@ -330,6 +385,7 @@ export async function checkAccountKeyboard(page: Page) {
   await expect(page.getByRole('menuitem', { name: 'Account', exact: true })).toBeFocused()
   await key('Escape')
   await expect(button('Profile')).toBeFocused()
+  await checkProfile(page, false)
   await button('Delete account').focus()
   await key('Enter')
   await expect(dialog.getByRole('combobox')).toBeFocused()
@@ -339,4 +395,129 @@ export async function checkAccountKeyboard(page: Page) {
   await expect(dialog.getByRole('status')).toHaveText('Check your credentials and try again.')
   await key('Escape')
   await expect(button('Delete account')).toBeFocused()
+}
+
+async function checkProfile(page: Page, touch: boolean) {
+  const panel = page.getByRole('region', { name: 'Account', exact: true })
+  const button = (name: string) => panel.getByRole('button', { name, exact: true })
+  const activate = async (name: string) => {
+    const target = button(name)
+    if (touch) await target.tap()
+    else {
+      await target.focus()
+      await target.press('Enter')
+    }
+  }
+  const name = panel.getByLabel('Display name', { exact: true })
+  const trigger = button('Profile')
+  const log = page.locator('details').filter({ hasText: 'Demo requests' })
+  const writes = log.getByText('PUT accounts/current/profile', { exact: true })
+  const original = await writes.count()
+  const counters = log.locator('p')
+  const before = (await counters.textContent())!
+  const color = () =>
+    trigger
+      .locator('span')
+      .last()
+      .evaluate((el) => getComputedStyle(el).backgroundColor)
+  const start = await color()
+  for (const value of ['   ', 'a\tb', '🙂'.repeat(101)]) {
+    await name.fill(value)
+    await name.press('Enter')
+    await expect(panel.getByRole('alert')).toContainText('100')
+  }
+  await expect(writes).toHaveCount(original)
+  await name.fill('🙂'.repeat(100))
+  await name.press('Enter')
+  await expect(button('Clear name')).toBeVisible()
+  await expect(counters).toHaveText(
+    before.replace(/Updates (\d+)/, (_, n) => 'Updates ' + (Number(n) + 1)),
+  )
+  await name.fill('  Zoë 李  ')
+  await activate('Save name')
+  await expect(name).toHaveValue('Zoë 李')
+  await expect(trigger).toContainText('Z李')
+  expect(await color()).toBe(start)
+  await activate('Profile')
+  await expect(page.getByRole('menu')).toContainText('Zoë 李')
+  await expect(page.getByRole('menu')).toContainText('reader@example.com')
+  await page.keyboard.press('Escape')
+  const input = panel.locator('input[type=file]')
+  await expect(name).toHaveAttribute('data-slot', 'input')
+  await expect(input).toHaveAttribute('data-slot', 'input')
+  const preview = panel.getByRole('img', { name: 'Picture preview' })
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 512
+    canvas.height = 256
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = 'red'
+    ctx.fillRect(0, 0, 256, 256)
+    ctx.fillStyle = 'blue'
+    ctx.fillRect(256, 0, 256, 256)
+    ctx.clearRect(0, 0, 512, 16)
+    return canvas.toDataURL().split(',')[1]!
+  })
+  const file = { name: 'crop.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') }
+  await input.setInputFiles({ ...file, buffer: Buffer.alloc(10) })
+  await expect(panel.getByRole('alert')).toContainText('JPEG')
+  await input.setInputFiles({ ...file, buffer: Buffer.alloc(5 * 1024 * 1024 + 1) })
+  await expect(panel.getByRole('alert')).toContainText('5 MiB')
+  await input.setInputFiles(file)
+  await expect(preview).toBeVisible()
+  await button('Cancel').last().press('Enter')
+  await expect(input).toBeFocused()
+  const uploads = log.getByText('PUT accounts/current/profile/picture', { exact: true })
+  await expect(uploads).toHaveCount(0)
+  const pixel = (y = 20) =>
+    trigger.locator('img').evaluate((img, row) => {
+      const c = document.createElement('canvas').getContext('2d')!
+      c.drawImage(img, 0, 0)
+      return Array.from(c.getImageData(20, row, 1, 1).data)
+    }, y)
+  for (const right of [true, false]) {
+    await input.setInputFiles(file)
+    const horizontal = panel.getByRole('slider', { name: 'Horizontal position' })
+    await panel.getByRole('slider', { name: 'Zoom' }).press('ArrowRight')
+    await panel.getByRole('slider', { name: 'Vertical position' }).press('End')
+    if (touch) {
+      const box = await horizontal.boundingBox()
+      await horizontal.tap({ position: { x: right ? box!.width - 4 : 4, y: 15 } })
+    } else {
+      await horizontal.press(right ? 'End' : 'Home')
+      await expect(horizontal).toBeFocused()
+      expect(await horizontal.evaluate((el) => el.matches(':focus-visible'))).toBe(true)
+    }
+    const channel = right ? 2 : 0
+    await expect
+      .poll(() =>
+        preview.evaluate(
+          (el, i) => (el as HTMLCanvasElement).getContext('2d')!.getImageData(20, 20, 1, 1).data[i],
+          channel,
+        ),
+      )
+      .toBe(255)
+    const corner = await preview.evaluate((el) =>
+      Array.from((el as HTMLCanvasElement).getContext('2d')!.getImageData(20, 2, 1, 1).data),
+    )
+    expect(corner).toEqual([255, 255, 255, 255])
+    await activate('Save picture')
+    await expect(preview).toHaveCount(0)
+    await expect.poll(async () => (await pixel())[channel]).toBeGreaterThan(240)
+    expect(Math.min(...(await pixel(2)))).toBeGreaterThan(240)
+    await expect(input).toHaveAccessibleName('Replace picture')
+  }
+  await expect(uploads).toHaveCount(2)
+  const reads = await log.getByText(/^GET accounts\/.+\/pictures\//).allTextContents()
+  expect(new Set(reads).size).toBe(2)
+  await page.getByRole('button', { name: 'Reload profile' }).press('Enter')
+  await expect(name).toHaveValue('Zoë 李')
+  await expect.poll(async () => (await pixel())[0]).toBeGreaterThan(240)
+  await activate('Remove picture')
+  await expect(trigger).toContainText('Z李')
+  await activate('Clear name')
+  await expect(name).toHaveValue('')
+  await expect(trigger).toContainText('R')
+  await expect(page.getByRole('img', { name: '李 明' })).toHaveText('李明')
+  await expect(page.getByRole('img', { name: 'Élodie' })).toHaveText('É')
 }

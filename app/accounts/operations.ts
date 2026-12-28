@@ -7,7 +7,15 @@ import {
   type AccountConfig,
   type Schema,
 } from './client'
-import type { AccountActions, Command, Field, Operation, Snapshot } from './actions'
+import type {
+  AccountActions,
+  Command,
+  Field,
+  Operation,
+  Snapshot,
+  ProfileAccount,
+  ProfileChange,
+} from './actions'
 
 export type Values = Partial<Record<Field, string>>
 export type Result = { challenge?: string; setup?: string; codes?: string[]; secret?: string }
@@ -24,11 +32,65 @@ async function pages<T>(read: (cursor?: string) => Promise<{ items: T[]; next_cu
   return items
 }
 
-export function operations(config: AccountConfig, signal: AbortSignal) {
+export function operations(config: AccountConfig, signal: AbortSignal, withProfile = false) {
   const api = accountClient(config, signal)
   const header = { Origin: location.origin }
   const params = { header }
   const credential = config.credential ?? browserCredential
+  const profilePath = '/v1/accounts/current/profile'
+  const picturePath = '/v1/accounts/current/profile/picture'
+  async function identity(profile: Schema['Profile']): Promise<ProfileAccount> {
+    const { account_id: id, email, display_name, picture_version: version } = profile
+    const account: ProfileAccount = {
+      id,
+      email,
+      displayName: display_name ?? undefined,
+      pictureVersion: version ?? undefined,
+    }
+    const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
+    if (!version || !uuid.test(version) || !uuid.test(id)) return account
+    if (!config.fetch) {
+      const base = new URL(config.mount, location.origin)
+      account.pictureUrl = new URL(
+        base.href.replace(/\/+$/, '') + '/v1/accounts/' + id + '/pictures/' + version,
+      ).href
+    } else {
+      // An injected transport can serve pictures outside the browser's image loader.
+      try {
+        const { data } = await api.GET('/v1/accounts/{account_id}/pictures/{picture_version}', {
+          params: { path: { account_id: id, picture_version: version } },
+          parseAs: 'blob',
+        })
+        if (data?.type === 'image/jpeg' && data.size <= 256 * 1024)
+          account.pictureUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader()
+            reader.onload = () => resolve(String(reader.result))
+            reader.onerror = () => reject(reader.error)
+            reader.readAsDataURL(data)
+          })
+      } catch (error) {
+        if (error instanceof AccountError && error.status === 401) throw error
+      }
+    }
+    return account
+  }
+  async function saveProfile(change: ProfileChange) {
+    if ('name' in change)
+      return identity(
+        (await api.PUT(profilePath, { params, body: { display_name: change.name } })).data!,
+      )
+    if (!change.picture) return identity((await api.DELETE(picturePath, { params })).data!)
+    return identity(
+      (
+        await api.PUT(picturePath, {
+          params,
+          body: change.picture,
+          headers: { 'Content-Type': change.picture.type },
+          bodySerializer: (body) => body,
+        })
+      ).data!,
+    )
+  }
   async function load(
     actions: AccountActions,
     onAccount?: (account: Schema['Account']) => void,
@@ -37,6 +99,11 @@ export function operations(config: AccountConfig, signal: AbortSignal) {
     const snapshot: Snapshot = { offered, keys: [], passkeys: [] }
     try {
       snapshot.account = (await api.GET('/v1/sessions/current')).data!
+      if (withProfile) {
+        const profile = (await api.GET(profilePath)).data!
+        if (profile.account_id !== snapshot.account.id) throw new AccountError(401)
+        snapshot.account = await identity(profile)
+      }
       onAccount?.(snapshot.account)
       const identities = await pages(async (cursor) => {
         const { data } = await api.GET('/v1/accounts/current/sign-in-methods', {
@@ -233,5 +300,5 @@ export function operations(config: AccountConfig, signal: AbortSignal) {
     }
     return {}
   }
-  return { load, run, verify }
+  return { load, run, verify, saveProfile }
 }

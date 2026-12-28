@@ -15,7 +15,7 @@ from pathlib import Path
 
 TOKENS = Path(__file__).resolve().parent.parent / "app" / "assets" / "css" / "tokens.css"
 # A token whose name starts with one of these has a `-foreground` partner that must contrast.
-PREFIXES = ["severity-"]
+PREFIXES = ["severity-", "primary", "secondary"]
 MINIMUM = 4.5
 MODES = {"light": ":root", "dark": ".dark"}
 

@@ -6,7 +6,7 @@ import {
   type AccountActions,
   type AccountLabels,
   type Command,
-  type Schema,
+  type ProfileAccount,
   type MailLink,
 } from '#ui/accounts'
 const props = defineProps<{
@@ -20,7 +20,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   navigate: []
   locale: [code: string]
-  account: [value?: Schema['Account']]
+  account: [value?: ProfileAccount]
+  profile: [value: ProfileAccount]
 }>()
 const state = useAccounts(
   props.config,
@@ -32,6 +33,12 @@ watch(
   () => state.snapshot?.account,
   (value, previous) => {
     if (value?.id !== previous?.id) emit('account', value)
+    else if (
+      value &&
+      (value.displayName !== previous?.displayName ||
+        value.pictureVersion !== previous?.pictureVersion)
+    )
+      emit('profile', value)
   },
 )
 const oneTimeValue = computed(() => state.result.secret ?? state.result.codes?.join('\n'))
@@ -45,6 +52,17 @@ const main = computed(() =>
   ),
 )
 const root = ref<HTMLElement>()
+const status = ref<HTMLElement>()
+const settledAccountId = computed<string | undefined>((previous) =>
+  state.pending ? previous : state.snapshot?.account?.id,
+)
+watch(
+  settledAccountId,
+  (id, previous) => {
+    if (previous && id !== previous && state.message) status.value?.focus()
+  },
+  { flush: 'post' },
+)
 let trigger: HTMLElement | null = null
 function choose(command: Command) {
   trigger = document.activeElement as HTMLElement
@@ -72,6 +90,9 @@ function logout() {
       <CustomAccountProfile
         :labels="labels"
         :email="state.snapshot?.account?.email"
+        :account-id="labels.editor ? state.snapshot?.account?.id : undefined"
+        :display-name="state.snapshot?.account?.displayName"
+        :picture-url="state.snapshot?.account?.pictureUrl"
         :pending="state.pending"
         :locale="locale"
         :locales="locales"
@@ -80,12 +101,22 @@ function logout() {
         @logout="logout"
       />
     </div>
-    <p role="status">{{ state.message }}</p>
+    <p ref="status" role="status" tabindex="-1">{{ state.message }}</p>
     <UiButton v-if="!state.snapshot && !state.pending" @click="state.reload">{{
       labels.retry
     }}</UiButton>
     <template v-if="state.snapshot">
       <template v-if="state.snapshot.methods">
+        <template v-if="labels.editor && state.snapshot.account">
+          <h3 class="font-medium">{{ labels.profile }}</h3>
+          <CustomProfileEditor
+            :key="state.snapshot.account.id"
+            :account="state.snapshot.account"
+            :state="state"
+            :labels="labels.editor"
+            :cancel="labels.cancel"
+          />
+        </template>
         <h3 class="font-medium">{{ labels.security }}</h3>
         <p v-if="state.snapshot.methods.totp_enabled">
           {{ labels.remaining }} {{ state.snapshot.methods.recovery_codes_remaining }}

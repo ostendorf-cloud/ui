@@ -77,6 +77,15 @@ const messages = ['One', 'Two', 'Three']
   <div class="space-y-12">
     <h1 class="text-2xl font-semibold">Custom components</h1>
     <DemoAccounts />
+    <div class="grid min-w-0 gap-2">
+      <CustomAvatar account-id="one" identity="李 明" picture-url="data:image/jpeg;base64,AAAA" />
+      <CustomAvatar account-id="two" identity="Élodie" />
+      <div class="flex items-center gap-2">
+        <CustomAvatar account-id="three" identity="أمل محمد" decorative /><span class="break-all"
+          >أمل محمد · {{ 'Longname'.repeat(10) }}</span
+        >
+      </div>
+    </div>
     <DemoAiSettings />
     <p class="max-w-prose text-muted-foreground">
       Own components of the library. None holds a text of its own: every label is a prop. The

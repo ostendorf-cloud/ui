@@ -60,14 +60,14 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(failures, ["light: --severity-high has no --severity-high-foreground"])
 
     def test_other_tokens_are_not_checked(self) -> None:
-        _, failures = check_contrast.check(snippet("  --primary: oklch(0.5 0 0);", ""))
+        _, failures = check_contrast.check(snippet("  --border: oklch(0.5 0 0);", ""))
         self.assertEqual(failures, [])
 
     def test_real_tokens_pass(self) -> None:
         css = check_contrast.TOKENS.read_text(encoding="utf-8")
         lines, failures = check_contrast.check(css)
         self.assertEqual(failures, [])
-        self.assertEqual(len(lines), 10)
+        self.assertEqual(len(lines), 14)
 
 
 if __name__ == "__main__":

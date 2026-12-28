@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { preferredLocale } from '#ui/locale'
-import { takeMailLink, type MailLink } from '#ui/accounts'
+import { takeMailLink, type ProfileAccount, type MailLink } from '#ui/accounts'
 import { fixture } from './fixture'
 import { english, german } from './labels'
 const locale = ref<string>(preferredLocale(['en-US', 'de-DE'], 'en-US'))
@@ -10,6 +10,11 @@ const locales = [
   { code: 'de-DE', name: 'Deutsch' },
 ]
 const mode = ref('full')
+const saved = shallowRef<ProfileAccount>()
+const sessions = ref(0)
+const updates = ref(0)
+const revision = ref(0)
+const labels = computed(() => (locale.value === 'de-DE' ? german : english))
 const requests = ref<string[]>([])
 const config = computed(() => fixture(mode.value, requests.value))
 const disabled = { apiKeys: false, deletion: false, confirmationMail: false, totpSetup: false }
@@ -27,6 +32,7 @@ onMounted(async () => {
 watch(
   mode,
   (value) => {
+    saved.value = undefined
     const action = value === 'resetOther' ? 'reset' : value
     mail.value =
       action === 'confirmEmail' || action === 'reset'
@@ -44,6 +50,9 @@ const panel = ref<HTMLElement>()
       <option
         v-for="option in [
           'full',
+          'profileRetry',
+          'profileSlow',
+          'legacy',
           'restricted',
           'mixed',
           'slow',
@@ -67,18 +76,41 @@ const panel = ref<HTMLElement>()
     </UiNativeSelect>
     <p>Use demo-password for deletion, 123456 for the authenticator or abcde-23456 for recovery.</p>
     <CustomAccounts
-      :key="mode"
+      :key="mode + revision"
       :config="config"
-      :labels="locale === 'de-DE' ? german : english"
+      :labels="mode === 'legacy' ? { ...labels, editor: undefined } : labels"
       :actions="mode === 'restricted' ? disabled : undefined"
       :mail="mail"
       :locale="locale"
       :locales="locales"
+      @account="
+        ($event) => {
+          saved = $event
+          sessions++
+        }
+      "
+      @profile="
+        ($event) => {
+          saved = $event
+          updates++
+        }
+      "
       @locale="locale = $event"
       @navigate="panel?.scrollIntoView()"
     />
+    <div v-if="saved" class="flex flex-wrap items-center gap-2">
+      <CustomAvatar
+        :account-id="saved.id"
+        :identity="saved.displayName || saved.email"
+        :picture-url="saved.pictureUrl"
+      />
+      <UiButton variant="outline" @click="revision++">{{
+        locale === 'de-DE' ? 'Profil neu laden' : 'Reload profile'
+      }}</UiButton>
+    </div>
     <details>
       <summary>Demo requests</summary>
+      <p>Sessions {{ sessions }} · Updates {{ updates }}</p>
       <ol>
         <li v-for="(request, i) in requests" :key="i">{{ request }}</li>
       </ol>
