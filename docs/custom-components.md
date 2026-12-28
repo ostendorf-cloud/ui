@@ -225,21 +225,24 @@ The operator, with one line for each optional value that is set.
 
 The components in `app/components/legal/` have the prefix `Legal`. Each takes `locale`. Put the ones your site needs into `CustomLegalPage`.
 
-| Component           | Sections                                                                         | Other props                                                         |
-| ------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `LegalController`   | Notes, controller, storage period, legal bases, recipients                       | `operator`                                                          |
-| `LegalHosting`      | Hosting on own hardware or on a rented server                                    | `selfHosting`, `hetznerHosting?`                                    |
-| `LegalCloudflare`   | Delivery through Cloudflare                                                      | `cloudflare`                                                        |
-| `LegalCopies`       | Copies of the database and of files at Hetzner                                   | `databaseBackupDays?`, `fileBackupDays?`, `fileLockDays?`, `files?` |
-| `LegalServerLogs`   | Server log files                                                                 | `selfHosting`, `hetznerHosting?`                                    |
-| `LegalEncryption`   | TLS encryption                                                                   | `cloudflare?`                                                       |
-| `LegalLocalStorage` | Local storage and session storage. The default slot is before the last paragraph |                                                                     |
-| `LegalRights`       | Rights of the visitor                                                            |                                                                     |
-| `LegalContact`      | Inquiries by email or phone                                                      | `hetznerMail?`                                                      |
+| Component            | Sections                                                                         | Other props                                                         |
+| -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `LegalController`    | Notes, controller, storage period, legal bases, recipients                       | `operator`                                                          |
+| `LegalHosting`       | Hosting on own hardware or on a rented server                                    | `selfHosting`, `hetznerHosting?`                                    |
+| `LegalCloudflare`    | Delivery through Cloudflare                                                      | `cloudflare`                                                        |
+| `LegalCopies`        | Copies of the database and of files at Hetzner                                   | `databaseBackupDays?`, `fileBackupDays?`, `fileLockDays?`, `files?` |
+| `LegalModelProvider` | Model provider and country                                                       | `name`, `country`, `localizedCountry`                               |
+| `LegalServerLogs`    | Server log files                                                                 | `selfHosting`, `hetznerHosting?`                                    |
+| `LegalEncryption`    | TLS encryption                                                                   | `cloudflare?`                                                       |
+| `LegalLocalStorage`  | Local storage and session storage. The default slot is before the last paragraph |                                                                     |
+| `LegalRights`        | Rights of the visitor                                                            |                                                                     |
+| `LegalContact`       | Inquiries by email or phone                                                      | `hetznerMail?`                                                      |
 
 An empty string leaves out the corresponding block or paragraph. Props marked with `?` are optional. Pass the same two hosting values to `LegalHosting` and `LegalServerLogs`, because the hosting block refers to the server logs. If both values are set, the rented server takes precedence. Pass the same `cloudflare` value to `LegalCloudflare` and `LegalEncryption`, because the encryption paragraph refers to the Cloudflare block.
 
 `LegalCopies` shows a paragraph on files only with its number of days and `files`. `files` is a plain list in the active language, such as "receipts and logos". The block has the ID `copies-at-hetzner`.
+
+Place `LegalModelProvider` inside your model section. All four props are required strings. `locale` selects the labels. An empty `name` omits the paragraph even if a country is set. Pass the same country for both languages in `country` or the name in the page language in `localizedCountry`. Pass an empty string for each unused value. With both empty, the paragraph ends after the provider name.
 
 ## Theme and language
 

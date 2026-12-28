@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The legal text is German and English. Both say the same things, so each component has the same
-sections and the same legal-change ids in both. The owner confirms each id."""
+"""Section components have the same sections and legal-change ids in German and English.
+The owner confirms each id."""
 
 import re
 import unittest
@@ -26,15 +26,45 @@ def parts(text: str) -> tuple[str, str]:
 
 class LegalText(unittest.TestCase):
     def test_the_components_exist(self):
-        self.assertEqual(len(FILES), 9)
+        self.assertEqual(len(FILES), 10)
 
     def test_both_languages_have_the_same_sections_and_changes(self):
         for path in FILES:
+            if path.name == "LegalModelProvider.vue":
+                continue
             with self.subTest(file=path.name):
                 german, english = parts(path.read_text(encoding="utf-8"))
                 self.assertTrue(SECTION.findall(german))
                 self.assertEqual(SECTION.findall(german), SECTION.findall(english))
                 self.assertEqual(sorted(CHANGE.findall(german)), sorted(CHANGE.findall(english)))
+
+    def test_model_provider_paragraph(self) -> None:
+        path = ROOT / "app/components/legal/LegalModelProvider.vue"
+        text = " ".join(path.read_text(encoding="utf-8").split())
+        self.assertEqual(
+            re.findall(r"provider: '([^']+)', country: '([^']+)'", text),
+            [
+                ("Anbieter des Modells und damit Empfänger dieser Daten:", "Land:"),
+                (
+                    "The provider of the model, and with that the recipient of this data:",
+                    "Country:",
+                ),
+            ],
+        )
+        text = text.replace(" >", ">")
+        self.assertEqual(text.count(":data-ss-any"), 3)
+        self.assertIn(
+            '<p v-for="value in names" :key="value" :data-ss-any="value" data-model-provider>'
+            " {{ words.provider }} {{ value }}.",
+            text,
+        )
+        for item, source in [("item", "countries"), ("local", "localizedCountries")]:
+            with self.subTest(source=source):
+                self.assertIn(
+                    f'<span v-for="{item} in {source}" :key="{item}" :data-ss-any="{item}"'
+                    ">{{ ' ' }}{{ words.country }} {{ " + item + " }}.</span",
+                    text,
+                )
 
     def test_deployment_changes_are_marked_in_both_languages(self) -> None:
         expected = {

@@ -57,6 +57,32 @@ const operator = computed(() => (missing.value ? { ...complete, email: '' } : co
       missing-label="This installation names no operator."
       german-to="/legal"
     >
+      <section class="space-y-3">
+        <h2 class="text-xl font-semibold">Model provider</h2>
+        <h3>Legacy country</h3>
+        <LegalModelProvider
+          :locale="locale"
+          name="Example Models"
+          country="Switzerland"
+          localized-country=""
+        />
+        <h3>Localized country</h3>
+        <LegalModelProvider
+          :locale="locale"
+          name="Example Models"
+          country=""
+          :localized-country="locale === 'de-DE' ? 'Schweiz' : 'Switzerland'"
+        />
+        <h3>Name only</h3>
+        <LegalModelProvider
+          :locale="locale"
+          name="Example Models"
+          country=""
+          localized-country=""
+        />
+        <h3>Missing name with a country (no paragraph expected)</h3>
+        <LegalModelProvider :locale="locale" name="" country="Switzerland" localized-country="" />
+      </section>
       <LegalHosting
         :locale="locale"
         :self-hosting="selfHosting"
