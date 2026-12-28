@@ -89,6 +89,20 @@ export function useAccounts(
       return l.canceled
     return e ? l.error : notice.value ? l[notice.value] : ''
   })
+  async function refreshSession(accountId: string, version: number) {
+    try {
+      const next = await api.load(actions())
+      if (version !== generation) return
+      if (next.account?.id !== accountId) {
+        clear()
+        snapshot.value = next
+      }
+    } catch {
+      if (version !== generation) return
+      clear()
+      snapshot.value = undefined
+    }
+  }
   async function saveProfile(change: ProfileChange) {
     const s = snapshot.value
     if (
@@ -117,8 +131,8 @@ export function useAccounts(
       if (version !== generation) return false
       if (error instanceof AccountError) {
         if (error.status === 401) {
-          await reload()
-          return false
+          await refreshSession(s.account.id, version)
+          if (version !== generation) return false
         }
         if (error.code === 'invalid' || error.code === 'media')
           profileIssue.value = 'name' in change ? 'invalidName' : 'invalidPicture'
@@ -264,18 +278,8 @@ export function useAccounts(
       if (error instanceof AccountError && error.code === 'fresh_authentication_required')
         fresh.value = true
       if (error instanceof AccountError && error.status === 401 && s.account) {
-        try {
-          const next = await api.load(actions())
-          if (version !== generation) return
-          if (next.account?.id !== s.account.id) {
-            clear()
-            snapshot.value = next
-          }
-        } catch {
-          if (version !== generation) return
-          clear()
-          snapshot.value = undefined
-        }
+        await refreshSession(s.account.id, version)
+        if (version !== generation) return
       }
       if (cmd.action === 'logout') selected.value = undefined
       problem.value = error
@@ -306,6 +310,7 @@ export function useAccounts(
     selected,
     verification,
     message,
+    profileIssue,
     pending,
     result,
     reload,

@@ -12,23 +12,27 @@ const props = defineProps<{
 const id = useId()
 const name = ref(props.account.displayName ?? '')
 const invalid = ref(false)
-const nameInput = ref<HTMLInputElement>()
+const nameInput = ref<{ $el: HTMLInputElement }>()
+function editName() {
+  invalid.value = false
+  if (props.state.profileIssue === 'invalidName') props.state.dismiss()
+}
 function resetName() {
   name.value = props.account.displayName ?? ''
   invalid.value = false
-  nameInput.value?.focus()
+  nameInput.value?.$el.focus()
 }
 async function saveName(clear = false) {
   const value = clear ? null : displayName(name.value)
   invalid.value = value === undefined
   if (value === undefined) {
-    nameInput.value?.focus()
+    nameInput.value?.$el.focus()
     return
   }
   if (await props.state.saveProfile({ name: value })) resetName()
-  else nameInput.value?.focus()
+  else nameInput.value?.$el.focus()
 }
-const picker = ref<HTMLInputElement>()
+const picker = ref<{ $el: HTMLInputElement }>()
 const canvas = ref<HTMLCanvasElement>()
 const image = shallowRef<ImageBitmap>()
 const error = ref<'large' | 'invalidPicture'>()
@@ -41,15 +45,15 @@ function discard() {
   image.value = undefined
   error.value = undefined
   Object.assign(position, { horizontal: 50, vertical: 50, zoom: 100 })
-  if (picker.value) picker.value.value = ''
+  if (picker.value) picker.value.$el.value = ''
 }
 onBeforeUnmount(discard)
 function cancelPicture() {
   discard()
-  picker.value?.focus()
+  picker.value?.$el.focus()
 }
 async function select() {
-  const file = picker.value?.files?.[0]
+  const file = picker.value?.$el.files?.[0]
   if (!file) return
   discard()
   props.state.dismiss()
@@ -75,7 +79,7 @@ async function savePicture(remove = false) {
     return
   }
   if (await props.state.saveProfile({ picture: blob })) cancelPicture()
-  else picker.value?.focus()
+  else picker.value?.$el.focus()
 }
 </script>
 <template>
@@ -92,14 +96,14 @@ async function savePicture(remove = false) {
     </div>
     <form class="grid min-w-0 gap-2" @submit.prevent="saveName()">
       <UiLabel :for="id">{{ labels.name }}</UiLabel>
-      <input
+      <UiInput
         :id="id"
         ref="nameInput"
         v-model="name"
-        class="min-w-0 rounded-md border bg-background px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring"
+        :disabled="state.pending"
         :aria-describedby="id + '-hint'"
-        :aria-invalid="invalid"
-        @input="invalid = false"
+        :aria-invalid="invalid || state.profileIssue === 'invalidName'"
+        @input="editName"
       />
       <p :id="id + '-hint'" class="text-sm text-muted-foreground">{{ labels.hint }}</p>
       <p v-if="invalid" role="alert">{{ labels.invalidName }}</p>
@@ -129,13 +133,13 @@ async function savePicture(remove = false) {
       <UiLabel :for="id + '-file'">{{
         account.pictureVersion ? labels.replace : labels.picture
       }}</UiLabel>
-      <input
+      <UiInput
         :id="id + '-file'"
         ref="picker"
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        class="w-full min-w-0 rounded-md border p-2 text-sm file:mr-2 file:font-medium focus-visible:ring-2 focus-visible:ring-ring"
-        @change="select"
+        :disabled="state.pending"
+        @input.capture="select"
       />
       <p v-if="error" role="alert">{{ labels[error] }}</p>
       <template v-if="image">

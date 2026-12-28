@@ -52,6 +52,14 @@ const main = computed(() =>
   ),
 )
 const root = ref<HTMLElement>()
+const status = ref<HTMLElement>()
+watch(
+  () => state.snapshot?.account?.id,
+  (id, previous) => {
+    if (previous && id !== previous && !state.pending && state.message) status.value?.focus()
+  },
+  { flush: 'post' },
+)
 let trigger: HTMLElement | null = null
 function choose(command: Command) {
   trigger = document.activeElement as HTMLElement
@@ -90,7 +98,7 @@ function logout() {
         @logout="logout"
       />
     </div>
-    <p role="status">{{ state.message }}</p>
+    <p ref="status" role="status" tabindex="-1">{{ state.message }}</p>
     <UiButton v-if="!state.snapshot && !state.pending" @click="state.reload">{{
       labels.retry
     }}</UiButton>
