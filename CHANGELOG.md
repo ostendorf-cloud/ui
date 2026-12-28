@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.10.0](https://github.com/ostendorf-cloud/ui/compare/v0.9.0...v0.10.0) (2026-12-28)
+
+### Features
+
+- **footer:** show the app version beside legal links ([#55](https://github.com/ostendorf-cloud/ui/pull/55))
+
 ## [v0.9.0](https://github.com/ostendorf-cloud/ui/compare/v0.8.0...v0.9.0) (2026-12-28)
 
 ### Features
