@@ -1,6 +1,86 @@
 // SPDX-License-Identifier: Apache-2.0
-// accounts-go v0.3.0 api/openapi.yaml, openapi-typescript 7.13.0 --default-non-nullable false without comments, binary images as Blob.
+// accounts-go v0.4.0 api/openapi.yaml, openapi-typescript 7.13.0 --default-non-nullable false without comments, binary images as Blob.
 export interface paths {
+  '/v1/invitations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['ListInvitations']
+    put?: never
+    post: operations['CreateInvitation']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/invitations/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete: operations['RevokeInvitation']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/invitations/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['PreviewInvitation']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/invitations/confirmations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['RequestInvitationConfirmation']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/invitations/accept': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['AcceptInvitation']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/accounts/current/profile': {
     parameters: {
       query?: never
@@ -283,6 +363,38 @@ export interface paths {
     get?: never
     put?: never
     post: operations['ConfirmEmail']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/email-sign-ins': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['RequestEmailSignIn']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/email-sign-ins/confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['ConfirmEmailSignIn']
     delete?: never
     options?: never
     head?: never
@@ -615,6 +727,64 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    EmailLoginInput: {
+      email: components['schemas']['Email']
+      invited_signup?: components['schemas']['InvitedSignup']
+    }
+    InvitedSignup: {
+      token: string
+      confirmation?: string
+    }
+    InvitationConfirmationInput: {
+      token: string
+      locale?: 'de' | 'en'
+    }
+    InvitationProof: {
+      token?: string
+      confirmation?: string
+    }
+    InvitationInput: {
+      delivery: 'link' | 'mail'
+      email?: string
+      locale?: 'de' | 'en'
+      max_uses?: number
+      expires_at: string
+      inviter: string
+      purpose: string
+      payload: unknown
+    }
+    InvitationMetadata: {
+      id: string
+      delivery: string
+      inviter: string
+      purpose: string
+      uses: number
+      max_uses: number
+      expires_at: string
+      created_at: string
+      revoked_at?: string
+    }
+    CreatedInvitation: {
+      invitation: components['schemas']['InvitationMetadata']
+      link?: string
+    }
+    InvitationPage: {
+      items: components['schemas']['InvitationMetadata'][]
+      next_cursor: string
+    }
+    InvitationPreview: {
+      status:
+        | 'open'
+        | 'invalid'
+        | 'expired'
+        | 'revoked'
+        | 'exhausted'
+        | 'mismatch'
+        | 'confirmation'
+        | 'accepted'
+      inviter?: string
+      purpose?: string
+    }
     Profile: {
       account_id: string
       email: string
@@ -628,12 +798,15 @@ export interface components {
     OfferedMethods: {
       password: boolean
       passkey: boolean
+      signup_mode: 'open' | 'invitation_only' | 'closed'
       signup: boolean
+      email_sign_in: boolean
       password_reset: boolean
       providers: components['schemas']['SignInProvider'][]
     }
     LinkedIdentity: {
       provider: components['schemas']['SignInProvider'] | null
+      issuer?: string
       subject: string
       email: string | null
       linked_at: string
@@ -689,6 +862,11 @@ export interface components {
       operation?: components['schemas']['CredentialOperation']
       challenge: components['schemas']['ChallengeValue']
       expires_at: string
+    }
+    ProviderLogin: {
+      invited_signup?: components['schemas']['InvitedSignup']
+      redirect?: boolean
+      provider: string
     }
     ProviderChoice: {
       redirect?: boolean
@@ -800,6 +978,7 @@ export interface components {
     }
     UnlinkInput: {
       provider: string
+      issuer?: string
       subject: string
       challenge?: components['schemas']['ChallengeValue']
       current_password?: string
@@ -818,6 +997,7 @@ export interface components {
     }
     Email: string
     Registration: {
+      invited_signup?: components['schemas']['InvitedSignup']
       email: components['schemas']['Email']
       password: string
     }
@@ -849,6 +1029,12 @@ export interface components {
         | 'oidc_stale'
         | 'oidc_failed'
         | 'oidc_refused'
+        | 'invitation_invalid'
+        | 'invitation_expired'
+        | 'invitation_revoked'
+        | 'invitation_exhausted'
+        | 'invitation_mismatch'
+        | 'invitation_confirmation'
       detail: string
     }
   }
@@ -872,6 +1058,200 @@ export interface components {
 }
 export type $defs = Record<string, never>
 export interface operations {
+  ListInvitations: {
+    parameters: {
+      query?: {
+        status?: 'open' | 'used'
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InvitationPage']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      409: components['responses']['Error']
+      410: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  CreateInvitation: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InvitationInput']
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatedInvitation']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      409: components['responses']['Error']
+      410: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  RevokeInvitation: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      409: components['responses']['Error']
+      410: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  PreviewInvitation: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InvitationProof']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InvitationPreview']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      409: components['responses']['Error']
+      410: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  RequestInvitationConfirmation: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InvitationConfirmationInput']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      409: components['responses']['Error']
+      410: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  AcceptInvitation: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InvitationProof']
+      }
+    }
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      409: components['responses']['Error']
+      410: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
   GetProfile: {
     parameters: {
       query?: never
@@ -1511,6 +1891,75 @@ export interface operations {
       500: components['responses']['Error']
     }
   }
+  RequestEmailSignIn: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EmailLoginInput']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      403: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  ConfirmEmailSignIn: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConfirmEmailInput']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Account']
+        }
+      }
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Challenge']
+        }
+      }
+      400: components['responses']['Error']
+      403: components['responses']['Error']
+      410: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
   RequestPasswordReset: {
     parameters: {
       query?: never
@@ -1595,6 +2044,7 @@ export interface operations {
       400: components['responses']['Error']
       403: components['responses']['Error']
       409: components['responses']['Error']
+      410: components['responses']['Error']
       413: components['responses']['Error']
       415: components['responses']['Error']
       429: components['responses']['Error']
@@ -2056,7 +2506,7 @@ export interface operations {
     }
     requestBody: {
       content: {
-        'application/json': components['schemas']['ProviderChoice']
+        'application/json': components['schemas']['ProviderLogin']
       }
     }
     responses: {
@@ -2072,6 +2522,7 @@ export interface operations {
       400: components['responses']['Error']
       401: components['responses']['Error']
       403: components['responses']['Error']
+      410: components['responses']['Error']
       413: components['responses']['Error']
       415: components['responses']['Error']
       429: components['responses']['Error']
@@ -2213,6 +2664,7 @@ export interface operations {
       400: components['responses']['Error']
       401: components['responses']['Error']
       403: components['responses']['Error']
+      410: components['responses']['Error']
       413: components['responses']['Error']
       415: components['responses']['Error']
       429: components['responses']['Error']
@@ -2275,6 +2727,7 @@ export interface operations {
       400: components['responses']['Error']
       401: components['responses']['Error']
       403: components['responses']['Error']
+      410: components['responses']['Error']
       413: components['responses']['Error']
       415: components['responses']['Error']
       429: components['responses']['Error']
