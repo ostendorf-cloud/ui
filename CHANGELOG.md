@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.9.0](https://github.com/ostendorf-cloud/ui/compare/v0.8.0...v0.9.0) (2026-12-28)
+
+### Features
+
+- **accounts:** add localized account controls for Nuxt apps ([#53](https://github.com/ostendorf-cloud/ui/pull/53))
+
 ## [v0.8.0](https://github.com/ostendorf-cloud/ui/compare/v0.7.0...v0.8.0) (2026-12-27)
 
 ### Features
