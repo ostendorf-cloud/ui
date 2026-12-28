@@ -76,7 +76,7 @@ const messages = ['One', 'Two', 'Three']
 <template>
   <div class="space-y-12">
     <h1 class="text-2xl font-semibold">Custom components</h1>
-    <DemoAccounts />
+    <div class="max-w-xl"><DemoAccounts /></div>
     <div class="grid min-w-0 gap-2">
       <CustomAvatar account-id="one" identity="李 明" picture-url="data:image/jpeg;base64,AAAA" />
       <CustomAvatar account-id="two" identity="Élodie" />

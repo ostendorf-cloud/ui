@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { useInvitation, validProof } from './invitation'
 import type { ProviderReturn } from './provider'
 import type { Router } from 'vue-router'
 import { toRaw, computed, ref, shallowRef, onMounted, onUnmounted, watch, reactive } from 'vue'
@@ -26,19 +27,31 @@ export type {
   ProfileChange,
 } from './actions'
 
-export type MailLink = { action: 'confirmEmail' | 'reset'; token: string }
+export type MailLink = {
+  action: 'confirmEmail' | 'reset' | 'mailLogin' | 'invitation' | 'confirmation'
+  token: string
+}
 
 export async function takeMailLink(
   router: Router,
   action: MailLink['action'],
 ): Promise<MailLink | undefined> {
-  await router.isReady()
-  const { path, query, hash } = router.currentRoute.value
-  if (!hash) return
-  const token = hash.slice(1)
-  const failure = await router.replace({ path, query, hash: '' })
-  if (failure || location.hash) return
-  return { action, token }
+  try {
+    await router.isReady()
+    const { path, query, hash } = router.currentRoute.value
+    if (!hash) return
+    const token = hash.slice(1)
+    const failure = await router.replace({ path, query, hash: '' })
+    if (failure || location.hash) return
+    if (action === 'invitation' && token.startsWith('confirmation=')) {
+      const proof = token.slice(13)
+      return validProof(proof) ? { action: 'confirmation', token: proof } : undefined
+    }
+    if (['mailLogin', 'invitation', 'confirmation'].includes(action) && !validProof(token)) return
+    return { action, token }
+  } catch {
+    return
+  }
 }
 
 export function useAccounts(
@@ -47,6 +60,7 @@ export function useAccounts(
   actions: () => AccountActions = () => ({}),
   link?: MailLink,
   providerReturn?: ProviderReturn,
+  locale: () => string = () => 'en-US',
 ) {
   let api: ReturnType<typeof operations>
   let generation = 0
@@ -69,7 +83,53 @@ export function useAccounts(
       if (version === generation) problem.value = error
     })
   }
-  const mail = shallowRef(link)
+  const invitation = useInvitation(link, () => !!labels().invitations && !!labels().access)
+  const invalidLogin = link?.action === 'mailLogin' && !validProof(link.token)
+  const mail = shallowRef(link?.action === 'invitation' || invalidLogin ? undefined : link)
+  const accessNotice = ref<'inbox' | 'invalidMail'>()
+  const combined = computed(
+    () => invitation.active.value && snapshot.value?.offered.signup_mode !== 'closed',
+  )
+  async function invitationAction(action: 'accept' | 'request' | 'apply' | 'retry', proof = '') {
+    const s = snapshot.value
+    if (!s || pending.value || selected.value || returning.value) return
+    const version = generation
+    const current = () => version === generation
+    clear()
+    pending.value = true
+    try {
+      const input = invitation.proof()
+      if (action === 'request' && input && invitation.canConfirm.value) {
+        await api.confirmInvitation({
+          token: input.token,
+          locale: locale() === 'de-DE' ? 'de' : 'en',
+        })
+        if (current()) accessNotice.value = 'inbox'
+      } else if (action === 'accept' && s.account && invitation.preview.value?.status === 'open') {
+        await api.accept(input ?? {})
+        if (!current()) return
+        invitation.show({ status: 'accepted' })
+        try {
+          const next = await api.load(actions())
+          if (current()) snapshot.value = next
+        } catch (error) {
+          if (current()) snapshot.value = undefined
+          throw error
+        }
+      } else if (action === 'retry' || (action === 'apply' && input && validProof(proof))) {
+        await invitation.read(api, !!s.account, current, proof || undefined)
+      } else notice.value = 'invalidInput'
+    } catch (error) {
+      if (!current()) return
+      if (error instanceof AccountError && error.status === 401) {
+        await reload()
+        return
+      }
+      if (!snapshot.value || !invitation.refusal(error)) problem.value = error
+    } finally {
+      if (current()) pending.value = false
+    }
+  }
   const snapshot = shallowRef<Snapshot>()
   const pending = ref(false)
   const selected = shallowRef<Command>()
@@ -77,8 +137,17 @@ export function useAccounts(
   const problem = shallowRef<unknown>()
   const notice = ref<'success' | 'accepted' | 'invalidInput'>()
   const fresh = ref(false)
+  const hasAccessLabels = computed(() => !!labels().access)
   const choices = computed(() =>
-    snapshot.value ? commands(snapshot.value, actions(), mail.value?.action) : [],
+    snapshot.value
+      ? commands(
+          snapshot.value,
+          actions(),
+          mail.value?.action,
+          hasAccessLabels.value,
+          combined.value,
+        )
+      : [],
   )
   const verification = computed(() => {
     const s = snapshot.value
@@ -99,6 +168,7 @@ export function useAccounts(
   const message = computed(() => {
     const l = labels()
     if (pending.value) return l.pending
+    if (accessNotice.value && l.access) return l.access[accessNotice.value]
     if (profileIssue.value && l.editor) return l.editor[profileIssue.value]
     const e = problem.value
     if (e instanceof AccountError) {
@@ -115,6 +185,7 @@ export function useAccounts(
       if (version !== generation) return
       if (next.account?.id !== accountId) {
         clear()
+        invitation.forget()
         snapshot.value = next
       }
     } catch {
@@ -166,6 +237,7 @@ export function useAccounts(
     }
   }
   function clear() {
+    accessNotice.value = undefined
     profileIssue.value = undefined
     selected.value = undefined
     result.value = {}
@@ -206,6 +278,11 @@ export function useAccounts(
       const next = await api.load(actions())
       if (version !== generation) return
       snapshot.value = next
+      if (!resumed?.challenge) {
+        await invitation.read(api, !!next.account, () => version === generation)
+        if (version !== generation) return
+      }
+      if (invalidLogin) accessNotice.value = 'invalidMail'
       const done = completed
       completed = undefined
       if (resumed?.error) throw resumed.error
@@ -259,7 +336,7 @@ export function useAccounts(
       return
     clear()
     selected.value = toRaw(cmd)
-    if (cmd.action === 'logout') void submit({})
+    if (cmd.action === 'logout' || cmd.action === 'mailLogin') void submit({})
   }
   function dismiss() {
     if (result.value.secret || result.value.codes) {
@@ -343,15 +420,26 @@ export function useAccounts(
         )
         if (version !== generation) return
       }
+      const invited =
+        invitation.active.value && ['provider', 'mailRequest', 'signup'].includes(cmd.action)
+          ? invitation.proof()
+          : undefined
       const response = await api.run(
         cmd,
         v,
         proof,
         cmd.action === 'complete' ? challenge : (mail.value?.token ?? ''),
         s.account?.id,
+        invited,
       )
       if (version !== generation) return
       clear()
+      if (cmd.action === 'mailLogin') mail.value = undefined
+      if (invited) invitation.handoff()
+      if (cmd.action === 'mailRequest') {
+        accessNotice.value = 'inbox'
+        return
+      }
       if (response.challenge) {
         challenge = response.challenge
         selected.value = { action: 'complete' }
@@ -366,6 +454,7 @@ export function useAccounts(
       if (cmd.action === mail.value?.action || endsSession) mail.value = undefined
       if (endsSession) {
         snapshot.value = { offered: s.offered, keys: [], passkeys: [] }
+        await invitation.read(api, false, () => version === generation)
       } else {
         if (response.secret || response.codes) result.value = response
         if (returning.value)
@@ -377,11 +466,39 @@ export function useAccounts(
         completed = undefined
         snapshot.value = next
         if (!next.account) result.value = {}
+        if (s.account && next.account?.id !== s.account.id) {
+          invitation.forget()
+          mail.value = undefined
+        }
+        if (!s.account && next.account) {
+          if (cmd.action === 'signup' && invited) invitation.show({ status: 'accepted' })
+          else await invitation.read(api, true, () => version === generation)
+        }
       }
+      if (version !== generation) return
       notice.value = cmd.action === 'deletion' ? 'accepted' : 'success'
       if (!response.secret && !response.codes) leave()
     } catch (error) {
       if (version !== generation) return
+      if (cmd.action === 'mailLogin' && selected.value) {
+        selected.value = undefined
+        if (error instanceof AccountError && [400, 404, 410].includes(error.status)) {
+          mail.value = undefined
+          accessNotice.value = 'invalidMail'
+          return
+        }
+        problem.value = error
+        return
+      }
+      if (
+        invitation.active.value &&
+        error instanceof AccountError &&
+        error.code.startsWith('invitation_') &&
+        invitation.refusal(error)
+      ) {
+        clear()
+        return
+      }
       if (method === 'verified' && selected.value) clear()
       if (!selected.value) {
         snapshot.value = undefined
@@ -398,11 +515,22 @@ export function useAccounts(
       if (version === generation) pending.value = false
     }
   }
+  function discardLinks(event: PageTransitionEvent) {
+    if (event.persisted) {
+      mail.value = undefined
+      invitation.forget()
+      generation++
+      controller?.abort()
+      clear()
+      snapshot.value = undefined
+    }
+  }
   function restore(event: PageTransitionEvent) {
     if (event.persisted) void reload()
   }
   onMounted(() => {
     window.addEventListener('pageshow', restore)
+    window.addEventListener('pagehide', discardLinks)
     void reload()
   })
   watch(
@@ -414,14 +542,24 @@ export function useAccounts(
   )
   onUnmounted(() => {
     window.removeEventListener('pageshow', restore)
+    window.removeEventListener('pagehide', discardLinks)
     controller?.abort()
     generation++
+    invitation.forget()
     clear()
     mail.value = undefined
     snapshot.value = undefined
   })
   return reactive({
     snapshot,
+    combined,
+    preview: invitation.preview,
+    invitationFailed: invitation.failed,
+    canConfirm: invitation.canConfirm,
+    confirmation: computed(() =>
+      mail.value?.action === 'confirmation' ? mail.value.token : undefined,
+    ),
+    invitationAction,
     returning,
     verified,
     choices,
@@ -439,3 +577,4 @@ export function useAccounts(
   })
 }
 export type AccountState = ReturnType<typeof useAccounts>
+export type { InvitationManager } from './management'

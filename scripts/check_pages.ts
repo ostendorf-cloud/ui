@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { checkAiSettings } from './check_ai_settings.ts'
-import { checkAccounts, checkMailHistory, checkProvider } from './check_accounts.ts'
+import {
+  checkInvitations,
+  checkAccounts,
+  checkMailHistory,
+  checkProvider,
+} from './check_accounts.ts'
 
 // Opens every page of the built playground in Chromium, without a Content-Security-Policy. It fails
 // on a console error, a page error, a failed request, a response of 400 or more, and on a page
@@ -126,6 +131,7 @@ try {
       if (path === '/custom') {
         await checkVersions(page)
         await checkAiSettings(page)
+        await checkInvitations(page)
         await checkMailHistory(page)
         await checkAccounts(page)
       }

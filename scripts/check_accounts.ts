@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { english, german } from '../.playground/app/accounts/labels.ts'
 import { expect, type Page } from '@playwright/test'
 
 export async function checkMailHistory(page: Page) {
@@ -921,4 +922,203 @@ export async function checkProvider(page: Page, origin: string) {
   expect(reads).toBe(starts + 3)
   expect(log.filter((entry) => entry.startsWith('exception '))).toEqual([])
   await clean()
+}
+
+export async function checkInvitations(page: Page) {
+  const mode = page.getByLabel('Account demo')
+  const language = page.getByLabel('English / Deutsch', { exact: true })
+  const dialog = page.getByRole('dialog')
+  const requests = (route: string) => page.getByText(route, { exact: true })
+  for (const labels of [english, german]) {
+    await language.selectOption(labels === english ? 'en-US' : 'de-DE')
+    const panel = page.getByRole('region', { name: labels.account, exact: true })
+    const button = (name: string) => panel.getByRole('button', { name, exact: true })
+    const text = (name: string) => panel.getByText(name, { exact: true })
+    const a = labels.access!
+    const l = labels.invitations!
+    const submit = (name: string) => dialog.getByRole('button', { name, exact: true }).click()
+    const profile = button(labels.profile)
+    await mode.selectOption('mailOnly')
+    await expect(button(a.mailRequest)).toBeVisible()
+    await expect(button(labels.login)).toHaveCount(0)
+    for (const name of ['reader', 'unknown']) {
+      await button(a.mailRequest).click()
+      await dialog.getByLabel(labels.email, { exact: true }).fill(name + '@example.com')
+      await submit(a.mailRequest)
+      await expect(text(a.inbox)).toBeVisible()
+    }
+    await mode.selectOption('mailMixed')
+    await expect(button(a.mailRequest)).toBeVisible()
+    await expect(button(labels.login)).toBeVisible()
+    await mode.selectOption('legacy')
+    await expect(button(labels.signup)).toBeVisible()
+    await expect(button(a.mailRequest)).toHaveCount(0)
+    for (const value of ['mailInvalid', 'mailExpired', 'mailReused', 'mailSuperseded']) {
+      await mode.selectOption(value)
+      await button(a.mailLogin).click()
+      await expect(text(a.invalidMail)).toBeVisible()
+      await expect(button(a.mailLogin)).toHaveCount(0)
+    }
+    for (const recovery of [true, false]) {
+      await mode.selectOption('mailLogin')
+      await mode.selectOption('mailFactor')
+      await button(a.mailLogin).click()
+      if (recovery) {
+        await submit(labels.recovery)
+        await dialog.getByLabel(labels.recovery).fill('abcde-23456')
+      } else {
+        await dialog.getByRole('textbox').first().focus()
+        await page.keyboard.type('123456')
+      }
+      await submit(labels.complete)
+      await expect(profile).toBeVisible()
+    }
+    for (const value of ['closed', 'invitationOnly', 'inviteClosed']) {
+      await mode.selectOption(value)
+      await expect(text(value === 'invitationOnly' ? a.invitation_only : a.closed)).toBeVisible()
+      await expect(button(labels.signup)).toHaveCount(0)
+      await expect(button(labels.login)).toBeVisible()
+    }
+    for (const status of ['invalid', 'expired', 'revoked', 'exhausted'] as const) {
+      await mode.selectOption('invite' + status[0]!.toUpperCase() + status.slice(1))
+      await expect(text(l[status])).toBeVisible()
+      await expect(panel).not.toContainText('Alex')
+      await expect(panel).not.toContainText('@example.com')
+      await expect(button(l.accept)).toHaveCount(0)
+    }
+    await mode.selectOption('inviteRetry')
+    await button(labels.retry).click()
+    await expect(text(l.open)).toBeVisible()
+    await mode.selectOption('inviteMismatch')
+    await expect(text(l.mismatch)).toBeVisible()
+    await expect(button(l.accept)).toHaveCount(0)
+    await button(l.switchAccount).click()
+    await expect(button(labels.login)).toBeVisible()
+    await mode.selectOption('inviteProof')
+    await button(l.request).click()
+    await expect(text(a.inbox)).toBeVisible()
+    await panel.getByLabel(l.proof).fill('c'.repeat(43))
+    await button(l.apply).click()
+    await button(l.accept).click()
+    await expect(text(l.accepted)).toBeVisible()
+    await mode.selectOption('invite')
+    await button(labels.signup).click()
+    await expect(dialog).toContainText(a.combined)
+    await dialog.getByLabel(labels.email).fill('reader@example.com')
+    await dialog.getByLabel(labels.newPassword).fill('demo-password')
+    await submit(labels.signup)
+    await expect(text(l.accepted)).toBeVisible()
+    await mode.selectOption('inviteOpen')
+    await expect(text(l.open)).toBeVisible()
+    await button(labels.provider + ' Example ID').click()
+    await submit(labels.provider)
+    await submit(labels.recovery)
+    await dialog.getByLabel(labels.recovery).fill('abcde-23456')
+    await submit(labels.complete)
+    await button(l.accept).click()
+    await expect(text(l.accepted)).toBeVisible()
+    await mode.selectOption('invite')
+    await button(a.mailRequest).click()
+    await dialog.getByLabel(labels.email).fill('reader@example.com')
+    await submit(a.mailRequest)
+    await expect(text(a.inbox)).toBeVisible()
+    await mode.selectOption('mailResume')
+    await button(a.mailLogin).click()
+    await button(l.accept).click()
+    await expect(text(l.accepted)).toBeVisible()
+    await mode.selectOption('manageDenied')
+    await expect(text(l.denied)).toBeVisible()
+    await expect(button(l.create)).toHaveCount(0)
+    await mode.selectOption('manageRetry')
+    await button(labels.retry).click()
+    await expect(text(l.empty)).toBeVisible()
+    const expires = panel.getByLabel(l.expires, { exact: true })
+    await expires.fill('2020-01-02T10:00')
+    await button(l.create).click()
+    await expect(text(labels.invalidInput)).toBeVisible()
+    await expires.fill('2035-01-02T10:00')
+    await panel.getByLabel(l.purpose).selectOption('1')
+    await button(l.create).click()
+    await expect(panel.getByRole('time')).toHaveAttribute(
+      'datetime',
+      await page.evaluate(() => new Date('2035-01-02T10:00').toISOString()),
+    )
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async () => {
+            throw new Error()
+          },
+        },
+      }),
+    )
+    await button(l.copy).click()
+    await expect(text(l.copyFailed)).toBeVisible()
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (value: string) => {
+            if (!value.startsWith('https://example.com/invite#')) throw new Error()
+          },
+        },
+      }),
+    )
+    await button(l.copy).click()
+    await expect(text(l.copied)).toBeVisible()
+    await panel.getByRole('button', { name: new RegExp('^' + l.revoke) }).click()
+    await expect(text(l.empty)).toBeVisible()
+    await expect(button(l.copy)).toHaveCount(0)
+    await panel.getByLabel(l.delivery).selectOption('mail')
+    await panel.getByLabel(labels.email, { exact: true }).fill('friend@example.com')
+    await button(l.mail).click()
+    await expect(text(l.sent)).toBeVisible()
+    await expect(button(l.copy)).toHaveCount(0)
+    await mode.selectOption('manageLoss')
+    await expires.fill('2035-01-02T10:00')
+    await button(l.create).click()
+    await expect(text(l.denied)).toBeVisible()
+    await expect(button(l.copy)).toHaveCount(0)
+    await mode.selectOption('manageSlow')
+    await expect(panel.getByRole('region', { name: l.manage }).getByRole('status')).toHaveText(
+      labels.pending,
+    )
+    await mode.selectOption('manage')
+    await expect(text(l.empty)).toBeVisible()
+    await expect(button(l.create)).toBeEnabled()
+    await mode.selectOption('closed')
+    await expect(button(labels.login)).toBeVisible()
+  }
+  const confirmation = new URL('/custom?mail=invitation', page.url()).href
+  await page.goto(confirmation + '#confirmation=' + 'c'.repeat(43), { waitUntil: 'networkidle' })
+  await expect(page).toHaveURL(confirmation)
+  await expect(page.getByLabel(english.invitations!.paste)).toHaveValue('c'.repeat(43))
+  await expect(requests('POST invitations/accept')).toHaveCount(0)
+  for (const action of ['mailLogin', 'invitation']) {
+    const landing = new URL('/custom?mail=' + action + '&keep=yes', page.url()).href
+    const fragment = 'z'.repeat(43)
+    await page.goto(landing + '#' + fragment, { waitUntil: 'networkidle' })
+    await expect(page).toHaveURL(landing)
+    await expect(requests('POST invitations/accept')).toHaveCount(0)
+    await expect(requests('POST email-sign-ins/confirm')).toHaveCount(0)
+    if (action === 'mailLogin') {
+      await page.getByRole('button', { name: english.access!.mailLogin }).click()
+      await expect(requests('POST email-sign-ins/confirm')).toHaveCount(1)
+      await expect(page.getByRole('button', { name: english.profile, exact: true })).toBeVisible()
+    } else await expect(page.getByText(english.invitations!.open)).toBeVisible()
+    await page.getByRole('link', { name: 'Forms', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Forms', level: 1 })).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL(landing)
+    await expect(
+      page.getByText(
+        action === 'mailLogin' ? english.access!.invalidMail : english.invitations!.invalid,
+        { exact: true },
+      ),
+    ).toBeVisible()
+    expect(
+      await page.evaluate((value) => JSON.stringify(history.state).includes(value), fragment),
+    ).toBe(false)
+  }
 }

@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { commandLabel } from '#ui/accounts/actions'
 import type { AccountLabels, Command } from '#ui/accounts'
 defineProps<{ commands: Command[]; labels: AccountLabels; pending: boolean }>()
 defineEmits<{ choose: [command: Command] }>()
@@ -20,7 +21,7 @@ defineEmits<{ choose: [command: Command] }>()
       "
       @click="$emit('choose', command)"
     >
-      {{ labels[command.action]
+      {{ commandLabel(labels, command.action)
       }}<span v-if="command.detail" class="break-all">{{ command.detail }}</span>
     </UiButton>
   </div>

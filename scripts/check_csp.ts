@@ -21,7 +21,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { chromium } from '@playwright/test'
+import { chromium, expect } from '@playwright/test'
 import { colorModeKey } from '../app/color-mode.ts'
 
 const root = resolve(process.argv[2] ?? '.playground/.output/public')
@@ -596,6 +596,20 @@ try {
   await page.keyboard.press('Escape')
   await footer.waitFor({ state: 'detached' })
   await checkAccountKeyboard(page)
+  const demo = page.getByLabel('Account demo')
+  await demo.selectOption('inviteSigned')
+  const accept = page.getByRole('button', { name: 'Accept invitation' })
+  await accept.focus()
+  await expect(accept).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('You accepted the invitation.')).toBeVisible()
+  await demo.selectOption('mailOnly')
+  const request = page.getByRole('button', { name: 'Email me a sign-in link' })
+  await request.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog').getByLabel('Email', { exact: true })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(request).toBeFocused()
 
   // Self-test: a style element added at run time must be blocked.
   const before = violations.length

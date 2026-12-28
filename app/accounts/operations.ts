@@ -186,13 +186,21 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
     proof: Proof,
     token: string,
     account?: string,
+    invited_signup?: Schema['InvitedSignup'],
   ): Promise<Result & { accountId?: string }> {
     const id = cmd.target!
     const email = v.email!
     const password = v.password ?? v.newPassword!
     switch (cmd.action) {
+      case 'mailRequest':
+        await api.POST('/v1/email-sign-ins', { params, body: { email, invited_signup } })
+        break
+      case 'mailLogin': {
+        const { data } = await api.POST('/v1/email-sign-ins/confirm', { params, body: { token } })
+        return 'challenge' in data! ? data : { accountId: data!.id }
+      }
       case 'signup':
-        await api.POST('/v1/accounts', { params, body: { email, password } })
+        await api.POST('/v1/accounts', { params, body: { email, password, invited_signup } })
         break
       case 'login': {
         const { data } = await api.POST('/v1/sessions', { params, body: { email, password } })
@@ -290,7 +298,10 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
         const redirect = prepareProvider(config, signal, cmd, login ? 'login' : 'link', account)
         const choice = redirect ? { provider: id, redirect: true } : { provider: id }
         const start = login
-          ? await api.POST('/v1/sessions/oidc/start', { params, body: choice })
+          ? await api.POST('/v1/sessions/oidc/start', {
+              params,
+              body: { ...choice, invited_signup },
+            })
           : await api.POST('/v1/accounts/current/oidc/start', {
               params,
               body: { ...choice, ...proof },
@@ -314,5 +325,31 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
     }
     return {}
   }
-  return { load, run, verify, saveProfile }
+  return {
+    load,
+    run,
+    verify,
+    saveProfile,
+    async preview(body: Schema['InvitationProof']) {
+      return (await api.POST('/v1/invitations/preview', { params, body })).data!
+    },
+    async accept(body: Schema['InvitationProof']) {
+      await api.POST('/v1/invitations/accept', { params, body })
+    },
+    async confirmInvitation(body: Schema['InvitationConfirmationInput']) {
+      await api.POST('/v1/invitations/confirmations', { params, body })
+    },
+    list: () =>
+      pages(
+        async (cursor) =>
+          (await api.GET('/v1/invitations', { params: { query: { status: 'open', cursor } } }))
+            .data!,
+      ),
+    async create(body: Schema['InvitationInput']) {
+      return (await api.POST('/v1/invitations', { params, body })).data!
+    },
+    async revoke(id: string) {
+      await api.DELETE('/v1/invitations/{id}', { params: { header, path: { id } } })
+    },
+  }
 }
