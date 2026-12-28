@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.12.0](https://github.com/ostendorf-cloud/ui/compare/v0.11.0...v0.12.0) (2026-12-28)
+
+### Features
+
+- **accounts:** use full-page provider redirects ([#62](https://github.com/ostendorf-cloud/ui/pull/62))
+- **legal:** share the model provider paragraph ([#61](https://github.com/ostendorf-cloud/ui/pull/61))
+- **accounts:** edit display names and profile pictures ([#59](https://github.com/ostendorf-cloud/ui/pull/59))
+
 ## [v0.11.0](https://github.com/ostendorf-cloud/ui/compare/v0.10.0...v0.11.0) (2026-12-28)
 
 ### Features
