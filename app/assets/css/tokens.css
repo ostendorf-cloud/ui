@@ -17,6 +17,7 @@
 
   --background: oklch(1 0 0);
   --foreground: oklch(0.21 0.01 260);
+  --overlay: rgb(0 0 0 / 80%);
 
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.21 0.01 260);
@@ -68,6 +69,7 @@
 .dark {
   --background: oklch(0.17 0.006 260);
   --foreground: oklch(0.96 0.003 260);
+  --overlay: rgb(0 0 0 / 80%);
 
   --card: oklch(0.2 0.006 260);
   --card-foreground: oklch(0.96 0.003 260);

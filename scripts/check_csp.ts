@@ -301,7 +301,9 @@ async function checkPictures(theme: 'dark' | 'light') {
     const closeBox = (await close.boundingBox())!
     expect(closeBox.y + closeBox.height).toBeLessThan((await image.boundingBox())!.y)
     await expect(image).toHaveCSS('object-fit', 'contain')
-    for (const layer of [dialog, page.locator('[data-slot="dialog-overlay"]')]) {
+    const overlay = page.locator('[data-slot="dialog-overlay"]')
+    await expect(overlay).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.8)')
+    for (const layer of [dialog, overlay]) {
       await expect(layer).toHaveCSS('animation-name', 'none')
       await expect(layer).toHaveCSS('transition-duration', '0s')
     }

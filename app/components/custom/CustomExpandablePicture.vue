@@ -74,7 +74,7 @@ const sized = computed(() => [props.width, props.height].every((n) => Number.isF
       </button>
     </DialogTrigger>
     <DialogPortal>
-      <DialogOverlay data-slot="dialog-overlay" class="fixed inset-0 z-50 bg-foreground/60" />
+      <DialogOverlay data-slot="dialog-overlay" class="fixed inset-0 z-50 bg-overlay" />
       <DialogContent
         data-slot="dialog-content"
         :aria-describedby="undefined"
