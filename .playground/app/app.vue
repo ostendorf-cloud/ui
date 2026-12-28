@@ -9,6 +9,7 @@ const groups = [
   { to: '/charts', label: 'Charts' },
   { to: '/conversation', label: 'Conversation' },
   { to: '/custom', label: 'Custom' },
+  { to: '/settings', label: 'Settings' },
   { to: '/legal', label: 'Legal' },
   { to: '/csp', label: 'Content policy' },
 ]
@@ -23,7 +24,10 @@ const locales = [
 <template>
   <UiTooltipProvider>
     <div class="min-h-screen">
-      <header class="sticky top-0 z-40 border-b bg-background">
+      <header
+        :class="{ sticky: $route.path !== '/settings' }"
+        class="top-0 z-40 border-b bg-background"
+      >
         <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <NuxtLink to="/" class="text-sm font-semibold">UI library</NuxtLink>
           <nav

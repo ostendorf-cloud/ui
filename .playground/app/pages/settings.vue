@@ -1,0 +1,231 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<script setup lang="ts">
+import { settingsLabels, type SettingsGroup } from '#ui/settings'
+import DemoAccounts from '../accounts/DemoAccounts.vue'
+import DemoAiSettings from '../ai-settings/DemoAiSettings.vue'
+const route = useRoute()
+const locale = ref(route.query.lang === 'de-DE' ? 'de-DE' : 'en-US')
+const de = computed(() => locale.value === 'de-DE')
+const labels = computed(() => settingsLabels[de.value ? 'de-DE' : 'en-US'])
+useHead({ title: () => labels.value.title, htmlAttrs: { lang: 'en-US' } })
+const locales = [
+  { name: 'English', code: 'en-US' },
+  { name: 'Deutsch', code: 'de-DE' },
+]
+const count = ref(Number(route.query.groups ?? 2))
+const state = ref('ready')
+const allowed = ref(true)
+const delayed = ref(route.query.delay === 'yes')
+const expanded = ref(false)
+const fail = ref(false)
+const permission = ref<NotificationPermission | 'unsupported'>('default')
+const enabled = ref(false)
+const confirm = ref(false)
+function confirmDeletion() {
+  confirm.value = false
+  return run('delete')
+}
+watch(
+  () => [route.fullPath, allowed.value, count.value, state.value],
+  () => {
+    confirm.value = false
+  },
+)
+const feedback = reactive<Record<string, { pending?: boolean; success?: string; error?: string }>>(
+  {},
+)
+async function run(id: string, next?: boolean) {
+  if (feedback[id]?.pending) return
+  feedback[id] = { pending: true }
+  await new Promise((resolve) => setTimeout(resolve, 700))
+  if (fail.value) {
+    feedback[id] = { error: labels.value.failure }
+    return
+  }
+  if (next !== undefined) enabled.value = next
+  feedback[id] = {
+    success:
+      next !== undefined
+        ? labels.value.success
+        : id === 'delete'
+          ? de.value
+            ? 'Demokonto gelöscht.'
+            : 'Demo account deleted.'
+          : de.value
+            ? 'Export bereit.'
+            : 'Export ready.',
+  }
+}
+const extras = computed(() =>
+  [
+    ['workspace', 'Workspace', 'Arbeitsbereich'],
+    ['team', 'Team', 'Team'],
+    ['billing', 'Billing', 'Abrechnung'],
+    ['mail', 'Mail', 'E-Mail'],
+    ['security', 'Security', 'Sicherheit'],
+    ['integrations', 'Integrations', 'Integrationen'],
+    ['audit', 'Activity', 'Aktivität'],
+  ].map(([id, en, german]) => ({
+    id: id!,
+    label: (de.value ? german : en)!,
+    slot: id + '-options',
+    cards: [id + '-options'],
+  })),
+)
+const groups = computed<SettingsGroup[]>(() => {
+  if (state.value === 'empty') return []
+  const l = labels.value
+  return [
+    {
+      id: 'data',
+      label: l.data,
+      cards: count.value > 1 && allowed.value ? ['delete', 'export'] : [],
+    },
+    { id: 'general', label: l.general, cards: ['notifications', 'appearance', 'account'] },
+    ...(count.value === 10 ? [{ id: 'ai', label: l.ai, cards: ['models'] }, ...extras.value] : []),
+  ]
+})
+const actions = computed(() => [
+  {
+    id: 'csv',
+    label: 'Export CSV',
+    description: de.value ? 'Alle Buchungen als Tabelle.' : 'All transactions in a spreadsheet.',
+    ...feedback.csv,
+  },
+  {
+    id: 'zip',
+    label: 'Export ZIP',
+    description: de.value ? 'Alle Belege als Archiv.' : 'All receipts in one archive.',
+    ...feedback.zip,
+  },
+])
+const consequences = computed(() =>
+  de.value
+    ? 'Alle Einträge im Demokonto gehen verloren.'
+    : 'You will lose all entries in the demo account.',
+)
+const visible = computed(() =>
+  groups.value.map((group) => ({
+    ...group,
+    cards: group.cards.filter((id) => !delayed.value || id !== 'delete'),
+  })),
+)
+const names = computed(() => ({
+  ...labels.value,
+  models: labels.value.ai,
+  ...Object.fromEntries(extras.value.map((group) => [group.slot, group.label])),
+}))
+</script>
+<template>
+  <div :lang="locale">
+    <CustomSettingsPage
+      :labels="labels"
+      :groups="visible"
+      :card-labels="names"
+      :loading="state === 'loading'"
+      :error="
+        state === 'error' ? (de ? 'Laden fehlgeschlagen.' : 'Could not load settings.') : undefined
+      "
+      @retry="state = 'ready'"
+    >
+      <template #account>
+        <CustomSettingsAccount
+          :labels="labels"
+          display-name="Robin Example"
+          email="robin@example.com"
+        >
+          <div v-if="expanded" class="h-screen">{{ labels.account }}</div>
+        </CustomSettingsAccount>
+      </template>
+      <template #appearance
+        ><CustomSettingsAppearance v-model:locale="locale" :labels="labels" :locales="locales"
+      /></template>
+      <template #notifications
+        ><CustomSettingsNotifications
+          :model-value="enabled"
+          :labels="labels"
+          :available="permission !== 'unsupported'"
+          :permission="permission === 'unsupported' ? 'default' : permission"
+          v-bind="feedback.browser"
+          @update:model-value="run('browser', $event)"
+      /></template>
+      <template
+        v-for="group in extras.filter(({ id }) => id !== 'security')"
+        :key="group.id"
+        #[group.slot]
+      >
+        <CustomSettingsCard :title="group.label">
+          <label class="grid gap-2">{{ de ? 'Notiz' : 'Note' }}<UiInput /></label>
+        </CustomSettingsCard>
+      </template>
+      <template #security-options><DemoAccounts /></template>
+      <template #models><DemoAiSettings v-model="locale" /></template>
+      <template #export
+        ><CustomSettingsExport :labels="labels" :actions="actions" @export="run"
+      /></template>
+      <template #delete="{ active }">
+        <UiDialog :open="active && confirm" @update:open="confirm = $event">
+          <CustomSettingsDelete
+            :labels="labels"
+            :consequences="consequences"
+            v-bind="feedback.delete"
+          >
+            <label class="grid gap-2"
+              >{{ de ? 'Grund (optional)' : 'Reason (optional)' }}<UiInput
+            /></label>
+            <UiDialogTrigger as-child
+              ><UiButton
+                variant="destructive"
+                class="min-h-11"
+                :disabled="feedback.delete?.pending"
+                >{{ labels.review }}</UiButton
+              ></UiDialogTrigger
+            >
+          </CustomSettingsDelete>
+          <CustomDialogContent :close-label="de ? 'Schließen' : 'Close'">
+            <UiDialogTitle>{{ labels.delete }}</UiDialogTitle>
+            <UiDialogDescription>{{ consequences }}</UiDialogDescription>
+            <CustomDialogFooter :close-label="de ? 'Abbrechen' : 'Cancel'">
+              <UiButton variant="destructive" @click="confirmDeletion">{{
+                labels.delete
+              }}</UiButton>
+            </CustomDialogFooter>
+          </CustomDialogContent>
+        </UiDialog>
+      </template>
+    </CustomSettingsPage>
+    <details lang="en-US" class="mt-12 max-w-3xl border-t py-4 text-sm">
+      <summary class="cursor-pointer">Demo controls</summary>
+      <div class="mt-4 flex flex-wrap gap-4">
+        <label
+          >Groups
+          <select v-model.number="count">
+            <option>1</option>
+            <option>2</option>
+            <option>10</option>
+          </select></label
+        >
+        <label
+          >Page state
+          <select v-model="state">
+            <option v-for="item in ['ready', 'loading', 'empty', 'error']" :key="item">
+              {{ item }}
+            </option>
+          </select></label
+        >
+        <label
+          >Permission
+          <select v-model="permission">
+            <option v-for="item in ['default', 'denied', 'unsupported', 'granted']" :key="item">
+              {{ item }}
+            </option>
+          </select></label
+        >
+        <label><input v-model="allowed" type="checkbox" /> Allow data</label>
+        <label><input v-model="delayed" type="checkbox" /> Delay deletion card</label>
+        <label><input v-model="expanded" type="checkbox" /> Expand account</label>
+        <label><input v-model="fail" type="checkbox" /> Fail requests</label>
+      </div>
+    </details>
+  </div>
+</template>

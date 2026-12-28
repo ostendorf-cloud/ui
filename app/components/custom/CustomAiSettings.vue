@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { settingsActive } from '#ui/settings/panel'
 import {
   diagnostics,
   type AiDisclosure,
@@ -38,6 +39,11 @@ const uid = useId()
 const draft = reactive<AiModel>({ protocol: 'openai', endpoint: '', name: '' })
 const secret = ref('')
 const confirming = ref(false)
+const panelActive = inject(settingsActive, null)
+if (panelActive)
+  watch(panelActive, (active) => {
+    if (!active) confirming.value = false
+  })
 const operation = ref<{ id: string; changesModel: boolean }>()
 const result = ref<AiStatus['result']>()
 const busy = computed(() => result.value === 'pending')

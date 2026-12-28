@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { settingsActive } from '#ui/settings/panel'
 import {
   useAccounts,
   type AccountConfig,
@@ -32,6 +33,12 @@ const emit = defineEmits<{
   account: [value?: ProfileAccount]
   profile: [value: ProfileAccount]
 }>()
+// In a hidden settings group the menu closes. The dialog returns with the group:
+// its fields are empty then, a one-time code or key is still there.
+const active = inject(
+  settingsActive,
+  computed(() => true),
+)
 const state = useAccounts(
   props.config,
   () => props.labels,
@@ -111,6 +118,7 @@ function logout() {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-lg font-medium">{{ labels.account }}</h2>
       <CustomAccountProfile
+        :key="String(active)"
         :labels="labels"
         :email="state.snapshot?.account?.email"
         :account-id="labels.editor ? state.snapshot?.account?.id : undefined"
@@ -214,6 +222,7 @@ function logout() {
     </template>
     <UiDialog
       :open="
+        active &&
         Boolean(
           (state.selected && !['logout', 'mailLogin'].includes(state.selected.action)) ||
           state.result.codes ||
