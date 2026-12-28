@@ -140,6 +140,19 @@ export async function checkSettings(page: Page, origin: string) {
   await expect(current).toHaveText('Data')
   await expect(controls).toBeFocused()
 
+  // A card link into a group that was visited before and is hidden now.
+  await open('?groups=10&tab=team')
+  const team = page.locator('#team-options')
+  await team.getByRole('link', { name: 'Link to Team' }).click()
+  await expect(team).toBeFocused()
+  await general.click()
+  await expect(general).toBeFocused()
+  await expect(team).toBeHidden()
+  await page.goBack()
+  await expect(current).toHaveText('Team')
+  await expect(team).toBeFocused()
+  await expect(team).toBeInViewport()
+
   await open('?groups=10&tab=security')
   const account = main.getByRole('region', { name: 'Account', exact: true })
   const dialog = page.getByRole('dialog')

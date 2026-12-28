@@ -62,8 +62,15 @@ onMounted(() => {
   )
   watch(
     [() => route.fullPath, () => active.value && selection.value.card],
-    ([, id], _, cleanup) => {
-      if (!id || !frame.value || session.signal.aborted) return
+    async ([, id], _, cleanup) => {
+      if (!id) return
+      let current = true
+      cleanup(() => {
+        current = false
+      })
+      // v-show reveals a visited panel only after this watcher, and a hidden card takes no focus.
+      await nextTick()
+      if (!current || !frame.value || session.signal.aborted) return
       const target = document.getElementById(id)
       if (!target || !frame.value.contains(target)) return
       const reveal = () => target.scrollIntoView({ block: 'start', behavior: 'instant' })
