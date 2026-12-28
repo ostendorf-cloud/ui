@@ -93,6 +93,9 @@ const cases: Case[] = [
       terms_url: 'https://example.com/terms',
       ...required,
       ...optional,
+      model_provider_name: 'Example Models',
+      model_provider_country_de_de: 'Schweiz',
+      model_provider_country_en_us: 'Switzerland',
       privacy_self_hosting: 'true',
       privacy_cloudflare: 'true',
       privacy_hetzner_mail: 'false', // Any non-empty string turns the setting on.
@@ -126,8 +129,8 @@ const cases: Case[] = [
     copies: {},
   },
   {
-    name: 'only the required values',
-    variables: required,
+    name: 'required operator values and provider name only',
+    variables: { ...required, model_provider_name: 'Example Models' },
     base: '',
     footer: [],
     complete: true,
@@ -142,6 +145,8 @@ const cases: Case[] = [
       release_notes_url: 'https://example.com/notes',
       docs_url: links.docs_url,
       ...required,
+      model_provider_name: 'Example Models',
+      model_provider_country: 'Switzerland',
       privacy_hetzner_hosting: 'true',
       privacy_hetzner_database_backup_days: '31',
     },
@@ -161,6 +166,7 @@ const cases: Case[] = [
       privacy_hetzner_hosting: 'true',
       privacy_hetzner_file_backup_days: '32',
       privacy_hetzner_file_lock_days: '4000',
+      model_provider_country: 'Switzerland',
     },
     base: '',
     footer: [],
@@ -434,6 +440,33 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     }
   }
 
+  const modelProvider = async (page: Page, language: string) => {
+    const german = language === 'de-DE'
+    const where = `${language} model section`
+    const section = page.locator('section#model')
+    expect(await section.isVisible(), where + ' is missing')
+    expect(!(await page.content()).includes('__ss_model_provider_'), where + ' holds a marker')
+    const name = test.variables.model_provider_name
+    const country =
+      test.variables.model_provider_country ||
+      test.variables[german ? 'model_provider_country_de_de' : 'model_provider_country_en_us']
+    const provider = german
+      ? 'Anbieter des Modells und damit Empfänger dieser Daten:'
+      : 'The provider of the model, and with that the recipient of this data:'
+    const label = german ? 'Land:' : 'Country:'
+    const paragraphs = section.locator('p[data-model-provider]')
+    const texts = await paragraphs.allInnerTexts()
+    expect(texts.length === Number(Boolean(name)), where + ' has the wrong paragraph count')
+    const suffix = country ? ` ${label} ${country}.` : ''
+    const expected = name ? `${provider} ${name}.${suffix}` : ''
+    const actual = texts.join(' ').replace(/\s+/g, ' ').trim()
+    expect(actual === expected, `${where} expected "${expected}", got "${actual}"`)
+    expect(
+      actual.split(label).length - 1 === Number(Boolean(name && country)),
+      where + ' has the wrong country label count',
+    )
+  }
+
   // What a legal page shows, in the language of its address.
   const legalPage = async (page: Page, kind: 'imprint' | 'privacy', language: string) => {
     const where = `${kind} in ${language}`
@@ -501,6 +534,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
       )
     }
     if (kind === 'privacy') {
+      await modelProvider(page, language)
       const blocks = {
         hosting: test.hosting === 'own',
         'hosting-rented': test.hosting === 'rented',
@@ -691,7 +725,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     await page.context().close()
   }
 
-  // Only the mail paragraph and the block on the copies may name the provider. Count attributes
+  // Only the mail paragraph and the block on the copies may name Hetzner. Count attributes
   // and comments too, and check both before JavaScript can change the served page.
   const servedPrivacy = async () => {
     const page = await open({ javaScriptEnabled: false })
@@ -704,6 +738,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
       }
       await headerLinks(page, language === 'de-DE', path)
       await structured(page, language === 'de-DE')
+      if (test.complete) await modelProvider(page, language)
       const mentions = (await response.text()).match(/hetzner/gi)?.length ?? 0
       // The number in the block is taken from the page, because its ID holds the name too.
       let inBlock = 0

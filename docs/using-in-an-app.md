@@ -386,6 +386,21 @@ const switchLocalePath = useSwitchLocalePath()
       :file-lock-days="hetznerFileLockDaysPlaceholder"
       :files="t('privacy.files')"
     />
+    <section id="model" class="space-y-3">
+      <h2 class="text-xl font-semibold">
+        {{ locale === 'de-DE' ? 'Sprachmodell' : 'Language model' }}
+      </h2>
+      <LegalModelProvider
+        :locale="locale"
+        name="https://__ss_model_provider_name__.invalid"
+        country="https://__ss_model_provider_country__.invalid"
+        :localized-country="
+          locale === 'de-DE'
+            ? 'https://__ss_model_provider_country_de_de__.invalid'
+            : 'https://__ss_model_provider_country_en_us__.invalid'
+        "
+      />
+    </section>
     <LegalController :locale="locale" :operator="operatorPlaceholders" />
     <LegalRights :locale="locale" />
     <LegalEncryption :locale="locale" :cloudflare="cloudflarePlaceholder" />
@@ -405,6 +420,8 @@ const switchLocalePath = useSwitchLocalePath()
 
 The last paragraph of `LegalLocalStorage` says that nothing else is stored. A site that stores more names it in the slot. A site that stores nothing more leaves the slot empty.
 
+Put `LegalModelProvider` inside your existing model section. Keep both country markers when you prerender the page. At deployment, set either `model_provider_country` for both languages or the pair `model_provider_country_de_de` and `model_provider_country_en_us`. Leave the unused settings empty. With no country, only the provider sentence appears. With no `model_provider_name`, the section stays and the paragraph disappears.
+
 Declare every variable in `static-server.yaml`. static-server refuses to start when a placeholder has no variable, and `operatorPlaceholders` brings all twelve into the build.
 
 ```yaml
@@ -421,6 +438,10 @@ variables:
   privacy_hetzner_database_backup_days: { type: text }
   privacy_hetzner_file_backup_days: { type: text }
   privacy_hetzner_file_lock_days: { type: text }
+  model_provider_name: { type: text }
+  model_provider_country: { type: text }
+  model_provider_country_de_de: { type: text }
+  model_provider_country_en_us: { type: text }
   operator_name: { type: text }
   operator_street: { type: text }
   operator_postal_code: { type: text }
