@@ -71,7 +71,9 @@ export function drawCrop(
 ) {
   const side = (Math.min(image.width, image.height) * 100) / zoom
   const context = canvas.getContext('2d', { alpha: false })!
-  context.clearRect(0, 0, 256, 256)
+  // Match accounts-go's white matte before JPEG encoding drops transparency.
+  context.fillStyle = 'white'
+  context.fillRect(0, 0, 256, 256)
   context.drawImage(
     image,
     ((image.width - side) * x) / 100,

@@ -430,6 +430,7 @@ async function checkProfile(page: Page, touch: boolean) {
     ctx.fillRect(0, 0, 256, 256)
     ctx.fillStyle = 'blue'
     ctx.fillRect(256, 0, 256, 256)
+    ctx.clearRect(0, 0, 512, 16)
     return canvas.toDataURL().split(',')[1]!
   })
   const file = { name: 'crop.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') }
@@ -443,12 +444,12 @@ async function checkProfile(page: Page, touch: boolean) {
   await expect(input).toBeFocused()
   const uploads = log.getByText('PUT accounts/current/profile/picture', { exact: true })
   await expect(uploads).toHaveCount(0)
-  const pixel = () =>
-    trigger.locator('img').evaluate((img) => {
+  const pixel = (y = 20) =>
+    trigger.locator('img').evaluate((img, row) => {
       const c = document.createElement('canvas').getContext('2d')!
       c.drawImage(img, 0, 0)
-      return Array.from(c.getImageData(20, 20, 1, 1).data)
-    })
+      return Array.from(c.getImageData(20, row, 1, 1).data)
+    }, y)
   for (const right of [true, false]) {
     await input.setInputFiles(file)
     const horizontal = panel.getByRole('slider', { name: 'Horizontal position' })
@@ -471,9 +472,14 @@ async function checkProfile(page: Page, touch: boolean) {
         ),
       )
       .toBe(255)
+    const corner = await preview.evaluate((el) =>
+      Array.from((el as HTMLCanvasElement).getContext('2d')!.getImageData(20, 2, 1, 1).data),
+    )
+    expect(corner).toEqual([255, 255, 255, 255])
     await activate('Save picture')
     await expect(preview).toHaveCount(0)
     await expect.poll(async () => (await pixel())[channel]).toBeGreaterThan(240)
+    expect(Math.min(...(await pixel(2)))).toBeGreaterThan(240)
     await expect(input).toHaveAccessibleName('Replace picture')
   }
   await expect(uploads).toHaveCount(2)
