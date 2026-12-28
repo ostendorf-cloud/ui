@@ -174,12 +174,45 @@ const messages = ['One', 'Two', 'Three']
     </section>
 
     <section class="space-y-4">
-      <h2 class="text-lg font-medium">Site footer, with all links and with none</h2>
+      <h2 class="text-lg font-medium">Expandable pictures</h2>
+      <div class="grid gap-6 md:grid-cols-2">
+        <UiCard class="p-6">
+          <UiCardTitle>Site footer in the active theme</UiCardTitle>
+          <CustomExpandablePicture
+            preview-src="/footer-light-preview.png"
+            preview-dark-src="/footer-dark-preview.png"
+            full-src="/footer-light-full.png"
+            full-dark-src="/footer-dark-full.png"
+            :width="990"
+            :height="133"
+            alt="Project and legal links beside the copyright block"
+            open-label="Enlarge site footer"
+            close-label="Close site footer"
+          />
+        </UiCard>
+        <UiCard class="p-6">
+          <UiCardTitle>Tablet footer in both themes</UiCardTitle>
+          <CustomExpandablePicture
+            preview-src="footer-default-preview.png"
+            full-src="footer-default-full.png"
+            :width="734"
+            :height="177"
+            alt="Project and legal links below the copyright block"
+            open-label="Enlarge tablet footer"
+            close-label="Close tablet footer"
+          />
+        </UiCard>
+      </div>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-lg font-medium">Site footer</h2>
       <div class="rounded-md border">
         <CustomSiteFooter
           v-bind="{ ...footerLabels, ...footerLinks }"
           copyright="© 2026 Example"
           :version="release"
+          container-class="w-[min(91%,80rem)]"
           :links="[{ to: '/legal', label: 'Terms' }]"
         >
           <p>Own content</p>
@@ -190,6 +223,12 @@ const messages = ['One', 'Two', 'Three']
           copyright="© 2026 Example"
           :version="{ kind: 'build', value: '  ', label: 'Build' }"
         />
+        <CustomSiteFooter
+          v-bind="footerLabels"
+          :docs-url="footerLinks.docsUrl"
+          copyright="© 2026 Example"
+        />
+        <CustomSiteFooter v-bind="footerLabels" :version="release" copyright="© 2026 Example" />
         <CustomSiteFooter v-bind="footerLabels" copyright="© 2026 Example" />
       </div>
     </section>
@@ -236,6 +275,12 @@ const messages = ['One', 'Two', 'Three']
           v-bind="example.labels"
           :locale="example.locale"
           license="reserved"
+        />
+        <CustomStructuredSiteFooter
+          v-bind="example.labels"
+          :locale="example.locale"
+          license="reserved"
+          :version="{ kind: 'build', value: '2026.1', label: 'Build' }"
         />
       </div>
     </section>

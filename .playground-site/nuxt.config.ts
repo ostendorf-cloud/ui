@@ -3,6 +3,7 @@
 // The build writes the placeholders of static-server, and the server writes the values at start.
 export default defineNuxtConfig({
   extends: ['..'],
+  dir: { public: '../.playground/public' },
   compatibilityDate: '2026-12-17',
   devtools: { enabled: false },
   telemetry: false,

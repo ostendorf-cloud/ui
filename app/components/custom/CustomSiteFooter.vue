@@ -100,7 +100,7 @@ const linkClass =
     <div
       :class="
         cn(
-          'mx-auto flex w-full flex-col gap-6 sm:flex-row sm:items-start sm:justify-between',
+          'mx-auto flex w-full flex-wrap items-start justify-between gap-6 wrap-anywhere',
           containerClass,
         )
       "
@@ -109,15 +109,15 @@ const linkClass =
         <div class="contents"><SlotContent :content="$slots.default" /></div>
         <p data-allow-mismatch="text">{{ copyright }}</p>
       </div>
-      <div class="flex min-w-0 flex-col gap-3 text-sm sm:items-end">
+      <div class="hidden min-w-0 flex-wrap items-start gap-x-6 gap-y-2 has-[nav]:flex text-sm">
         <nav
           v-for="group in groups"
           :key="group.key"
-          class="max-w-full"
+          class="min-w-0 max-w-full"
           :data-ss-any="group.addresses"
           :aria-label="group.label"
         >
-          <ul class="flex flex-wrap gap-x-6 gap-y-2">
+          <ul class="flex flex-wrap items-center gap-x-6 gap-y-2">
             <li v-for="item in group.items" :key="item.key" :data-ss-any="item.address">
               <NuxtLink v-if="item.own" :to="item.address" :class="linkClass">
                 {{ item.label }}

@@ -3,11 +3,33 @@
 // The components for which reka-ui adds a style element at run time. scripts/check_csp.ts drives
 // this page under a strict content security policy.
 const frameworks = ['Nuxt', 'Vue', 'Svelte', 'Astro']
+const rejected = [
+  'https://example.com/rejected.png',
+  '//example.com/rejected.png',
+  '../rejected.png',
+  '/%2e%2e/rejected.png',
+  'folder\\rejected.png',
+  'data:image/png,rejected',
+]
 </script>
 
 <template>
   <div class="space-y-12">
     <h1 class="text-2xl font-semibold">Content policy</h1>
+
+    <div hidden data-rejected>
+      <CustomExpandablePicture
+        v-for="source in rejected"
+        :key="source"
+        :preview-src="source"
+        :full-src="source"
+        :width="100"
+        :height="50"
+        alt="Invalid path"
+        open-label="Open picture"
+        close-label="Close picture"
+      />
+    </div>
 
     <section class="space-y-4">
       <h2 class="text-lg font-medium">Scroll area</h2>

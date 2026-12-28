@@ -258,6 +258,22 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     await page.goto(`${site}${path}`, { waitUntil: 'networkidle' })
   }
 
+  async function checkPreview(page: Page, hydrated: boolean) {
+    const trigger = page.getByRole('button', { name: 'Fußzeile vergrößern' })
+    const box = await trigger.boundingBox()
+    expect(
+      !!box && box.width > 0 && Math.abs(box.height - (box.width * 133) / 990) < 1,
+      'preview ratio changed',
+    )
+    const images = trigger.locator('img')
+    expect((await images.count()) === Number(hydrated), 'preview must wait for hydration')
+    if (hydrated)
+      expect(
+        (await images.getAttribute('src')) === `${test.base}/footer-dark-preview.png`,
+        'unexpected dark preview',
+      )
+  }
+
   // The start pages: the script leads on, with query and fragment.
   const startPages = async () => {
     const choices: { languages: string[]; stored?: string; want: string }[] = [
@@ -306,6 +322,8 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     }
 
     const page = await open({ javaScriptEnabled: false })
+    await page.goto(`${site}/de-DE`)
+    await checkPreview(page, false)
     await page.goto(`${site}/imprint/`)
     await page.getByRole('link', { name: 'English' }).click()
     await page.waitForLoadState('networkidle')
@@ -334,15 +352,20 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     const versions = page.locator('footer[data-versioned]')
     expect((await versions.count()) === 2, `${where}: missing versioned footer`)
     const { imprint_url, privacy_url, release_notes_url } = test.variables
+    const project = own.length ? ['https://example.com/guide'] : []
     const legal = [imprint_url, privacy_url].filter(Boolean)
     for (const footer of await versions.all()) {
       const items = footer.locator('nav li')
-      expect((await items.count()) === legal.length + 1, `${where}: wrong legal row length`)
+      expect(
+        (await items.count()) === project.length + legal.length + 1,
+        `${where}: wrong navigation item count`,
+      )
       const hrefs = await footer
         .locator('a')
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')))
       expect(
-        JSON.stringify(hrefs) === JSON.stringify([...legal, release_notes_url].filter(Boolean)),
+        JSON.stringify(hrefs) ===
+          JSON.stringify([...project, ...legal, release_notes_url].filter(Boolean)),
         `${where}: wrong links ${hrefs}`,
       )
       const item = items.last()
@@ -397,22 +420,24 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         privacy,
         late ? 'https://example.com/late' : settings.terms_url,
       ].filter(Boolean)
-      const expected = [...project, license, ...legal].filter(Boolean)
+      const expected = [...project, ...legal, license].filter(Boolean)
       const labels = [
         settings.docs_url && (german ? 'Dokumentation' : 'Documentation'),
         kind === 'Apache-2.0' && settings.repository_url && (german ? 'Quellcode' : 'Source code'),
-        license && (kind === 'Apache-2.0' ? 'Apache License 2.0' : 'Elastic License 2.0'),
         settings.imprint_url && (german ? 'Impressum' : 'Imprint'),
         privacy && (german ? 'Datenschutz' : 'Privacy'),
         (late || settings.terms_url) && (german ? 'Nutzungsbedingungen' : 'Terms'),
+        license && (kind === 'Apache-2.0' ? 'Apache License 2.0' : 'Elastic License 2.0'),
       ].filter(Boolean)
       const result = await footer.evaluate((element) => ({
         labels: Array.from(element.querySelectorAll('a'), (a) => a.innerText),
         hrefs: Array.from(element.querySelectorAll('a'), (a) => a.getAttribute('href')),
-        blocks: Array.from(element.querySelectorAll<HTMLElement>(':scope > div > *'), (item) =>
-          item.matches('nav')
-            ? item.getAttribute('aria-label')
-            : item.innerText.replace(/\s+/g, ' '),
+        blocks: Array.from(
+          element.querySelectorAll<HTMLElement>(':scope > div > p, :scope > div > div:has(p), nav'),
+          (item) =>
+            item.matches('nav')
+              ? item.getAttribute('aria-label')
+              : item.innerText.replace(/\s+/g, ' '),
         ),
         fits: element.scrollWidth <= element.clientWidth,
       }))
@@ -420,8 +445,8 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
         kind !== 'reserved' &&
           (german ? 'Beispiel Rechnungen schreiben' : 'Example Write invoices'),
         project.length && (german ? 'Projekt' : 'Project'),
-        sentence,
         legal.length && (german ? 'Rechtliches' : 'Legal'),
+        sentence,
         `© ${year} Simon Ostendorf`,
       ].filter(Boolean)
       expect(
@@ -493,6 +518,12 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     expect(empty.length === 0, `${where}: empty elements ${JSON.stringify(empty)}`)
     await headerLinks(page, german, where)
     await footerLinks(page, where)
+    if (!test.footer.length) {
+      expect(
+        await page.locator('footer[data-legacy] > div > div').last().isHidden(),
+        'empty navigation takes space',
+      )
+    }
     await structured(page, german)
 
     if (!test.complete) {
@@ -771,16 +802,65 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     await page.context().close()
   }
 
+  async function checkFooterLayout(page: Page) {
+    for (const width of [768, 1280, 320]) {
+      await page.setViewportSize({ width, height: 740 })
+      const results = await page.locator('footer').evaluateAll((footers) =>
+        footers.map((footer) => {
+          const container = footer.firstElementChild!
+          const row = container.querySelector(':scope > div:not(:has(p))')!
+          const links = Array.from(
+            row.querySelectorAll('nav li > a, nav li span[aria-hidden="true"]'),
+          ).filter((item) => item.getClientRects().length > 0)
+          const tops = links.map((link) => {
+            const range = document.createRange()
+            range.selectNodeContents(link)
+            return range.getBoundingClientRect().top
+          })
+          const fits = container.scrollWidth <= container.clientWidth
+          const label = links[0]?.firstChild
+          let longFits = true
+          if (label instanceof Text) {
+            const original = label.data
+            label.data = original.repeat(20)
+            longFits = container.scrollWidth <= container.clientWidth
+            label.data = original
+          }
+          return {
+            fits: fits && longFits,
+            groups: row.querySelectorAll('nav').length,
+            height: row.getBoundingClientRect().height,
+            tops,
+          }
+        }),
+      )
+      for (const { fits, groups, height, tops } of results) {
+        expect(fits, `footer overflows at ${width}px`)
+        expect(
+          groups ? height > 0 : height === 0,
+          `unexpected row height ${height} for ${groups} groups`,
+        )
+        if (groups === 2 && tops.length > 1) {
+          const spread = Math.max(...tops) - Math.min(...tops)
+          if (width >= 768) expect(spread <= 1, `links at ${tops} at ${width}px`)
+          else if (tops.length >= 4) expect(spread > 1, 'phone links did not wrap')
+        }
+      }
+    }
+  }
+
   // A browser in a later year than the build shows its own year, without a message.
   const laterYear = async () => {
-    const page = await open()
+    const page = await open({ colorScheme: 'dark' })
     await page.setViewportSize({ width: 360, height: 740 })
     await page.clock.setFixedTime(new Date('2041-06-15T12:00:00Z'))
     await load(page, '/de-DE')
+    await checkPreview(page, true)
     const footer = await page.locator('footer[data-legacy]').innerText()
     expect(footer.includes('© 2041 Example'), `in 2041 the footer says ${footer}`)
     await footerLinks(page, 'start in 2041', [`${test.base}/de-DE`])
     await structured(page, true, false, 2041)
+    await checkFooterLayout(page)
     const toggle = page.locator('[data-late]')
     await toggle.click()
     await structured(page, true, true, 2041)

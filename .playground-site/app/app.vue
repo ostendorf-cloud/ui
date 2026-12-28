@@ -6,6 +6,7 @@ import { preferredLocale } from '#ui/locale'
 const config = useRuntimeConfig().public
 const { locale, t, pathIn } = useSite()
 const versionedFooter = computed(() => ({
+  docsUrl: ownLinks.value.length ? 'https://example.com/guide' : '',
   version: {
     kind: 'release' as const,
     value: '0.4.0',
@@ -110,6 +111,7 @@ const choice = computed({
       </main>
       <CustomSiteFooter
         data-legacy
+        container-class="w-[min(91%,80rem)]"
         :links="ownLinks"
         :copyright="`© ${year} Example`"
         :repository-url="config.repositoryUrl"
