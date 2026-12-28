@@ -11,6 +11,7 @@ export default defineNuxtConfig({
     public: {
       repositoryUrl: 'https://__ss_repository_url__.invalid',
       licenseUrl: 'https://__ss_license_url__.invalid',
+      releaseNotesUrl: 'https://__ss_release_notes_url__.invalid',
       termsUrl: 'https://__ss_terms_url__.invalid',
       docsUrl: 'https://__ss_docs_url__.invalid',
       imprintUrl: 'https://__ss_imprint_url__.invalid',

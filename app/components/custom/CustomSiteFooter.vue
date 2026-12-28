@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { hasVersion, type AppVersion } from '#ui/app-version'
 import { cn } from 'cn'
 import { SlotContent } from '#ui/slot-content'
 
@@ -18,6 +19,7 @@ const props = withDefaults(
     copyright: string
     repositoryUrl?: string
     docsUrl?: string
+    version?: AppVersion
     imprintUrl?: string
     privacyUrl?: string
     repositoryLabel: string
@@ -35,6 +37,7 @@ const props = withDefaults(
   {
     repositoryUrl: '',
     docsUrl: '',
+    version: undefined,
     imprintUrl: '',
     privacyUrl: '',
     links: () => [],
@@ -52,8 +55,7 @@ interface Item {
 const external = (key: string, address: string, label: string): Item[] =>
   address ? [{ key, address, label, own: false }] : []
 
-// A navigation without a link is left out. Its attribute names every address in it, so the file
-// server keeps it while one of them is set.
+// Only groups without a version depend on the addresses that static-server keeps.
 const groups = computed(() =>
   [
     {
@@ -72,6 +74,7 @@ const groups = computed(() =>
     },
     {
       key: 'legal',
+      version: props.version,
       label: props.legalLabel,
       items: [
         ...external('imprint', props.imprintUrl, props.imprintLabel),
@@ -79,8 +82,13 @@ const groups = computed(() =>
       ],
     },
   ]
-    .filter((group) => group.items.length > 0)
-    .map((group) => ({ ...group, addresses: group.items.map((item) => item.address).join(' ') })),
+    .filter((group) => group.items.length > 0 || hasVersion(group.version))
+    .map((group) => ({
+      ...group,
+      addresses: hasVersion(group.version)
+        ? undefined
+        : group.items.map((item) => item.address).join(' '),
+    })),
 )
 
 const linkClass =
@@ -101,10 +109,11 @@ const linkClass =
         <div class="contents"><SlotContent :content="$slots.default" /></div>
         <p data-allow-mismatch="text">{{ copyright }}</p>
       </div>
-      <div class="flex flex-col gap-3 text-sm sm:items-end">
+      <div class="flex min-w-0 flex-col gap-3 text-sm sm:items-end">
         <nav
           v-for="group in groups"
           :key="group.key"
+          class="max-w-full"
           :data-ss-any="group.addresses"
           :aria-label="group.label"
         >
@@ -114,6 +123,9 @@ const linkClass =
                 {{ item.label }}
               </NuxtLink>
               <a v-else :href="item.address" :class="linkClass">{{ item.label }}</a>
+            </li>
+            <li v-if="hasVersion(group.version)" class="min-w-0">
+              <CustomAppVersion :version="group.version" />
             </li>
           </ul>
         </nav>

@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { hasVersion, type AppVersion } from '#ui/app-version'
 import { cn } from 'cn'
 import {
   footerCopyright,
@@ -16,6 +17,7 @@ const props = withDefaults(
     docsUrl?: string
     repositoryUrl?: string
     licenseUrl?: string
+    version?: AppVersion
     imprintUrl?: string
     privacyUrl?: string
     termsUrl?: string
@@ -33,6 +35,7 @@ const props = withDefaults(
     docsUrl: '',
     repositoryUrl: '',
     licenseUrl: '',
+    version: undefined,
     imprintUrl: '',
     privacyUrl: '',
     termsUrl: '',
@@ -46,20 +49,27 @@ const linkClass =
   'rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
 // Empty lists keep their fragment markers when static-server removes the last item or group.
-function navigation(label: string, links: [string, string][]) {
+function navigation(label: string, links: [string, string][], version?: AppVersion) {
   const items = links.flatMap(([url, text], key) => (url ? [{ key, url, text }] : []))
-  return items.length ? [{ label, items, addresses: items.map((item) => item.url).join(' ') }] : []
+  const showVersion = hasVersion(version)
+  if (!items.length && !showVersion) return []
+  const addresses = showVersion ? undefined : items.map((item) => item.url).join(' ')
+  return [{ label, items, version, addresses }]
 }
 const sections = computed(() => ({
   project: navigation(props.linksLabel, [
     [props.docsUrl, props.docsLabel],
     [props.repositoryUrl, props.repositoryLabel],
   ]),
-  legal: navigation(props.legalLabel, [
-    [props.imprintUrl, props.imprintLabel],
-    [props.privacyUrl, props.privacyLabel],
-    [props.termsUrl, props.termsLabel],
-  ]),
+  legal: navigation(
+    props.legalLabel,
+    [
+      [props.imprintUrl, props.imprintLabel],
+      [props.privacyUrl, props.privacyLabel],
+      [props.termsUrl, props.termsLabel],
+    ],
+    props.version,
+  ),
 }))
 </script>
 
@@ -90,13 +100,16 @@ const sections = computed(() => ({
           :aria-label="group.label"
           :data-ss-any="group.addresses"
         >
-          <ul class="flex flex-wrap gap-x-6">
+          <ul class="flex flex-wrap items-center gap-x-6">
             <li v-for="item in group.items" :key="item.key" :data-ss-any="item.url">
               <a
                 :href="item.url"
                 :class="cn(linkClass, 'inline-flex min-h-11 items-center sm:min-h-6')"
                 >{{ item.text }}</a
               >
+            </li>
+            <li v-if="hasVersion(group.version)" class="min-w-0">
+              <CustomAppVersion :version="group.version" />
             </li>
           </ul>
         </nav>

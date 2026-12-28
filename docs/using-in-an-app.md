@@ -251,6 +251,36 @@ Check that visitors can open the repository without signing in before setting `r
 
 Replace the old footer once per public layout, including sign-in and error pages. Move additional links to navigation or page content. Keep print exclusions and compact legal links in authenticated sidebars. In Duxt replace `DuxtFooter` in both default and docs layouts. Keep configured consent controls and required credits next to the footer. Check both languages and tab through the links on a phone.
 
+#### App version
+
+Use the app’s release metadata in both Duxt layouts (`default` and `docs`). For example, given a published release with `release.value` set to `0.4.0` and an optional `release.notesUrl`, add this binding in the shared footer component.
+
+```ts
+import type { AppVersion } from '#ui/app-version'
+
+const version = computed<AppVersion>(() => ({
+  kind: 'release',
+  value: release.value,
+  label: t('footer.version', { value: release.value }),
+  releaseNotesUrl: release.notesUrl,
+}))
+```
+
+Set `footer.version` to `Version {value}` in both `en-US` and `de-DE`. For an unpublished build use `{ kind: 'build', value: buildId, label: t('footer.build', { value: buildId }) }`. For example, translate `footer.build` as “Build {value}” in English and “Entwicklungsstand {value}” in German.
+
+```vue
+<CustomStructuredSiteFooter v-bind="footer" :version="version" license="reserved" />
+```
+
+Keep the license and product that apply to your site. The same binding works on `CustomSiteFooter`. In a signed-in sidebar, append [CustomAppVersion](custom-components.md#customappversion) after the existing links. Keep their destinations, accessible names and keyboard behavior.
+
+```vue
+<div class="flex flex-wrap items-center gap-3 text-sm">
+  <LegalLinks />
+  <CustomAppVersion :version="version" />
+</div>
+```
+
 A static site writes placeholders of static-server into `runtimeConfig.public`:
 
 ```ts

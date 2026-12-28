@@ -68,6 +68,25 @@ The documentation link follows the home name or logo, before the default slot an
 | default    | Own content in the middle, for example a profile switch |
 | `controls` | After the switches                                      |
 
+### CustomAppVersion
+
+`CustomAppVersion`, `CustomStructuredSiteFooter` and `CustomSiteFooter` accept an optional `version` prop. Import its type from `#ui/app-version`.
+
+```ts
+type AppVersion =
+  | { kind: 'release'; value: string; label: string; releaseNotesUrl?: string }
+  | { kind: 'build'; value: string; label: string }
+```
+
+By default the component renders nothing. A blank value has the same effect. Both footers place the version after the legal links and keep the row even when only the version remains.
+
+For a release, both `0.4.0` and `v0.4.0` appear as `v0.4.0`. The version links to `releaseNotesUrl` when supplied. If the address is blank or static-server removes the link, the version stays as text. Builds always show the original value as plain text, even for a tag such as `v0.4.0`. Supply the full translated `label` for screen readers.
+
+```vue
+<CustomAppVersion :version="{ kind: 'release', value: '0.4.0', label: 'Version 0.4.0' }" />
+<CustomAppVersion :version="{ kind: 'build', value: 'dev', label: 'Development build' }" />
+```
+
 ### CustomStructuredSiteFooter
 
 The footer shows the product, documentation and source links, license sentence, imprint, privacy page and terms, then © with the current year and Simon Ostendorf. The browser updates the year if the build ran in an earlier year. Empty groups disappear. The footer has no slots or free text overrides.
@@ -80,6 +99,7 @@ The footer shows the product, documentation and source links, license sentence, 
 | `docsUrl`, `repositoryUrl`, `imprintUrl`, `privacyUrl`, `termsUrl`           | `string`                                      | `''`        | An empty address hides the link                                                                                        |
 | `licenseUrl`                                                                 | `string`                                      | `''`        | Links the Apache or Elastic license name. The sentence stays without a link. The reserved notice ignores this address. |
 | `docsLabel`, `repositoryLabel`, `imprintLabel`, `privacyLabel`, `termsLabel` | `string`                                      | required    | Translated link text                                                                                                   |
+| `version`                                                                    | `AppVersion`                                  | absent      | [App version](#customappversion) after the legal links                                                                 |
 | `linksLabel`, `legalLabel`                                                   | `string`                                      | required    | Accessible names for project and legal navigation                                                                      |
 | `containerClass`                                                             | `string`                                      | `max-w-6xl` | Width of the content                                                                                                   |
 
@@ -94,6 +114,7 @@ The copyright line and two navigations: one with the own pages, the repository a
 | `copyright`                                                    | `string`                          | required    | The copyright line. It may hold another year in the browser than at build time |
 | `repositoryUrl`, `docsUrl`, `imprintUrl`, `privacyUrl`         | `string`                          | `''`        | An empty address means no link                                                 |
 | `repositoryLabel`, `docsLabel`, `imprintLabel`, `privacyLabel` | `string`                          | required    | Text of each link                                                              |
+| `version`                                                      | `AppVersion`                      | absent      | [App version](#customappversion) after the legal links                         |
 | `linksLabel`, `legalLabel`                                     | `string`                          | required    | Accessible name of each navigation                                             |
 | `links`                                                        | `{ to: string; label: string }[]` | `[]`        | Own pages, such as terms                                                       |
 | `containerClass`                                               | `string`                          | `max-w-6xl` | Width of the content                                                           |

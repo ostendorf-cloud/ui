@@ -88,6 +88,7 @@ const cases: Case[] = [
     name: 'everything set, below /app',
     variables: {
       ...links,
+      release_notes_url: 'https://example.com/notes',
       license_url: 'https://example.com/license',
       terms_url: 'https://example.com/terms',
       ...required,
@@ -138,6 +139,7 @@ const cases: Case[] = [
   {
     name: 'rented server',
     variables: {
+      release_notes_url: 'https://example.com/notes',
       docs_url: links.docs_url,
       ...required,
       privacy_hetzner_hosting: 'true',
@@ -322,6 +324,31 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
       Number(own.length > 0 || test.footer.some((href) => /repository|docs/.test(href))) +
       Number(test.footer.some((href) => /imprint|privacy/.test(href)))
     expect(navigations === wanted, `${where}: the footer has ${navigations} navigations`)
+
+    const versions = page.locator('footer[data-versioned]')
+    expect((await versions.count()) === 2, `${where}: missing versioned footer`)
+    const { imprint_url, privacy_url, release_notes_url } = test.variables
+    const legal = [imprint_url, privacy_url].filter(Boolean)
+    for (const footer of await versions.all()) {
+      const items = footer.locator('nav li')
+      expect((await items.count()) === legal.length + 1, `${where}: wrong legal row length`)
+      const hrefs = await footer
+        .locator('a')
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')))
+      expect(
+        JSON.stringify(hrefs) === JSON.stringify([...legal, release_notes_url].filter(Boolean)),
+        `${where}: wrong links ${hrefs}`,
+      )
+      const item = items.last()
+      const visible = item.getByText('v0.4.0', { exact: true }).filter({ visible: true })
+      expect((await visible.count()) === 1, `${where}: expected one visible version`)
+      expect(
+        (await item.getByRole('link', { name: 'Version 0.4.0' }).count()) ===
+          Number(Boolean(release_notes_url)),
+        `${where}: wrong version link`,
+      )
+      expect(!/__ss/.test(await footer.innerHTML()), `${where}: footer placeholder`)
+    }
 
     // The two slots of the header and the slot of the footer hold the address of the repository.
     const inSlots = await page

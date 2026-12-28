@@ -28,20 +28,21 @@ license: Apache-2.0
 
 ## Parts of a site
 
-- Follow [Shared parts of a site](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#shared-parts-of-a-site) for locale, start page, header, footer and legal pages.
-- Pass `docsUrl` and translated `docsLabel` to `CustomSiteHeader` for the link beside the logo.
-- Remove duplicate documentation links from `links` and the default slot.
+- Follow [Shared parts of a site](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#shared-parts-of-a-site) for site setup.
+- Give `CustomSiteHeader` `docsUrl` and translated `docsLabel`.
+- Remove duplicate documentation links.
 - Put repository and app actions in `#controls`.
 - Use `CustomStructuredSiteFooter` for the shared license sentence and copyright.
 - Check LICENSE and NOTICE. Use `license="Apache-2.0"` or `license="Elastic-2.0"` with `:product="{ name, line }"`.
-- For reserved personal content use `license="reserved"` and omit the product.
+- Omit the product for `license="reserved"` (personal content).
 - Pass `locale` (`de` or `en`), translated labels and runtime URLs.
-- Resolve local links with `router.resolve(localePath('/terms')).href` to include the base path.
-- Set `repositoryUrl` only for a verified public repository.
+- Include the base path with `router.resolve(localePath('/terms')).href`.
+- Verify public access before setting `repositoryUrl`.
+- Pass `version` with a translated label to either footer. Reuse `CustomAppVersion` beside signed-in legal links.
 - Replace DuxtFooter in both layouts. Keep consent controls and credits.
 - Supply `privacy_*` settings and operator data at deployment. Keep them out of images, repositories and defaults.
 - Translate the `files` prop of `LegalCopies`.
-- Respect the reserved rights on German and English `Legal*` text. For another operator, set `imprint_url` and `privacy_url` to their pages.
+- Respect reserved `Legal*` rights. Set `imprint_url` and `privacy_url` for other operators.
 
 ## Never
 
