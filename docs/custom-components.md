@@ -235,7 +235,7 @@ The components in `app/components/legal/` have the prefix `Legal`. Each takes `l
 | `LegalHosting`       | Hosting on own hardware or on a rented server                                    | `selfHosting`, `hetznerHosting?`                                    |
 | `LegalCloudflare`    | Delivery through Cloudflare                                                      | `cloudflare`                                                        |
 | `LegalCopies`        | Copies of the database and of files at Hetzner                                   | `databaseBackupDays?`, `fileBackupDays?`, `fileLockDays?`, `files?` |
-| `LegalModelProvider` | Model provider and country                                                       | `name`, `country`, `localizedCountry`                               |
+| `LegalModelProvider` | Model provider and country                                                       | `name`, `country`, `localizedCountry`, `sharedModel?`               |
 | `LegalServerLogs`    | Server log files                                                                 | `selfHosting`, `hetznerHosting?`                                    |
 | `LegalEncryption`    | TLS encryption                                                                   | `cloudflare?`                                                       |
 | `LegalLocalStorage`  | Local storage and session storage. The default slot is before the last paragraph |                                                                     |
@@ -246,7 +246,9 @@ An empty string leaves out the corresponding block or paragraph. Props marked wi
 
 `LegalCopies` shows a paragraph on files only with its number of days and `files`. `files` is a plain list in the active language, such as "receipts and logos". The block has the ID `copies-at-hetzner`.
 
-Place `LegalModelProvider` inside your model section. All four props are required strings. `locale` selects the labels. An empty `name` omits the paragraph even if a country is set. Pass the same country for both languages in `country` or the name in the page language in `localizedCountry`. Pass an empty string for each unused value. With both empty, the paragraph ends after the provider name.
+Place `LegalModelProvider` inside your model section. If users can choose a personal model, pass `shared-model` to identify the operator’s provider only for the shared model. If you omit the Boolean prop `sharedModel` or set it to `false`, the paragraph names the provider as the recipient of the data.
+
+Both variants require four strings. `locale` selects the labels. An empty `name` omits the paragraph even if a country is set. Pass the same country for both languages in `country` or the name in the page language in `localizedCountry`. Pass an empty string for each unused value. With both empty, the paragraph ends after the provider name.
 
 ## Theme and language
 

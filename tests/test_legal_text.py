@@ -40,12 +40,25 @@ class LegalText(unittest.TestCase):
 
     def test_model_provider_paragraph(self) -> None:
         path = ROOT / "app/components/legal/LegalModelProvider.vue"
-        text = " ".join(path.read_text(encoding="utf-8").split())
+        source = path.read_text(encoding="utf-8")
+        script = source.split("</script>")[0]
+        labels = re.findall(r"// legal-change: (.+)", script)
+        self.assertEqual(labels, ["shared-model-provider", "shared-model-provider"])
+        text = " ".join(source.split())
         self.assertEqual(
-            re.findall(r"provider: '([^']+)', country: '([^']+)'", text),
+            re.findall(
+                r"// legal-change: shared-model-provider provider: props\.sharedModel "
+                r"\? '([^']+)' : '([^']+)', country: '([^']+)'",
+                " ".join(script.split()),
+            ),
             [
-                ("Anbieter des Modells und damit Empfänger dieser Daten:", "Land:"),
                 (
+                    "Anbieter des gemeinsamen Modells:",
+                    "Anbieter des Modells und damit Empfänger dieser Daten:",
+                    "Land:",
+                ),
+                (
+                    "Shared model provider:",
                     "The provider of the model, and with that the recipient of this data:",
                     "Country:",
                 ),

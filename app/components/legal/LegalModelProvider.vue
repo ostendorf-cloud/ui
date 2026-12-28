@@ -1,9 +1,10 @@
 <!-- Content, all rights reserved. See NOTICE. -->
 <script setup lang="ts">
-// The provider of the language model, named as the recipient when the deployment sets it. The
-// German text is the binding one.
+// Name the provider as the recipient by default or identify it only for the shared model.
+// The German text is binding.
 const props = defineProps<{
   locale: string
+  sharedModel?: boolean
   /** The setting model_provider_name of the deployment. Empty leaves the paragraph out. */
   name: string
   /** The setting model_provider_country of the deployment. */
@@ -14,9 +15,18 @@ const props = defineProps<{
 
 const words = computed(() =>
   props.locale.startsWith('de')
-    ? { provider: 'Anbieter des Modells und damit Empfänger dieser Daten:', country: 'Land:' }
+    ? {
+        // legal-change: shared-model-provider
+        provider: props.sharedModel
+          ? 'Anbieter des gemeinsamen Modells:'
+          : 'Anbieter des Modells und damit Empfänger dieser Daten:',
+        country: 'Land:',
+      }
     : {
-        provider: 'The provider of the model, and with that the recipient of this data:',
+        // legal-change: shared-model-provider
+        provider: props.sharedModel
+          ? 'Shared model provider:'
+          : 'The provider of the model, and with that the recipient of this data:',
         country: 'Country:',
       },
 )

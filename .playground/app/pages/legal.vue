@@ -73,6 +73,14 @@ const operator = computed(() => (missing.value ? { ...complete, email: '' } : co
           country=""
           :localized-country="locale === 'de-DE' ? 'Schweiz' : 'Switzerland'"
         />
+        <h3>Shared model with localized country</h3>
+        <LegalModelProvider
+          :locale="locale"
+          shared-model
+          name="Example Models"
+          country=""
+          :localized-country="locale === 'de-DE' ? 'Schweiz' : 'Switzerland'"
+        />
         <h3>Name only</h3>
         <LegalModelProvider
           :locale="locale"
