@@ -30,6 +30,9 @@ license: Apache-2.0
 - Await `takeProviderReturn(router, config)` before mounting with `providerReturn` on the configured `providerReturnPath`.
 - On mail landing pages, await `takeMailLink(router, action)` in the browser before mounting `CustomAccounts` with `mail`.
 - Translate `CustomAccounts` labels.
+- With accounts-go v0.4.0, supply `labels.access` and `labels.invitations` on sign-in and return routes.
+- Use `mailLogin` or `invitation` for [landing routes](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#invitations-and-email-sign-in).
+- Pass [manager choices](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md#customaccounts) only for authorized issuers.
 - Supply `labels.editor` with accounts-go v0.3.0 for profile editing.
 - Handle session changes with `account` and update the same person's identity with `profile`.
 - Give `CustomAvatar` a stable `accountId`, the name or full email as `identity` and an authorized `pictureUrl` when available.

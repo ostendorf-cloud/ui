@@ -74,7 +74,7 @@ export default defineNuxtConfig({
 
 ## Accounts
 
-Mount accounts-go v0.3.0 at a path on the app's HTTPS origin. For example, a mount of `/auth` places the public methods read at `/auth/v1/sign-in-methods`. Set `csrfCookie` to the readable CSRF cookie name configured in the handler. The client reads it again for each protected write and copies the value to `X-CSRF-Token`. The browser manages the HttpOnly session cookie.
+Mount accounts-go v0.4.0 at a path on the app's HTTPS origin. For example, a mount of `/auth` places the public methods read at `/auth/v1/sign-in-methods`. Set `csrfCookie` to the readable CSRF cookie name configured in the handler. The client reads it again for each protected write and copies the value to `X-CSRF-Token`. The browser manages the HttpOnly session cookie.
 
 1. Add [CustomAccounts](custom-components.md#customaccounts) to the app shell. Import the configuration and label types from `#ui/accounts`. Translate every label and map Problem codes in `labels.problems`. Keep secrets out of logs, storage and server-rendered state.
 2. Match `actions` to the app's deletion, API key, authenticator setup and confirmation mail settings. Omitted entries default to true. The public and account methods reads determine the remaining choices, including provider IDs and removable identities.
@@ -87,6 +87,32 @@ For profile editing, pass the translated `labels.editor` group in every locale. 
 Names accept 1 to 100 Unicode code points after trimming and reject control characters. Use Clear to return to the full email. Choose a JPEG, PNG or static WebP up to 5 MiB, 8192 pixels per side and 16 million pixels overall. A JPEG can have up to 32 scans. The panel uploads the preview as a 256 by 256 JPEG with the current CSRF header.
 
 For a separate layout, call `useAccounts(config, () => labels.value, () => actions.value)` once in setup and share the returned state in that app. It loads on mount. Bind `choices` to the action list, call `choose` with the selected command, then `submit` or `dismiss`. Use `reload` after an external session change. Password change, sign-out and accepted deletion clear the account. After a password reset, the panel reloads the session because the link can belong to another account. The lower-level `accountClient(config)` supplies typed HTTP operations without the panel's action guards.
+
+### Invitations and email sign-in
+
+Use accounts-go v0.4.0 for these features. Supply `labels.access` and `labels.invitations` in each language. See the [English and German labels](../.playground/app/accounts/labels.ts). The panel reads `email_sign_in` and `signup_mode` from the server. Existing accounts can sign in even when registration is closed. Email requests always show the same inbox notice. An unusable link needs a new request.
+
+Choose separate landing routes for sign-in and invitations. On each route, wait for the router in the browser as in step 4. Use `takeMailLink(router, 'mailLogin')` for email sign-in and `takeMailLink(router, 'invitation')` for invitations. If the helper returns `undefined`, show the localized invalid link message. Pass a valid result to one new panel as `mail`. Remount when the route, link, mount or session context changes. Never use a secret as a component key. Keep analytics off these routes.
+
+Opening a link removes the fragment and leaves redemption to the user. An invitation preview can ask for independent confirmation. The second page uses the same invitation route with a `#confirmation=` fragment. Copy the code back to the original tab. The server checks the address. Supply a localized `destination` for the app or team.
+
+Password signup accepts the invitation with account creation. For provider or email sign-in, the panel sends `invited_signup` at the start. Keep the invitation labels on the provider return, destination and email landing panels. After sign-in the panel previews the invitation with an empty body in the new session. Existing users click to accept. Email sign-in can require an authenticator or recovery code. A passkey is a separate sign-in method.
+
+Pass `manager` only while the app permits management. For example, give an authorized issuer the following choices, with translated public purposes.
+
+```ts
+import type { InvitationManager } from '#ui/accounts'
+
+const manager: InvitationManager = {
+  inviter: 'Alex',
+  choices: [
+    { purpose: t('team.join'), payload: { team: team.id } },
+    { purpose: t('project.read'), payload: { project: project.id } },
+  ],
+}
+```
+
+The server authorizes each operation and validates the payload. Remove the prop when access ends. The panel sends a local expiry as UTC and leaves the use limit at one. Only a link for hand delivery appears on screen. The server delivers addressed invitations by email.
 
 ### Provider redirects
 
