@@ -88,7 +88,11 @@ For a separate layout, call `useAccounts(config, () => labels.value, () => actio
 
 Use [CustomAiSettings](custom-components.md#customaisettings) with a snapshot from your app. Authorize the person or organization on every request. Recheck edit rights, model eligibility, destination and budgets on the server. Send personal data only to local models or models in Germany. Verify the actual host, network address and processing location. A protocol or a preset cannot establish location.
 
-Map ai-go 0.1.0 `Settings` to the own model and `HasKey` to `hasKey`. Map `Provider` to `protocol` (`openai` or `claude`). Use the base URL, for example `https://north.example.com/v1`. The client appends `/chat/completions` or `/messages`. Require HTTPS by default. Allow local exceptions only where the backend supports them. Keep `policy.approve` local and restrict it to approved destinations. Never send credentials in the draft preview.
+When own models are allowed, map ai-go 0.1.0 `Settings.Model` to `own` and `HasKey` to `hasKey`. Map `Provider` to `protocol` (`openai` or `claude`). Use the base URL, for example `https://north.example.com/v1`. The client appends `/chat/completions` or `/messages`. Require HTTPS by default. Allow local exceptions only where the backend supports them. Keep `policy.approve` local and restrict it to approved destinations. Never send credentials in the draft preview.
+
+When policy forbids own models, `Settings` returns empty settings even for an existing record. To keep Remove available, read the saved metadata separately on the server after checking access to the subject. Supply `own` with that metadata and the stored-key indicator. Set `policy.allowOwn` and `own.eligible` to false. Never return the key.
+
+Check which model the server can actually use. If ai-go cannot read the own key, `selectModel` returns an error without trying the operator model. Mark the operator fallback eligible only after verifying that the server can select and admit it. Recheck the selection after removal.
 
 Give each saved selection a unique ID scoped to the subject and destination. Change it when the protocol, endpoint, provider or model changes. Prefer a valid, permitted own model over an eligible operator model. Bind disclosure and explicit consent to that ID. Start off without matching consent. Verify the ID again at activation and before sending data. Clear consent when the destination changes or the user removes the own model. Return the new snapshot and disclosure together. Ignore responses for an earlier subject or request.
 
