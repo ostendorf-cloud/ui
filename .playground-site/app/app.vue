@@ -5,6 +5,22 @@ import { preferredLocale } from '#ui/locale'
 
 const config = useRuntimeConfig().public
 const { locale, t, pathIn } = useSite()
+const versionedFooter = computed(() => ({
+  version: {
+    kind: 'release' as const,
+    value: '0.4.0',
+    label: 'Version 0.4.0',
+    releaseNotesUrl: config.releaseNotesUrl,
+  },
+  imprintUrl: config.imprintUrl,
+  privacyUrl: config.privacyUrl,
+  repositoryLabel: t.value.repository,
+  docsLabel: t.value.docs,
+  imprintLabel: t.value.imprint,
+  privacyLabel: t.value.privacy,
+  linksLabel: t.value.links,
+  legalLabel: t.value.legal,
+}))
 const late = ref(false)
 const licenses = ['Apache-2.0', 'Elastic-2.0', 'reserved'] as const
 const year = new Date().getFullYear()
@@ -111,6 +127,14 @@ const choice = computed({
           <a v-for="url in slotLinks" :key="url" data-slot-link :href="url">{{ t.repository }}</a>
         </template>
       </CustomSiteFooter>
+      <CustomSiteFooter data-versioned v-bind="versionedFooter" copyright="© 2026 Example" />
+      <CustomStructuredSiteFooter
+        data-versioned
+        v-bind="versionedFooter"
+        :locale="locale === 'de-DE' ? 'de' : 'en'"
+        license="reserved"
+        :terms-label="t.terms"
+      />
       <button type="button" data-late @click="late = !late">{{ t.terms }}</button>
       <CustomStructuredSiteFooter
         v-for="license in licenses"

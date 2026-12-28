@@ -8,7 +8,7 @@ import { checkAccounts, checkMailHistory } from './check_accounts.ts'
 // Usage: node scripts/check_pages.ts [directory]
 import { readdirSync } from 'node:fs'
 import { extname, join, resolve, sep } from 'node:path'
-import { chromium } from '@playwright/test'
+import { chromium, expect, type Page } from '@playwright/test'
 
 const root = resolve(process.argv[2] ?? '.playground/.output/public')
 const source = '.playground/app/pages'
@@ -35,6 +35,58 @@ const paths = files.map((file) => {
   if (parts.at(-1) === 'index') parts.pop()
   return `/${parts.join('/')}`
 })
+
+async function checkVersions(page: Page) {
+  const size = page.viewportSize()!
+  await page.setViewportSize({ width: 320, height: 720 })
+  await expect(page.locator('[data-blank] nav')).toHaveCount(0)
+  for (const locale of ['en-US', 'de-DE']) {
+    const footers = page.locator(`[data-versions][lang="${locale}"] footer`)
+    const linked = footers.nth(0).getByRole('navigation').last()
+    const plain = footers.nth(1).getByRole('navigation').last()
+    await expect(linked.getByRole('listitem')).toHaveCount(4)
+    await expect(plain.getByRole('listitem')).toHaveCount(1)
+    const blank = footers.nth(2).getByRole('list')
+    await expect(blank.getByRole('listitem')).toHaveCount(1)
+    await expect(blank).toHaveText(locale === 'de-DE' ? 'Datenschutz' : 'Privacy')
+    await expect(footers.nth(3).getByRole('navigation')).toHaveCount(0)
+    for (const row of [linked, plain]) {
+      const item = row.getByRole('listitem').last()
+      const reading = await item.ariaSnapshot()
+      expect(reading.match(/Version 0\.4\.0/g)).toHaveLength(1)
+      expect(reading).not.toContain('v0.4.0')
+      const visible = item.getByText('v0.4.0', { exact: true }).filter({ visible: true })
+      await expect(visible).toHaveCount(1)
+      expect(await visible.evaluate((el) => el.getClientRects().length)).toBe(1)
+    }
+    const notes = linked.getByRole('link', { name: 'Version 0.4.0', exact: true })
+    await expect(notes).toHaveAttribute('href', '#release-notes')
+    await linked.getByRole('link').nth(2).focus()
+    await page.keyboard.press('Tab')
+    await expect(notes).toBeFocused()
+    expect(await notes.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none')
+    await expect(plain.getByRole('link')).toHaveCount(0)
+    await footers.nth(1).getByRole('link').last().focus()
+    await page.keyboard.press('Tab')
+    await expect(footers.nth(2).getByRole('link')).toBeFocused()
+  }
+  const rows = page.locator('[data-builds] > div')
+  for (const [index, build] of [
+    'dev',
+    'v0.4.0',
+    'abcdef0123456789abcdef0123456789abcdef01',
+  ].entries()) {
+    const row = rows.nth(index)
+    await expect(row.getByRole('link')).toHaveCount(2)
+    await expect(row.getByText(build, { exact: true })).toBeVisible()
+    expect(
+      await row.evaluate(
+        (el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth,
+      ),
+    ).toBe(true)
+  }
+  await page.setViewportSize(size)
+}
 
 const problems: string[] = []
 const browser = await chromium.launch()
@@ -67,6 +119,7 @@ try {
       const headings = await page.locator('main h1').count()
       if (headings !== 1) report(`expected one h1 inside main, found ${headings}`)
       if (path === '/custom') {
+        await checkVersions(page)
         await checkMailHistory(page)
         await checkAccounts(page)
       }

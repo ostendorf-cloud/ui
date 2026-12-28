@@ -5,6 +5,7 @@ mode: site
 variables:
   repository_url: { type: url }
   license_url: { type: url }
+  release_notes_url: { type: url }
   terms_url: { type: url }
   docs_url: { type: url }
   imprint_url: { type: url }

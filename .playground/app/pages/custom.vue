@@ -33,6 +33,13 @@ const footerLabels = {
   linksLabel: 'Project',
   legalLabel: 'Legal',
 }
+const release = {
+  kind: 'release',
+  value: '0.4.0',
+  label: 'Version 0.4.0',
+  releaseNotesUrl: '#release-notes',
+} as const
+const builds = ['dev', 'v0.4.0', 'abcdef0123456789abcdef0123456789abcdef01']
 const examples = [
   {
     locale: 'de',
@@ -161,10 +168,17 @@ const messages = ['One', 'Two', 'Three']
         <CustomSiteFooter
           v-bind="{ ...footerLabels, ...footerLinks }"
           copyright="© 2026 Example"
+          :version="release"
           :links="[{ to: '/legal', label: 'Terms' }]"
         >
           <p>Own content</p>
         </CustomSiteFooter>
+        <CustomSiteFooter
+          data-blank
+          v-bind="footerLabels"
+          copyright="© 2026 Example"
+          :version="{ kind: 'build', value: '  ', label: 'Build' }"
+        />
         <CustomSiteFooter v-bind="footerLabels" copyright="© 2026 Example" />
       </div>
     </section>
@@ -174,7 +188,8 @@ const messages = ['One', 'Two', 'Three']
       <div
         v-for="example in examples"
         :key="example.locale"
-        :lang="example.locale"
+        :lang="example.locale === 'de' ? 'de-DE' : 'en-US'"
+        data-versions
         class="rounded-md border"
       >
         <CustomStructuredSiteFooter
@@ -183,12 +198,19 @@ const messages = ['One', 'Two', 'Three']
           :locale="example.locale"
           license="Apache-2.0"
           license-url="https://example.com/license"
+          :version="release"
           terms-url="/legal"
         />
         <CustomStructuredSiteFooter
           v-bind="example.labels"
           :product="example.product"
           :locale="example.locale"
+          :version="{
+            kind: 'release',
+            value: 'v0.4.0',
+            label: 'Version 0.4.0',
+            releaseNotesUrl: ' ',
+          }"
           license="Elastic-2.0"
           :docs-url="footerLinks.docsUrl"
         />
@@ -196,6 +218,7 @@ const messages = ['One', 'Two', 'Three']
           v-bind="example.labels"
           :locale="example.locale"
           license="reserved"
+          :version="{ kind: 'release', value: ' ', label: 'Version' }"
           :privacy-url="footerLinks.privacyUrl"
         />
         <CustomStructuredSiteFooter
@@ -204,6 +227,16 @@ const messages = ['One', 'Two', 'Three']
           license="reserved"
         />
       </div>
+    </section>
+
+    <section class="space-y-4" data-builds>
+      <h2 class="text-lg font-medium">Signed-in legal links</h2>
+      <div v-for="build in builds" :key="build" class="flex flex-wrap gap-3 text-sm">
+        <a :href="footerLinks.imprintUrl">Imprint</a>
+        <a :href="footerLinks.privacyUrl">Privacy</a>
+        <CustomAppVersion :version="{ kind: 'build', value: build, label: `Build ${build}` }" />
+      </div>
+      <p id="release-notes">Release notes for v0.4.0</p>
     </section>
 
     <section class="space-y-4">
