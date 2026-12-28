@@ -131,7 +131,7 @@ function logout() {
     }}</UiButton>
     <template v-if="state.snapshot">
       <CustomAccountInvitation
-        v-if="labels.invitations && (state.preview || state.invitationFailed || state.confirmation)"
+        v-if="labels.invitations"
         :labels="labels"
         :state="state"
         :destination="destination"

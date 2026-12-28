@@ -988,6 +988,8 @@ export async function checkInvitations(page: Page) {
     }
     await mode.selectOption('inviteRetry')
     await button(labels.retry).click()
+    await expect(text(labels.error)).toBeVisible()
+    await button(labels.retry).click()
     await expect(text(l.open)).toBeVisible()
     await mode.selectOption('inviteMismatch')
     await expect(text(l.mismatch)).toBeVisible()
@@ -1051,6 +1053,8 @@ export async function checkInvitations(page: Page) {
     await expect(text(l.denied)).toBeVisible()
     await expect(button(l.create)).toHaveCount(0)
     await mode.selectOption('manageRetry')
+    await button(labels.retry).click()
+    await expect(text(labels.error)).toBeVisible()
     await button(labels.retry).click()
     await expect(text(l.empty)).toBeVisible()
     const expires = panel.getByLabel(l.expires, { exact: true })

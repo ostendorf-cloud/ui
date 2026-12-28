@@ -5,10 +5,14 @@ const props = defineProps<{ labels: AccountLabels; state: AccountState; destinat
 defineEmits<{ switchAccount: [] }>()
 const l = computed(() => props.labels.invitations!)
 const status = ref<HTMLElement>()
-async function accept() {
-  await props.state.invitationAction('accept')
+const confirmationForm = ref<HTMLFormElement>()
+async function change(action: 'accept' | 'request' | 'apply' | 'retry') {
+  await props.state.invitationAction(action, action === 'apply' ? proof.value : undefined)
   await nextTick()
-  if (document.activeElement === document.body) status.value?.focus()
+  if (document.activeElement !== document.body) return
+  const input = action === 'request' && confirmationForm.value?.querySelector('input')
+  if (input) input.focus()
+  else status.value?.focus()
 }
 const proof = ref('')
 const id = useId()
@@ -18,16 +22,17 @@ watch(preview, () => {
 })
 </script>
 <template>
-  <div class="grid min-w-0 gap-2 break-words">
+  <div
+    v-if="preview || state.invitationFailed || state.confirmation"
+    class="grid min-w-0 gap-2 break-words"
+  >
     <template v-if="state.confirmation">
       <UiLabel :for="id">{{ l.paste }}</UiLabel>
       <UiInput :id="id" readonly :model-value="state.confirmation" />
     </template>
     <template v-if="state.invitationFailed">
-      <p role="alert">{{ labels.error }}</p>
-      <UiButton :disabled="state.pending" @click="state.invitationAction('retry')">{{
-        labels.retry
-      }}</UiButton>
+      <p ref="status" role="alert" tabindex="-1">{{ labels.error }}</p>
+      <UiButton :disabled="state.pending" @click="change('retry')">{{ labels.retry }}</UiButton>
     </template>
     <template v-if="preview">
       <p ref="status" role="status" tabindex="-1">{{ l[preview.status] }}</p>
@@ -41,7 +46,7 @@ watch(preview, () => {
         <UiButton
           v-if="state.snapshot?.account && preview.status === 'open'"
           :disabled="state.pending"
-          @click="accept"
+          @click="change('accept')"
           >{{ l.accept }}</UiButton
         >
         <UiButton
@@ -53,15 +58,13 @@ watch(preview, () => {
         >
         <form
           v-if="state.canConfirm"
+          ref="confirmationForm"
           class="grid gap-2"
-          @submit.prevent="state.invitationAction('apply', proof)"
+          @submit.prevent="change('apply')"
         >
-          <UiButton
-            type="button"
-            :disabled="state.pending"
-            @click="state.invitationAction('request')"
-            >{{ l.request }}</UiButton
-          >
+          <UiButton type="button" :disabled="state.pending" @click="change('request')">{{
+            l.request
+          }}</UiButton>
           <UiLabel :for="id">{{ l.proof }}</UiLabel>
           <UiInput :id="id" v-model="proof" autocomplete="off" type="password" required />
           <UiButton type="submit" :disabled="state.pending">{{ l.apply }}</UiButton>

@@ -25,6 +25,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   const subjects = new Set(mode === 'mixed' ? ['sample', 'second'] : linked ? ['sample'] : [])
   let keys: { id: string; name: string; scope: string }[] = []
   let picture: Blob | undefined
+  let invitationFailures = 0
   let rejected = false
   const profile = {
     account_id: account.id,
@@ -206,11 +207,11 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-cache' },
         })
       }
-      if (route === 'GET invitations' || route === 'POST invitations/preview') {
-        if (!failed && ['inviteRetry', 'manageRetry'].includes(mode)) {
-          failed = true
-          return problem(500, 'internal')
-        }
+      if (
+        (mode === 'inviteRetry' && route === 'POST invitations/preview') ||
+        (mode === 'manageRetry' && route === 'GET invitations')
+      ) {
+        if (++invitationFailures <= 2) return problem(500, 'internal')
       }
       if (route === 'POST invitations/preview') {
         const status: Schema['InvitationPreview']['status'] =

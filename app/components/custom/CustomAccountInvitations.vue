@@ -12,14 +12,19 @@ const emit = defineEmits<{ lost: [] }>()
 const l = computed(() => props.labels.invitations!)
 const state = useManagement(props, () => emit('lost'))
 const submitLabel = computed(() => (state.delivery === 'mail' ? l.value.mail : l.value.create))
+const heading = ref<HTMLElement>()
+const failure = ref<HTMLElement>()
 const status = ref<HTMLElement>()
 const link = ref<HTMLElement>()
-async function change(action: 'create' | 'revoke', invitationId?: string) {
+async function change(action: 'list' | 'create' | 'revoke', invitationId?: string) {
   await state.run(action, invitationId)
   await nextTick()
   if (document.activeElement !== document.body) return
-  const target = link.value?.querySelector('input') ?? status.value
-  target?.focus()
+  const target =
+    action === 'list' && state.admitted
+      ? heading.value
+      : (link.value?.querySelector('input') ?? status.value)
+  ;(failure.value ?? target)?.focus()
 }
 const id = useId()
 const date = computed(
@@ -28,7 +33,7 @@ const date = computed(
 </script>
 <template>
   <section class="grid min-w-0 gap-3" :aria-label="l.manage">
-    <h3 class="font-medium">{{ l.manage }}</h3>
+    <h3 ref="heading" tabindex="-1" class="font-medium">{{ l.manage }}</h3>
     <p ref="status" role="status" tabindex="-1">
       {{
         state.pending
@@ -42,11 +47,11 @@ const date = computed(
                 : ''
       }}
     </p>
-    <p v-if="state.failed" role="alert">{{ labels.error }}</p>
+    <p v-if="state.failed" ref="failure" tabindex="-1" role="alert">{{ labels.error }}</p>
     <UiButton
       v-if="state.failed || state.denied"
       :disabled="state.pending"
-      @click="state.run('list')"
+      @click="change('list')"
       >{{ labels.retry }}</UiButton
     >
     <template v-if="state.admitted">
