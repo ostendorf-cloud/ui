@@ -54,8 +54,8 @@ export function useAccounts(
   let challenge = ''
   let incoming = providerReturn
   let finish: (() => Promise<void>) | undefined
-  // Only completed sign-ins and links can be checked again after a failed read.
-  let completed: ReturnType<ProviderReturn['consume']>['intent']
+  // Retry only the account read, never the challenge or the verified write.
+  let completed: { account?: string; linkedProvider?: string } | undefined
   const returning = ref(false)
   const verified = ref(false)
   let expires = 0
@@ -189,9 +189,14 @@ export function useAccounts(
       if (resumed) {
         finish = resumed.finish
         returning.value = true
-        if (!resumed.challenge) completed = resumed.intent
       }
-      const intent = resumed?.intent ?? completed
+      const intent = resumed?.intent
+      if (intent && !resumed.challenge) {
+        completed = {
+          account: intent.account,
+          linkedProvider: intent.flow === 'link' ? intent.target : undefined,
+        }
+      }
       api = operations(
         intent ? { ...config, returnTo: intent.destination } : config,
         controller.signal,
@@ -200,22 +205,25 @@ export function useAccounts(
       const next = await api.load(actions())
       if (version !== generation) return
       snapshot.value = next
+      const done = completed
       completed = undefined
       if (resumed?.error) throw resumed.error
-      if (returning.value && !intent) throw new AccountError(410, 'oidc_stale')
-      if (!intent) return
-      if (next.account?.id !== intent.account) throw new AccountError(410, 'oidc_stale')
-      const pendingChallenge = resumed?.challenge
-      if (!pendingChallenge) {
+      if (done) {
+        if (!done.account || next.account?.id !== done.account)
+          throw new AccountError(410, 'oidc_stale')
         if (
-          intent.flow === 'link' &&
-          !next.methods?.identities.items.some((i) => i.provider?.id === intent.target)
+          done.linkedProvider &&
+          !next.methods?.identities.items.some((i) => i.provider?.id === done.linkedProvider)
         )
           throw new AccountError(0)
         notice.value = 'success'
         leave()
         return
       }
+      if (!returning.value) return
+      const pendingChallenge = resumed?.challenge
+      if (!intent || !pendingChallenge || next.account?.id !== intent.account)
+        throw new AccountError(410, 'oidc_stale')
       expires = Date.parse(pendingChallenge.expires_at)
       if (expires <= Date.now()) throw new AccountError(410, 'oidc_stale')
       if (intent.flow === 'login') selected.value = { action: 'complete' }
@@ -359,10 +367,13 @@ export function useAccounts(
         snapshot.value = { offered: s.offered, keys: [], passkeys: [] }
       } else {
         if (response.secret || response.codes) result.value = response
+        if (returning.value)
+          completed = { account: cmd.action === 'complete' ? response.accountId : s.account?.id }
         const next = await api.load(actions(), (account) => {
           if (version === generation && account.id !== s.account?.id) result.value = {}
         })
         if (version !== generation) return
+        completed = undefined
         snapshot.value = next
         if (!next.account) result.value = {}
       }

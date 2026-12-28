@@ -186,7 +186,7 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
     proof: Proof,
     token: string,
     account?: string,
-  ): Promise<Result> {
+  ): Promise<Result & { accountId?: string }> {
     const id = cmd.target!
     const email = v.email!
     const password = v.password ?? v.newPassword!
@@ -198,9 +198,13 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
         const { data } = await api.POST('/v1/sessions', { params, body: { email, password } })
         return 'challenge' in data! ? data : {}
       }
-      case 'complete':
-        await api.POST('/v1/sessions/complete', { params, body: { ...proof, challenge: token } })
-        break
+      case 'complete': {
+        const { data } = await api.POST('/v1/sessions/complete', {
+          params,
+          body: { ...proof, challenge: token },
+        })
+        return { accountId: data?.id }
+      }
       case 'logout':
         await api.DELETE('/v1/sessions/current', { params })
         break

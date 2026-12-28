@@ -37,6 +37,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   }
   let csrf = redirect ? Number(document.cookie.match(/demo-csrf=(\d+)/)?.[1] ?? 0) : 0
   let nextKey = 1
+  let failAfterWrite = false
   let failRead = false
   function issued() {
     failRead = mode === 'refreshFailure'
@@ -146,7 +147,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
                 },
                 202,
               )
-        if (result.headers.has('Demo-Fail-Read')) failed = true
+        failAfterWrite = result.headers.get('Demo-Fail-Read') === 'after-write'
+        failed = result.headers.get('Demo-Fail-Read') === 'once'
         if (result.status === 200) session()
         if (result.ok) subjects.add('sample')
         if (signed) sessionStorage.setItem('demo-flow', 'signed')
@@ -257,6 +259,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         case 'POST sessions':
           return body.email && body.password ? json(challenge, 202) : problem(400, 'invalid')
         case 'POST sessions/complete':
+          failed = failAfterWrite
           return body.challenge === challenge.challenge &&
             (body.totp_code === '123456' || body.recovery_code === 'abcde-23456')
             ? session()
@@ -322,6 +325,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           passkey = false
           return empty()
         case 'POST accounts/current/oidc/unlink':
+          failed = failAfterWrite
           if (body.provider !== provider.id || !subjects.delete(body.subject))
             return problem(400, 'invalid')
           return empty()

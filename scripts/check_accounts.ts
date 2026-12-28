@@ -606,18 +606,23 @@ export async function checkProvider(page: Page, origin: string) {
     const responseHeaders: Record<string, string> = scenario.startsWith('retry')
       ? { 'Demo-Fail-Read': 'once' }
       : {}
+    if (scenario.startsWith('after')) responseHeaders['Demo-Fail-Read'] = 'after-write'
     if (['signup', 'direct', 'retry'].includes(scenario))
       return route.fulfill({
         headers: responseHeaders,
         json: { id: 'example', email: 'reader@example.com' },
       })
-    if (scenario === 'link' || (scenario === 'chained' && !operation))
-      return route.fulfill({ status: 204 })
+    if (['link', 'retryLink'].includes(scenario) || (scenario === 'chained' && !operation))
+      return route.fulfill({ status: 204, headers: responseHeaders })
     return route.fulfill({
       status: 202,
       headers: responseHeaders,
       json: {
-        kind: operation ? 'credential' : scenario === 'retryChallenge' ? 'login' : scenario,
+        kind: operation
+          ? 'credential'
+          : ['retryChallenge', 'afterLogin'].includes(scenario)
+            ? 'login'
+            : scenario,
         operation,
         challenge: secret,
         expires_at: new Date(Date.now() + 60000).toISOString(),
@@ -820,13 +825,37 @@ export async function checkProvider(page: Page, origin: string) {
     await clean()
   }
   await page.evaluate(() => sessionStorage.removeItem('demo-flow'))
+  const retryRefresh = async () => {
+    await expect(panel.getByRole('status')).toHaveText('Request failed. Try again.')
+    await button('Try again').click()
+    await expect(page).toHaveURL(home)
+    await expect(button('Profile')).toBeVisible()
+    await clean()
+  }
   scenario = 'retry'
   await start()
   await approve()
-  await button('Try again').click()
-  await expect(page).toHaveURL(home)
-  await expect(button('Profile')).toBeVisible()
-  await clean()
+  await retryRefresh()
+  scenario = 'retryLink'
+  await button('Link provider Example ID').click()
+  await submit('Link provider')
+  await approve()
+  await retryRefresh()
+  await page.evaluate(() => sessionStorage.removeItem('demo-flow'))
+  scenario = 'afterLogin'
+  await start()
+  await approve()
+  await submit('Recovery code')
+  await dialog.getByLabel('Recovery code').fill('abcde-23456')
+  await submit('Finish sign-in')
+  await retryRefresh()
+  scenario = 'afterUnlink'
+  await button('Unlink provider Example ID · reader@example.com · sample').click()
+  await dialog.getByRole('combobox').selectOption('provider:demo')
+  await submit('Unlink provider')
+  await approve()
+  await submit('Unlink provider')
+  await retryRefresh()
   await page.evaluate(() => sessionStorage.removeItem('demo-flow'))
   scenario = 'signup'
   await start()
