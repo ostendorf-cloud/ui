@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { ProviderReturn } from './provider'
 import type { Router } from 'vue-router'
 import { toRaw, computed, ref, shallowRef, onMounted, onUnmounted, watch, reactive } from 'vue'
 import {
@@ -12,6 +13,7 @@ import {
 } from './actions'
 import { AccountError, type AccountConfig, type Schema } from './client'
 import { operations, type Result, type Values } from './operations'
+export { takeProviderReturn, type ProviderReturn } from './provider'
 
 export type { AccountConfig, Schema } from './client'
 export { accountClient } from './client'
@@ -44,11 +46,26 @@ export function useAccounts(
   labels: () => AccountLabels,
   actions: () => AccountActions = () => ({}),
   link?: MailLink,
+  providerReturn?: ProviderReturn,
 ) {
   let api: ReturnType<typeof operations>
   let generation = 0
   let controller: AbortController | undefined
   let challenge = ''
+  let incoming = providerReturn
+  let finish: (() => Promise<void>) | undefined
+  const returning = ref(false)
+  const verified = ref(false)
+  let expires = 0
+  function leave() {
+    const navigate = finish
+    finish = undefined
+    returning.value = false
+    const version = generation
+    void navigate?.().catch((error) => {
+      if (version === generation) problem.value = error
+    })
+  }
   const mail = shallowRef(link)
   const snapshot = shallowRef<Snapshot>()
   const pending = ref(false)
@@ -148,6 +165,8 @@ export function useAccounts(
     profileIssue.value = undefined
     selected.value = undefined
     result.value = {}
+    verified.value = false
+    expires = 0
     challenge = ''
     fresh.value = false
     notice.value = undefined
@@ -155,15 +174,58 @@ export function useAccounts(
   }
   async function reload() {
     const version = ++generation
+    const handoff = incoming
+    incoming = undefined
+    finish = undefined
+    returning.value = false
     clear()
     snapshot.value = undefined
     pending.value = true
     try {
       controller?.abort()
       controller = new AbortController()
-      api = operations(config, controller.signal, !!labels().editor)
+      const resumed = handoff?.consume(config)
+      finish = resumed?.finish
+      returning.value = !!resumed
+      const intent = resumed?.intent
+      api = operations(
+        intent ? { ...config, returnTo: intent.destination } : config,
+        controller.signal,
+        !!labels().editor,
+      )
       const next = await api.load(actions())
-      if (version === generation) snapshot.value = next
+      if (version !== generation) return
+      snapshot.value = next
+      if (resumed?.error) throw resumed.error
+      if (!intent) return
+      if (next.account?.id !== intent.account) throw new AccountError(410, 'oidc_stale')
+      const pendingChallenge = resumed?.challenge
+      if (!pendingChallenge) {
+        if (
+          intent.flow === 'link' &&
+          !next.methods?.identities.items.some((i) => i.provider?.id === intent.target)
+        )
+          throw new AccountError(0)
+        notice.value = 'success'
+        leave()
+        return
+      }
+      expires = Date.parse(pendingChallenge.expires_at)
+      if (expires <= Date.now()) throw new AccountError(410, 'oidc_stale')
+      if (intent.flow === 'login') selected.value = { action: 'complete' }
+      else {
+        const matches = choices.value.filter(
+          (c) =>
+            c.proof &&
+            c.proof === intent.action &&
+            c.target === intent.target &&
+            c.subject === intent.subject,
+        )
+        if (matches.length !== 1) throw new AccountError(410, 'oidc_stale')
+        selected.value = matches[0]
+        verified.value = true
+      }
+      challenge = pendingChallenge.challenge
     } catch (error) {
       if (version === generation) problem.value = error
     } finally {
@@ -173,6 +235,7 @@ export function useAccounts(
   function choose(cmd: Command) {
     if (
       pending.value ||
+      returning.value ||
       selected.value ||
       result.value.secret ||
       result.value.codes ||
@@ -186,11 +249,13 @@ export function useAccounts(
   function dismiss() {
     if (result.value.secret || result.value.codes) {
       result.value = {}
+      leave()
       return
     }
     if (pending.value) return
     if (selected.value && selected.value.action === mail.value?.action) mail.value = undefined
     clear()
+    leave()
   }
   async function submit(v: Values, method = 'recent') {
     const cmd = selected.value
@@ -206,6 +271,7 @@ export function useAccounts(
       return
     const version = generation
     const proof: Schema['CredentialProof'] = {}
+    if (verified.value) method = 'verified'
     const factor =
       cmd.action === 'complete' || (cmd.proof && method !== 'recent' && s.methods?.totp_enabled)
     problem.value = undefined
@@ -218,7 +284,8 @@ export function useAccounts(
       (v.email && !/^[^\s@]+@[^\s@]+$/.test(v.email))
     )
       return
-    if (cmd.proof && !verification.value.some((choice) => choice.id === method)) return
+    if (cmd.proof && !verified.value && !verification.value.some((choice) => choice.id === method))
+      return
     if (factor) {
       if (v.otp) proof.totp_code = v.otp
       else if (v.recovery) proof.recovery_code = v.recovery
@@ -231,9 +298,32 @@ export function useAccounts(
     notice.value = undefined
     pending.value = true
     try {
-      if (cmd.proof && method !== 'recent' && method !== 'password') {
+      if (expires && expires <= Date.now()) {
+        clear()
+        throw new AccountError(410, 'oidc_stale')
+      }
+      if (verified.value) {
+        const current = await api.load(actions())
+        if (version !== generation) return
+        const matches = commands(current, actions()).filter(
+          (c) => c.proof === cmd.proof && c.target === cmd.target && c.subject === cmd.subject,
+        )
+        if (
+          current.account?.id !== s.account?.id ||
+          expires <= Date.now() ||
+          matches.length !== 1 ||
+          current.methods?.totp_enabled !== s.methods?.totp_enabled
+        ) {
+          clear()
+          throw new AccountError(410, 'oidc_stale')
+        }
+        proof.challenge = challenge
+        challenge = ''
+        verified.value = false
+      } else if (cmd.proof && method !== 'recent' && method !== 'password') {
         proof.challenge = await api.verify(
-          cmd.proof,
+          cmd,
+          s.account?.id,
           method === 'passkey' ? undefined : method.slice(9),
         )
         if (version !== generation) return
@@ -243,6 +333,7 @@ export function useAccounts(
         v,
         proof,
         cmd.action === 'complete' ? challenge : (mail.value?.token ?? ''),
+        s.account?.id,
       )
       if (version !== generation) return
       clear()
@@ -270,8 +361,10 @@ export function useAccounts(
         if (!next.account) result.value = {}
       }
       notice.value = cmd.action === 'deletion' ? 'accepted' : 'success'
+      if (!response.secret && !response.codes) leave()
     } catch (error) {
       if (version !== generation) return
+      if (method === 'verified') clear()
       if (!selected.value) {
         snapshot.value = undefined
       }
@@ -287,7 +380,11 @@ export function useAccounts(
       if (version === generation) pending.value = false
     }
   }
+  function restore(event: PageTransitionEvent) {
+    if (event.persisted) void reload()
+  }
   onMounted(() => {
+    window.addEventListener('pageshow', restore)
     void reload()
   })
   watch(
@@ -298,6 +395,7 @@ export function useAccounts(
     { deep: true },
   )
   onUnmounted(() => {
+    window.removeEventListener('pageshow', restore)
     controller?.abort()
     generation++
     clear()
@@ -306,6 +404,8 @@ export function useAccounts(
   })
   return reactive({
     snapshot,
+    returning,
+    verified,
     choices,
     selected,
     verification,

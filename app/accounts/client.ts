@@ -6,6 +6,8 @@ export type Schema = components['schemas']
 export interface AccountConfig {
   mount: string
   csrfCookie: string
+  providerReturnPath?: string
+  returnTo?: string
   fetch?: (request: Request) => Promise<Response>
   /** Navigate the browser to the authorization URL and return the backend callback response. */
   authorize?: (url: string) => Promise<Response>
@@ -56,7 +58,11 @@ export function accountClient(config: AccountConfig, signal?: AbortSignal) {
       signal?.throwIfAborted()
       if (
         request.method === 'GET' ||
-        !(schemaPath.startsWith('/v1/accounts/current/') || schemaPath === '/v1/sessions/current')
+        !(
+          schemaPath === '/v1/oidc/results' ||
+          schemaPath.startsWith('/v1/accounts/current/') ||
+          schemaPath === '/v1/sessions/current'
+        )
       )
         return
       const prefix = config.csrfCookie + '='
@@ -65,6 +71,7 @@ export function accountClient(config: AccountConfig, signal?: AbortSignal) {
         .map((part) => part.trim())
         .find((part) => part.startsWith(prefix))
         ?.slice(prefix.length)
+      if (!value && schemaPath === '/v1/oidc/results') return
       if (!value) throw new AccountError(401, 'unauthorized')
       request.headers.set('X-CSRF-Token', value)
     },

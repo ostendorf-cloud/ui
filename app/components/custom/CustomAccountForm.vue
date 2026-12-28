@@ -30,7 +30,7 @@ const factor = computed(
   () =>
     props.command.action === 'complete' ||
     (props.command.proof &&
-      method.value !== 'recent' &&
+      (props.state.verified || method.value !== 'recent') &&
       props.state.snapshot?.methods?.totp_enabled),
 )
 watch([method, recovery], () => {
@@ -40,7 +40,8 @@ watch([method, recovery], () => {
 })
 const inputs = computed(() => {
   const list = fields(props.command.action).filter((key) => key !== 'otp')
-  if (props.command.proof && method.value === 'password') list.push('currentPassword')
+  if (props.command.proof && !props.state.verified && method.value === 'password')
+    list.push('currentPassword')
   if (factor.value && recovery.value) list.push('recovery')
   return list
 })
@@ -62,7 +63,7 @@ function submit() {
         <p>{{ labels.setup }}</p>
         <code class="break-all">{{ state.result.setup }}</code>
       </div>
-      <div v-if="command.proof" class="grid gap-2">
+      <div v-if="command.proof && !state.verified" class="grid gap-2">
         <UiLabel :for="id">{{ labels.verify }}</UiLabel>
         <UiNativeSelect :id="id" v-model="method">
           <option v-for="item in state.verification" :key="item.id" :value="item.id">

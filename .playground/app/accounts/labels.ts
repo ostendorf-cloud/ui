@@ -76,6 +76,8 @@ export const english: AccountLabels = {
   emptyPasskeys: 'You have no passkeys.',
   signedOut: 'Signed out',
   problems: {
+    oidc_stale: 'This request expired. Start again.',
+    oidc_failed: 'The provider could not sign you in. Try again.',
     unauthorized: 'Check your credentials and try again.',
     fresh_authentication_required: 'Verify your identity again.',
     invalid: 'Check the code and try again.',
@@ -159,6 +161,8 @@ export const german: AccountLabels = {
   emptyPasskeys: 'Du hast keine Passkeys.',
   signedOut: 'Abgemeldet',
   problems: {
+    oidc_stale: 'Die Anfrage ist abgelaufen. Starte sie erneut.',
+    oidc_failed: 'Die Anmeldung beim Anbieter ist fehlgeschlagen. Versuche es erneut.',
     unauthorized: 'Prüfe deine Anmeldedaten und versuche es erneut.',
     fresh_authentication_required: 'Bestätige deine Identität erneut.',
     invalid: 'Prüfe den Code und versuche es erneut.',

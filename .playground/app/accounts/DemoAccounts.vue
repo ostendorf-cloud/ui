@@ -1,7 +1,13 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { preferredLocale } from '#ui/locale'
-import { takeMailLink, type ProfileAccount, type MailLink } from '#ui/accounts'
+import {
+  takeMailLink,
+  takeProviderReturn,
+  type ProfileAccount,
+  type ProviderReturn,
+  type MailLink,
+} from '#ui/accounts'
 import { fixture } from './fixture'
 import { english, german } from './labels'
 const locale = ref<string>(preferredLocale(['en-US', 'de-DE'], 'en-US'))
@@ -15,12 +21,16 @@ const sessions = ref(0)
 const updates = ref(0)
 const revision = ref(0)
 const labels = computed(() => (locale.value === 'de-DE' ? german : english))
+const ready = ref(false)
+const providerReturn = shallowRef<ProviderReturn>()
 const requests = ref<string[]>([])
 const config = computed(() => fixture(mode.value, requests.value))
 const disabled = { apiKeys: false, deletion: false, confirmationMail: false, totpSetup: false }
 const router = useRouter()
 const mail = shallowRef<MailLink>()
 onMounted(async () => {
+  if (sessionStorage.getItem('demo-flow')) mode.value = 'redirect'
+  providerReturn.value = await takeProviderReturn(router, config.value)
   if (location.search === '?mail=reset' && location.hash) {
     const link = await takeMailLink(router, 'reset')
     if (link) {
@@ -28,11 +38,14 @@ onMounted(async () => {
       mail.value = link
     }
   }
+  ready.value = true
 })
 watch(
   mode,
   (value) => {
     saved.value = undefined
+    providerReturn.value = undefined
+    if (value !== 'redirect') sessionStorage.removeItem('demo-flow')
     const action = value === 'resetOther' ? 'reset' : value
     mail.value =
       action === 'confirmEmail' || action === 'reset'
@@ -53,6 +66,7 @@ const panel = ref<HTMLElement>()
           'profileRetry',
           'profileSlow',
           'legacy',
+          'redirect',
           'restricted',
           'mixed',
           'slow',
@@ -77,6 +91,8 @@ const panel = ref<HTMLElement>()
     <p>Use demo-password for deletion, 123456 for the authenticator or abcde-23456 for recovery.</p>
     <CustomAccounts
       :key="mode + revision"
+      v-if="ready"
+      :provider-return="providerReturn"
       :config="config"
       :labels="mode === 'legacy' ? { ...labels, editor: undefined } : labels"
       :actions="mode === 'restricted' ? disabled : undefined"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { checkAiSettings } from './check_ai_settings.ts'
-import { checkAccounts, checkMailHistory } from './check_accounts.ts'
+import { checkAccounts, checkMailHistory, checkProvider } from './check_accounts.ts'
 
 // Opens every page of the built playground in Chromium, without a Content-Security-Policy. It fails
 // on a console error, a page error, a failed request, a response of 400 or more, and on a page
@@ -94,7 +94,8 @@ const browser = await chromium.launch()
 try {
   for (const path of paths) {
     const report = (problem: string) => problems.push(`${path}: ${problem}`)
-    const page = await browser.newPage({ hasTouch: path === '/custom' })
+    const context = await browser.newContext({ hasTouch: path === '/custom' })
+    const page = await context.newPage()
     // No server: every request is answered from the build directory.
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url())
@@ -106,6 +107,9 @@ try {
       if (!file.startsWith(root + sep)) return route.fulfill({ status: 403 })
       return route.fulfill({ path: file }).catch(() => route.fulfill({ status: 404 }))
     })
+    if (path === '/provider-return') {
+      await checkProvider(page, origin)
+    }
     page.on('console', (message) => {
       if (message.type() === 'error') report(`console error: ${message.text()}`)
     })
@@ -128,7 +132,7 @@ try {
     } catch (error) {
       report(`the check failed: ${error instanceof Error ? error.message : String(error)}`)
     }
-    await page.close()
+    await context.close()
   }
 } finally {
   await browser.close()

@@ -14,11 +14,14 @@ const problem = (status: number, code: string) =>
   )
 const page = (items: unknown[]) => ({ items, next_cursor: '' })
 export function fixture(mode: string, requests: string[]): AccountConfig {
-  let signed = false,
+  const redirect = mode === 'redirect'
+  const server = redirect && document.cookie.includes('demo-server=yes')
+  const scenario = redirect ? sessionStorage.getItem('demo-flow') : null
+  let signed = !!scenario && scenario !== 'login',
     totp = false,
     passkey = mode === 'mixed',
     failed = false
-  const subjects = new Set(mode === 'mixed' ? ['sample', 'second'] : [])
+  const subjects = new Set(mode === 'mixed' ? ['sample', 'second'] : signed ? ['sample'] : [])
   let keys: { id: string; name: string; scope: string }[] = []
   let picture: Blob | undefined
   let rejected = false
@@ -32,7 +35,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     document.cookie = 'demo-csrf=' + ++csrf + '; SameSite=Strict; Path=/'
     return json(profile)
   }
-  let csrf = 0
+  let csrf = redirect ? Number(document.cookie.match(/demo-csrf=(\d+)/)?.[1] ?? 0) : 0
   let nextKey = 1
   let failRead = false
   function issued() {
@@ -42,22 +45,26 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   const limited = mode === 'restricted'
   function session(status = 200) {
     signed = true
+    if (redirect) sessionStorage.setItem('demo-flow', 'signed')
     document.cookie = 'demo-csrf=' + ++csrf + '; SameSite=Strict; Path=/'
     return json(account, status)
   }
   return {
     mount: '/demo/auth/',
     csrfCookie: 'demo-csrf',
-    async authorize(url) {
-      if (mode === 'cancel') throw new DOMException('', 'AbortError')
-      if (url.endsWith('/link')) {
-        subjects.add('sample')
-        return empty()
-      }
-      if (url.endsWith('/proof')) return json(challenge, 202)
-      subjects.add('sample')
-      return json(challenge, 202)
-    },
+    providerReturnPath: '/provider-return',
+    authorize: redirect
+      ? undefined
+      : async (url) => {
+          if (mode === 'cancel') throw new DOMException('', 'AbortError')
+          if (url.endsWith('/link')) {
+            subjects.add('sample')
+            return empty()
+          }
+          if (url.endsWith('/proof')) return json(challenge, 202)
+          subjects.add('sample')
+          return json(challenge, 202)
+        },
     async credential() {
       if (mode === 'unsupported') throw new AccountError(0, 'unsupported')
       if (mode === 'cancel') throw new DOMException('', 'NotAllowedError')
@@ -83,8 +90,68 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         failed = true
         return problem(500, 'other')
       }
+      const requestCopy = request.clone()
       const upload = route === 'PUT accounts/current/profile/picture'
       const body = request.body && !upload ? await request.json() : {}
+      if (redirect && route.endsWith('/oidc/start')) {
+        if (body.redirect !== true) return problem(400, 'invalid')
+        const flow = route.startsWith('POST sessions')
+          ? 'login'
+          : route.includes('current/oidc')
+            ? 'link'
+            : (body.operation ?? 'deletion')
+        sessionStorage.setItem('demo-flow', flow)
+        if (server) return fetch(requestCopy)
+        // Simulate the external provider on the HTTP development server.
+        const navigation = (window as Window & { navigation?: EventTarget }).navigation
+        if (!navigation) {
+          sessionStorage.removeItem('demo-flow')
+          throw new AccountError(0, 'unsupported')
+        }
+        navigation.addEventListener(
+          'navigate',
+          (event) => {
+            if (
+              (event as Event & { destination: { url: string } }).destination.url !==
+              'https://provider.invalid/'
+            )
+              return
+            event.preventDefault()
+            queueMicrotask(() => location.assign('/provider'))
+          },
+          { once: true },
+        )
+        return json({
+          authorization_url: 'https://provider.invalid/',
+          attempt_id: crypto.randomUUID().replace(/^(.{14})./, '$17'),
+        })
+      }
+      if (redirect && route === 'POST oidc/results') {
+        if (!scenario || scenario === 'signed') return problem(410, 'oidc_stale')
+        if (sessionStorage.getItem('demo-refused')) {
+          sessionStorage.removeItem('demo-refused')
+          if (!signed) sessionStorage.removeItem('demo-flow')
+          else sessionStorage.setItem('demo-flow', 'signed')
+          return problem(403, 'oidc_refused')
+        }
+        const result = server
+          ? await fetch(requestCopy)
+          : scenario === 'link'
+            ? empty()
+            : json(
+                {
+                  ...challenge,
+                  kind: scenario === 'login' || scenario === 'deletion' ? scenario : 'credential',
+                  operation: scenario === 'login' || scenario === 'deletion' ? undefined : scenario,
+                },
+                202,
+              )
+        if (result.status === 200) session()
+        if (result.ok) subjects.add('sample')
+        if (signed) sessionStorage.setItem('demo-flow', 'signed')
+        else sessionStorage.removeItem('demo-flow')
+        return result
+      }
       const protectedWrite =
         request.method !== 'GET' && /^(accounts|sessions)\/current/.test(route.split(' ')[1]!)
       if (
@@ -190,10 +257,12 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             ? session()
             : problem(400, 'invalid')
         case 'DELETE sessions/current':
+          if (redirect) sessionStorage.removeItem('demo-flow')
           signed = false
           return empty()
         case 'POST accounts/current/password':
           if (!body.new_password) return problem(400, 'invalid')
+          if (redirect) sessionStorage.removeItem('demo-flow')
           signed = false
           return empty()
         case 'POST password-resets/confirm':
@@ -248,6 +317,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         case 'POST accounts/current/deletion':
           if (body.current_password !== 'demo-password' && body.challenge !== challenge.challenge)
             return problem(401, 'unauthorized')
+          if (redirect) sessionStorage.removeItem('demo-flow')
           signed = false
           return empty(202)
       }
