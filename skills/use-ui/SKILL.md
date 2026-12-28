@@ -21,6 +21,7 @@ license: Apache-2.0
 ## Accounts
 
 - Follow [account setup](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#accounts) for the mount, CSRF cookie, enabled actions and session changes.
+- On mail landing pages, await `takeMailLink(router, action)` in the browser before mounting `CustomAccounts` with `mail`.
 - Pass translated labels to `CustomAccounts`.
 - Route `navigate` and `locale` in the app.
 - Reuse `ui-locale` and retire the app's language cookie during migration.

@@ -7,7 +7,7 @@ import {
   type AccountLabels,
   type Command,
   type Schema,
-  type takeMailLink,
+  type MailLink,
 } from '#ui/accounts'
 const props = defineProps<{
   config: AccountConfig
@@ -15,7 +15,7 @@ const props = defineProps<{
   labels: AccountLabels
   locale: string
   locales: { code: string; name: string }[]
-  mail?: ReturnType<typeof takeMailLink>
+  mail?: MailLink
 }>()
 const emit = defineEmits<{
   navigate: []

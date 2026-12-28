@@ -1,6 +1,28 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, type Page } from '@playwright/test'
 
+export async function checkMailHistory(page: Page) {
+  const landing = new URL('/custom?mail=reset', page.url()).href
+  const fragment = 'm'.repeat(43)
+  const checkEntry = async (url: string) => {
+    await expect(page).toHaveURL(url)
+    expect(
+      await page.evaluate((value) => JSON.stringify(history.state).includes(value), fragment),
+    ).toBe(false)
+  }
+  await page.goto(landing + '#' + fragment, { waitUntil: 'networkidle' })
+  const reset = page.getByRole('button', { name: 'Reset password', exact: true })
+  await expect(reset).toBeVisible()
+  await checkEntry(landing)
+  await page.getByRole('link', { name: 'Forms', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Forms', exact: true, level: 1 })).toBeVisible()
+  await checkEntry(new URL('/forms', landing).href)
+  await page.goBack()
+  await checkEntry(landing)
+  await expect(page.getByLabel('Account demo')).toHaveValue('full')
+  await expect(reset).toHaveCount(0)
+}
+
 export async function checkAccounts(page: Page) {
   const panel = page.getByRole('region', { name: 'Account', exact: true })
   const mode = page.getByLabel('Account demo')

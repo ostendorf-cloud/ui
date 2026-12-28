@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { Router } from 'vue-router'
 import { toRaw, computed, ref, shallowRef, onMounted, onUnmounted, watch, reactive } from 'vue'
 import {
   commands,
@@ -15,9 +16,18 @@ export type { AccountConfig, Schema } from './client'
 export { accountClient } from './client'
 export type { AccountActions, AccountLabels, Command } from './actions'
 
-export function takeMailLink(action: 'confirmEmail' | 'reset') {
-  const token = location.hash.slice(1)
-  history.replaceState(history.state, '', location.pathname + location.search)
+export type MailLink = { action: 'confirmEmail' | 'reset'; token: string }
+
+export async function takeMailLink(
+  router: Router,
+  action: MailLink['action'],
+): Promise<MailLink | undefined> {
+  await router.isReady()
+  const { path, query, hash } = router.currentRoute.value
+  if (!hash) return
+  const token = hash.slice(1)
+  const failure = await router.replace({ path, query, hash: '' })
+  if (failure || location.hash) return
   return { action, token }
 }
 
@@ -25,7 +35,7 @@ export function useAccounts(
   config: AccountConfig,
   labels: () => AccountLabels,
   actions: () => AccountActions = () => ({}),
-  link?: ReturnType<typeof takeMailLink>,
+  link?: MailLink,
 ) {
   let api: ReturnType<typeof operations>
   let generation = 0

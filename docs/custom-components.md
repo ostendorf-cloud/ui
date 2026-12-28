@@ -28,7 +28,7 @@ Use one panel per app shell. It shows sign-in when signed out and the profile me
 | `locale`  | `string`                         | required    | Active language tag                                                                                                                                        |
 | `locales` | `{code: string, name: string}[]` | required    | Available languages with their own names                                                                                                                   |
 | `actions` | `AccountActions`                 | all enabled | Set `deletion`, `apiKeys`, `totpSetup` or `confirmationMail` to false to omit that action and its requests. Existing authenticator challenges still apply. |
-| `mail`    | Return value of `takeMailLink`   | absent      | Confirmation or reset link for this mount. The user submits the form to redeem it.                                                                         |
+| `mail`    | `MailLink`                       | absent      | Confirmation or reset link for this mount. The user submits the form to redeem it.                                                                         |
 
 The panel emits `account` with the current account when its ID changes and with undefined on sign-out. It emits `navigate` for the account menu item and `locale` with the chosen code. The app supplies both routes.
 

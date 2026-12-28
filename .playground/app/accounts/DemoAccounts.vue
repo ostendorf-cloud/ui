@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { preferredLocale } from '#ui/locale'
-import { takeMailLink } from '#ui/accounts'
+import { takeMailLink, type MailLink } from '#ui/accounts'
 import { fixture } from './fixture'
 import { english, german } from './labels'
 const locale = ref<string>(preferredLocale(['en-US', 'de-DE'], 'en-US'))
@@ -13,12 +13,28 @@ const mode = ref('full')
 const requests = ref<string[]>([])
 const config = computed(() => fixture(mode.value, requests.value))
 const disabled = { apiKeys: false, deletion: false, confirmationMail: false, totpSetup: false }
-const mail = computed(() => {
-  const action = mode.value === 'resetOther' ? 'reset' : mode.value
-  if (action !== 'confirmEmail' && action !== 'reset') return
-  history.replaceState(history.state, '', '#' + 'm'.repeat(43))
-  return takeMailLink(action)
+const router = useRouter()
+const mail = shallowRef<MailLink>()
+onMounted(async () => {
+  if (location.search === '?mail=reset' && location.hash) {
+    const link = await takeMailLink(router, 'reset')
+    if (link) {
+      mode.value = 'reset'
+      mail.value = link
+    }
+  }
 })
+watch(
+  mode,
+  (value) => {
+    const action = value === 'resetOther' ? 'reset' : value
+    mail.value =
+      action === 'confirmEmail' || action === 'reset'
+        ? { action, token: 'm'.repeat(43) }
+        : undefined
+  },
+  { flush: 'sync' },
+)
 const panel = ref<HTMLElement>()
 </script>
 <template>
