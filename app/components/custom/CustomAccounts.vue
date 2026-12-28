@@ -53,10 +53,13 @@ const main = computed(() =>
 )
 const root = ref<HTMLElement>()
 const status = ref<HTMLElement>()
+const settledAccountId = computed<string | undefined>((previous) =>
+  state.pending ? previous : state.snapshot?.account?.id,
+)
 watch(
-  () => state.snapshot?.account?.id,
+  settledAccountId,
   (id, previous) => {
-    if (previous && id !== previous && !state.pending && state.message) status.value?.focus()
+    if (previous && id !== previous && state.message) status.value?.focus()
   },
   { flush: 'post' },
 )
