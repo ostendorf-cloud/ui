@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.13.0](https://github.com/ostendorf-cloud/ui/compare/v0.12.0...v0.13.0) (2026-12-28)
+
+### Features
+
+- **components:** align footer links and open pictures large ([#66](https://github.com/ostendorf-cloud/ui/pull/66))
+- **accounts:** support invitations and email sign-in ([#65](https://github.com/ostendorf-cloud/ui/pull/65))
+- **legal:** let apps name the shared model provider ([#63](https://github.com/ostendorf-cloud/ui/pull/63))
+
 ## [v0.12.0](https://github.com/ostendorf-cloud/ui/compare/v0.11.0...v0.12.0) (2026-12-28)
 
 ### Features
