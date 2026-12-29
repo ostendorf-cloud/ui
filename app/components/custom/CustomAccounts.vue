@@ -4,6 +4,7 @@ import { settingsActive } from '#ui/settings/panel'
 import {
   useAccounts,
   type AccountConfig,
+  type AccountState,
   type InvitationManager,
   type Schema,
   type AccountActions,
@@ -14,10 +15,13 @@ import {
   type ProviderReturn,
 } from '#ui/accounts'
 defineSlots<{
+  'deletion-export'?(): unknown
   invitation?(props: { invitation: Schema['InvitationMetadata'] }): unknown
 }>()
 const props = defineProps<{
   config: AccountConfig
+  state?: AccountState
+  deletion?: { consequences: string; blocked?: string }
   actions?: AccountActions
   labels: AccountLabels
   locale: string
@@ -35,18 +39,18 @@ const emit = defineEmits<{
 }>()
 // In a hidden settings group the menu closes. The dialog returns with the group:
 // its fields are empty then, a one-time code or key is still there.
-const active = inject(
-  settingsActive,
-  computed(() => true),
-)
-const state = useAccounts(
-  props.config,
-  () => props.labels,
-  () => props.actions ?? {},
-  props.mail,
-  props.providerReturn,
-  () => props.locale,
-)
+const settings = inject(settingsActive, undefined)
+const active = settings ?? computed(() => true)
+const state =
+  props.state ??
+  useAccounts(
+    props.config,
+    () => props.labels,
+    () => props.actions ?? {},
+    props.mail,
+    props.providerReturn,
+    () => props.locale,
+  )
 watch(
   () => state.snapshot?.account,
   (value, previous) => {
@@ -63,7 +67,7 @@ const oneTimeValue = computed(() => state.result.secret ?? state.result.codes?.j
 const keys = computed(() =>
   state.choices.filter((c) => c.action === 'create_api_key' || c.action === 'revoke'),
 )
-const deletion = computed(() => state.choices.filter((c) => c.action === 'deletion'))
+const deletionCommands = computed(() => state.choices.filter((c) => c.action === 'deletion'))
 const main = computed(() =>
   state.choices.filter(
     (c) => !['logout', 'create_api_key', 'revoke', 'deletion'].includes(c.action),
@@ -115,7 +119,7 @@ function logout() {
     class="grid min-w-0 max-w-xl gap-4 rounded-lg border p-4"
     :aria-label="labels.account"
   >
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2" :class="{ 'pr-12': settings }">
       <h2 class="text-lg font-medium">{{ labels.account }}</h2>
       <CustomAccountProfile
         :key="String(active)"
@@ -132,7 +136,7 @@ function logout() {
         @logout="logout"
       />
     </div>
-    <p ref="status" role="status" tabindex="-1">{{ state.message }}</p>
+    <p ref="status" role="status" tabindex="-1">{{ state.deletionMessage ? '' : state.message }}</p>
     <UiButton
       v-if="state.returning && !state.pending && !state.selected && !oneTimeValue"
       @click="state.dismiss"
@@ -213,18 +217,29 @@ function logout() {
         />
       </template>
       <CustomAccountActions
-        v-if="deletion.length"
-        :commands="deletion"
+        v-if="!props.state && !labels.accountDeletion && deletionCommands.length"
+        :commands="deletionCommands"
         :labels="labels"
         :pending="state.pending"
         @choose="choose"
       />
     </template>
+    <CustomAccountDeletion
+      v-if="!props.state && labels.accountDeletion"
+      :state="state"
+      :labels="labels"
+      :locale="locale"
+      :consequences="deletion?.consequences ?? labels.warning"
+      :blocked="deletion?.blocked"
+      ><template v-if="$slots['deletion-export']" #export><slot name="deletion-export" /></template
+    ></CustomAccountDeletion>
     <UiDialog
       :open="
         active &&
         Boolean(
-          (state.selected && !['logout', 'mailLogin'].includes(state.selected.action)) ||
+          (state.selected &&
+            !(state.selected.action === 'deletion' && (props.state || labels.accountDeletion)) &&
+            !['logout', 'mailLogin'].includes(state.selected.action)) ||
           state.result.codes ||
           state.result.secret,
         )

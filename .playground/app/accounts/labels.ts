@@ -50,7 +50,7 @@ export const english: AccountLabels = {
   confirmEmail: 'Confirm email',
   sendMail: 'Send confirmation email',
   passkey: 'Use passkey',
-  provider: 'Sign in with',
+  provider: 'Sign in with {provider}',
   logout: 'Sign out',
   complete: 'Finish sign-in',
   confirmTotp: 'Confirm authenticator',
@@ -118,6 +118,7 @@ export const english: AccountLabels = {
   emptyPasskeys: 'You have no passkeys.',
   signedOut: 'Signed out',
   problems: {
+    last_owner: 'Transfer ownership first.',
     oidc_stale: 'This request expired. Start again.',
     oidc_failed: 'The provider could not sign you in. Try again.',
     unauthorized: 'Check your credentials and try again.',
@@ -175,7 +176,7 @@ export const german: AccountLabels = {
   confirmEmail: 'E-Mail-Adresse bestätigen',
   sendMail: 'Bestätigungsmail senden',
   passkey: 'Passkey verwenden',
-  provider: 'Anmelden mit',
+  provider: 'Mit {provider} anmelden',
   logout: 'Abmelden',
   complete: 'Anmeldung abschließen',
   confirmTotp: 'Authentifikator bestätigen',
@@ -245,6 +246,7 @@ export const german: AccountLabels = {
   emptyPasskeys: 'Du hast keine Passkeys.',
   signedOut: 'Abgemeldet',
   problems: {
+    last_owner: 'Übertrage zuerst die Inhaberschaft.',
     oidc_stale: 'Die Anfrage ist abgelaufen. Starte sie erneut.',
     oidc_failed: 'Die Anmeldung beim Anbieter ist fehlgeschlagen. Versuche es erneut.',
     unauthorized: 'Prüfe deine Anmeldedaten und versuche es erneut.',

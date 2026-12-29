@@ -44,6 +44,12 @@ FAIL = "  --severity-high: oklch(0.5 0 0);\n  --severity-high-foreground: oklch(
 
 
 class CheckTest(unittest.TestCase):
+    def test_sign_in(self) -> None:
+        _, failures = check_contrast.check(
+            snippet(PASS, FAIL).replace("severity-high", "sign-in-demo")
+        )
+        self.assertTrue(failures)
+
     def test_passing_pairs(self) -> None:
         lines, failures = check_contrast.check(snippet(PASS, PASS))
         self.assertEqual(failures, [])
@@ -67,7 +73,7 @@ class CheckTest(unittest.TestCase):
         css = check_contrast.TOKENS.read_text(encoding="utf-8")
         lines, failures = check_contrast.check(css)
         self.assertEqual(failures, [])
-        self.assertEqual(len(lines), 14)
+        self.assertEqual(len(lines), 18)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ import { decodePicture, drawCrop } from '#ui/accounts/picture'
 import { displayName } from '#ui/accounts/actions'
 import { type Schema, AccountError, type AccountConfig } from '#ui/accounts/client'
 const provider = { id: 'demo', display_name: 'Example ID' }
+const issuer = 'https://login.microsoftonline.com/01945000-1234-7001-8000-012345678901/v2.0'
 const account = { id: '01945000-1234-7001-8000-012345678901', email: 'reader@example.com' }
 const challenge = { challenge: 'a'.repeat(43), expires_at: '2031-01-01T00:00:00Z' }
 const empty = (status = 204) => new Response(null, { status })
@@ -14,14 +15,21 @@ const problem = (status: number, code: string) =>
   )
 const page = (items: unknown[]) => ({ items, next_cursor: '' })
 export function fixture(mode: string, requests: string[]): AccountConfig {
+  const deletion = mode.startsWith('delete') || mode === 'legacyMail'
+
+  let reads = 0
+  let offline = true
   const redirect = mode === 'redirect'
   const server = redirect && document.cookie.includes('demo-server=yes')
   const scenario = redirect ? sessionStorage.getItem('demo-flow') : null
-  let signed = !!scenario && scenario !== 'login',
-    totp = server && scenario === 'change_password',
-    passkey = mode === 'mixed',
+  let failWithdrawal = mode === 'deleteFactor'
+  let waiting = scenario === 'waiting'
+  let signed = deletion || (!!scenario && scenario !== 'login'),
+    totp = mode === 'deleteFactor' || (server && scenario === 'change_password'),
+    passkey = deletion || mode === 'mixed',
     failed = false
-  const linked = redirect && sessionStorage.getItem('demo-linked') === 'yes'
+  if (deletion) document.cookie = 'demo-csrf=0; SameSite=Strict; Path=/'
+  const linked = deletion || (redirect && sessionStorage.getItem('demo-linked') === 'yes')
   const subjects = new Set(mode === 'mixed' ? ['sample', 'second'] : linked ? ['sample'] : [])
   let keys: { id: string; name: string; scope: string }[] = []
   let picture: Blob | undefined
@@ -420,7 +428,12 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             signup: !limited && policy === 'open',
             password_reset: !only && !limited,
             passkey: !only && !limited,
-            providers: only || limited || mode === 'mixed' ? [] : [provider],
+            providers:
+              only || limited || mode === 'mixed'
+                ? []
+                : mode === 'kinds'
+                  ? [{ ...provider, display_name: 'Google', kind: 'google' }]
+                  : [provider],
           })
         case 'GET sessions/current':
           return signed ? json(account) : problem(401, 'unauthorized')
@@ -437,6 +450,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
               Array.from(subjects, (subject) => ({
                 provider,
                 subject,
+                issuer: redirect || subject === 'second' ? issuer : undefined,
                 email: account.email,
                 removable: true,
                 linked_at: challenge.expires_at,
@@ -515,16 +529,54 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           return empty()
         case 'POST accounts/current/oidc/unlink':
           failed = failAfterWrite
+          if (body.issuer !== (redirect || body.subject === 'second' ? issuer : undefined))
+            return problem(400, 'invalid')
           if (body.provider !== provider.id || !subjects.delete(body.subject))
             return problem(400, 'invalid')
           if (redirect) sessionStorage.removeItem('demo-linked')
           return empty()
+        case 'GET accounts/current/deletion':
+          if (mode === 'deleteMissing') return problem(404, 'missing')
+          return json({
+            email_confirmation_required:
+              mode !== 'deleteNow' && (mode !== 'deleteChange' || reads++ === 0),
+            pending: waiting,
+          })
+        case 'DELETE accounts/current/deletion':
+          if (failWithdrawal) {
+            failWithdrawal = false
+            return problem(500, 'other')
+          }
+          if (redirect) sessionStorage.setItem('demo-flow', 'signed')
+          waiting = false
+          return empty()
+        case 'POST account-deletions/preview':
+        case 'POST account-deletions/confirm':
+          if (body.token === 'c'.repeat(43) && offline) {
+            offline = false
+            throw new Error('Offline')
+          }
+          if (!['a', 'b', 'c'].some((key) => key.repeat(43) === body.token))
+            return problem(400, 'invalid')
+          if (route.endsWith('preview'))
+            return json({ email: 'linked@example.com', expires_at: challenge.expires_at })
+          if (body.token === 'b'.repeat(43))
+            return json({ code: 'deletion_refused', reason: 'last_owner' }, 409)
+          return json({ status: 'accepted' }, 202)
         case 'POST accounts/current/deletion':
+          if (mode === 'deleteRefuse')
+            return json({ code: 'deletion_refused', reason: 'last_owner' }, 409)
+          if ((deletion || redirect) && mode !== 'deleteNow' && mode !== 'deleteChange') {
+            if (!body.current_password && !body.challenge) return problem(400, 'invalid')
+            if (redirect) sessionStorage.setItem('demo-flow', 'waiting')
+            waiting = true
+            return json({ status: 'confirmation_pending' }, 202)
+          }
           if (body.current_password !== 'demo-password' && body.challenge !== challenge.challenge)
             return problem(401, 'unauthorized')
           if (redirect) sessionStorage.removeItem('demo-flow')
           signed = false
-          return empty(202)
+          return deletion ? json({ status: 'accepted' }, 202) : empty(202)
       }
       if (route.startsWith('DELETE accounts/current/api-keys/')) {
         keys = keys.filter((k) => k.id !== path.split('/').pop())

@@ -623,6 +623,9 @@ try {
   await page.keyboard.press('Escape')
 
   await page.goto(`${origin}/custom`, { waitUntil: 'networkidle' })
+  await page.locator('#user-demo button').first().click()
+  await page.getByRole('menuitem', { name: 'Extra' }).waitFor()
+  await page.keyboard.press('Escape')
   const example = (name: string) =>
     page.locator('header').filter({ has: page.getByRole('link', { name, exact: true }) })
   for (const name of ['Example', 'URL only', 'Label only']) {

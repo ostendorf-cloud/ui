@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { preferredLocale } from '#ui/locale'
 import {
+  accountDeletionLabels,
   takeMailLink,
   takeProviderReturn,
   type ProfileAccount,
@@ -9,6 +10,7 @@ import {
   type MailLink,
 } from '#ui/accounts'
 import { fixture } from './fixture'
+
 import { english, german } from './labels'
 const locale = ref<string>(preferredLocale(['en-US', 'de-DE'], 'en-US'))
 const locales = [
@@ -49,6 +51,7 @@ const examples = [
   'manageRetry',
   'manageSlow',
 ]
+const redirectDeletion = ['deletion', 'waiting'].includes(sessionStorage.getItem('demo-flow') ?? '')
 const mode = ref('full')
 const saved = shallowRef<ProfileAccount>()
 const sessions = ref(0)
@@ -141,6 +144,15 @@ const panel = ref<HTMLElement>()
       <option
         v-for="option in [
           'full',
+          'kinds',
+          'deleteMail',
+          'deleteFactor',
+          'deleteNow',
+          'deleteRefuse',
+          'deleteChange',
+          'deleteMissing',
+          'deleteBlocked',
+          'legacyMail',
           ...examples,
           'profileRetry',
           'profileSlow',
@@ -179,6 +191,12 @@ const panel = ref<HTMLElement>()
       :key="mode + revision"
       :provider-return="providerReturn"
       :config="config"
+      :deletion="{
+        consequences: locale.startsWith('de')
+          ? 'Alle Notizen werden gelöscht.'
+          : 'All notes will be deleted.',
+        blocked: mode === 'deleteBlocked' ? labels.problems.last_owner : undefined,
+      }"
       :manager="manager"
       :destination="locale.startsWith('de') ? 'Beispiel' : 'Example'"
       :labels="
@@ -186,6 +204,11 @@ const panel = ref<HTMLElement>()
           ? labels
           : {
               ...labels,
+              provider: mode === 'legacy' ? 'Sign in with' : labels.provider,
+              accountDeletion:
+                mode.startsWith('delete') || (mode === 'redirect' && redirectDeletion)
+                  ? accountDeletionLabels[locale.startsWith('de') ? 'de-DE' : 'en-US']
+                  : undefined,
               access: undefined,
               invitations: undefined,
               editor: mode === 'legacy' ? undefined : labels.editor,
@@ -210,6 +233,9 @@ const panel = ref<HTMLElement>()
       @locale="locale = $event"
       @navigate="panel?.scrollIntoView()"
     >
+      <template #deletion-export
+        ><a href="data:text/plain,Demo" download="demo.txt">Export</a></template
+      >
       <template #invitation="{ invitation }">
         <span>{{ role(invitation.payload) }}</span>
       </template>

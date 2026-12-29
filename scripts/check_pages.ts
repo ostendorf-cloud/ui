@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
+import { checkUserMenu } from './check_user_menu.ts'
 import { checkSettings } from './check_settings.ts'
 import { checkAiSettings } from './check_ai_settings.ts'
 import {
   checkInvitations,
   checkAccounts,
+  checkDeletion,
   checkMailHistory,
   checkProvider,
+  checkProviderAddress,
+  providerAddresses,
 } from './check_accounts.ts'
 
 // Opens every page of the built playground in Chromium, without a Content-Security-Policy. It fails
@@ -96,25 +100,38 @@ async function checkVersions(page: Page) {
 }
 
 const problems: string[] = []
+// No server: every request is answered from the build directory.
+async function serve(page: Page, origin: string) {
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url())
+    if (url.origin !== origin) return route.abort()
+    const pathname = decodeURIComponent(url.pathname)
+    // A path without a file extension gets the fallback of a single page app.
+    if (extname(pathname) === '') return route.fulfill({ path: join(root, '200.html') })
+    const file = join(root, pathname)
+    if (!file.startsWith(root + sep)) return route.fulfill({ status: 403 })
+    return route.fulfill({ path: file }).catch(() => route.fulfill({ status: 404 }))
+  })
+}
+
 const browser = await chromium.launch()
 try {
   for (const path of paths) {
     const report = (problem: string) => problems.push(`${path}: ${problem}`)
     const context = await browser.newContext({ hasTouch: path === '/custom' })
     const page = await context.newPage()
-    // No server: every request is answered from the build directory.
-    await page.route('**/*', (route) => {
-      const url = new URL(route.request().url())
-      if (url.origin !== origin) return route.abort()
-      const pathname = decodeURIComponent(url.pathname)
-      // A path without a file extension gets the fallback of a single page app.
-      if (extname(pathname) === '') return route.fulfill({ path: join(root, '200.html') })
-      const file = join(root, pathname)
-      if (!file.startsWith(root + sep)) return route.fulfill({ status: 403 })
-      return route.fulfill({ path: file }).catch(() => route.fulfill({ status: 404 }))
-    })
+    await serve(page, origin)
     if (path === '/provider-return') {
       await checkProvider(page, origin)
+      await Promise.all(
+        providerAddresses.map(async ([from, address, accepted]) => {
+          const context = await browser.newContext()
+          const page = await context.newPage()
+          await serve(page, from)
+          await checkProviderAddress(page, from, address, accepted)
+          await context.close()
+        }),
+      )
     }
     page.on('console', (message) => {
       if (message.type() === 'error') report(`console error: ${message.text()}`)
@@ -131,11 +148,13 @@ try {
       if (headings !== 1) report(`expected one h1 inside main, found ${headings}`)
       if (path === '/settings') await checkSettings(page, origin)
       if (path === '/custom') {
+        await checkUserMenu(page)
         await checkVersions(page)
         await checkAiSettings(page)
         await checkInvitations(page)
         await checkMailHistory(page)
         await checkAccounts(page)
+        await checkDeletion(page, origin)
       }
     } catch (error) {
       report(`the check failed: ${error instanceof Error ? error.message : String(error)}`)

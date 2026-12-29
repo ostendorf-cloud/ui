@@ -28,7 +28,9 @@ export interface Command {
   action: Action
   target?: string
   subject?: string
+  issuer?: string
   detail?: string
+  kind?: string
   proof?: Operation
 }
 export type Field =
@@ -125,10 +127,12 @@ export type AccountLabels = Record<
     | 'sent',
     string
   >
+  accountDeletion?: import('./deletion').AccountDeletionLabels
   editor?: ProfileLabels
   problems: Record<string, string>
 }
 export type Snapshot = {
+  deletion?: Schema['DeletionStatus']
   offered: Schema['OfferedMethods']
   account?: ProfileAccount
   methods?: Schema['AccountMethods']
@@ -140,18 +144,30 @@ export function commandLabel(labels: AccountLabels, action: Action) {
     ? labels.access![action]
     : labels[action]
 }
+export function commandText(labels: AccountLabels, command: Command) {
+  const text = commandLabel(labels, command.action)
+  return command.action === 'provider'
+    ? text.replace('{provider}', () => command.detail ?? '')
+    : text
+}
 export function commands(
   s: Snapshot,
   actions: AccountActions,
   mail?: string,
   access = false,
   invited = false,
+  withDeletion = false,
 ) {
   const list: Command[] = []
   const add = (action: Action, target?: string, detail?: string, subject?: string) =>
     list.push({ action, target, detail, subject })
-  const change = (action: Operation, target?: string, detail?: string, subject?: string) =>
-    list.push({ action, proof: action, target, detail, subject })
+  const change = (
+    action: Operation,
+    target?: string,
+    detail?: string,
+    subject?: string,
+    issuer?: string,
+  ) => list.push({ action, proof: action, target, detail, subject, issuer })
   const { offered, methods } = s
   if (mail === 'reset' && offered.password_reset) add(mail)
   if (mail === 'confirmEmail' && actions.confirmationMail !== false) add(mail)
@@ -167,7 +183,8 @@ export function commands(
       add('signup')
     if (offered.password_reset) add('resetRequest')
     if (offered.passkey) add('passkey')
-    for (const p of offered.providers) add('provider', p.id, p.display_name)
+    for (const p of offered.providers)
+      list.push({ action: 'provider', target: p.id, detail: p.display_name, kind: p.kind })
     return list.map((c) => Object.freeze(c))
   }
   add('logout')
@@ -191,13 +208,15 @@ export function commands(
         p.id,
         [p.display_name, identity.email, identity.subject].filter(Boolean).join(' · '),
         identity.subject,
+        identity.issuer,
       )
   }
   if (actions.apiKeys !== false) {
     change('create_api_key')
     for (const key of s.keys) add('revoke', key.id, [key.name, key.scope, key.id].join(' · '))
   }
-  if (actions.deletion !== false) change('deletion')
+  if (actions.deletion !== false && (!withDeletion || s.deletion?.pending === false))
+    change('deletion')
   return list.map((c) => Object.freeze(c))
 }
 

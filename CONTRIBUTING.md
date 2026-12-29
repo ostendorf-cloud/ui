@@ -19,6 +19,8 @@ task check
 
 Each check is its own task named `check:<name>`. CI runs one job per check, named like the check. Every check job is a required status of the default branch.
 
+`check:web-lint` also runs `node scripts/check_eslint_config.ts` to test the rules for apps.
+
 `check:gitignore` fails when the `.gitignore` differs from the stacks in its managed region. `task gitignore:sync` renders the region again after a tool update. Add own lines below the region, with a comment that says why.
 
 `check:web-csp` serves the built playground under the content security policy of static-server 0.2.0 and drives the header controls, the chart page, the page `/csp`, the dialog footer and the expandable pictures on `/custom` in Chromium. It checks that no color mode is stored before a choice, that a choice is stored before the browser is idle, and that System removes the entry. For pictures it checks theme changes, image requests, layout, keyboard focus and reduced motion. It also compares the style texts in `nuxt.config.ts` with the installed reka-ui. When a reka-ui update changes a text, copy the new text to `nuxt.config.ts`. `pnpm exec playwright install chromium` downloads the browser. On a CI runner, `pnpm exec playwright install-deps chromium` installs its system libraries.

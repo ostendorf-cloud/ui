@@ -1,8 +1,16 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { menuLabels } from '../menu'
+
 import { Folder, Home, Settings } from '@lucide/vue'
 import { navigationMenuTriggerStyle } from '#ui/components/ui/navigation-menu'
+const signedOut = ref(false)
 
+const locale = ref('en-US')
+const locales = [
+  { name: 'English', code: 'en-US' },
+  { name: 'Deutsch', code: 'de-DE' },
+]
 const page = ref(2)
 const step = ref(2)
 const steps = ['Account', 'Project', 'Review']
@@ -130,7 +138,17 @@ const steps = ['Account', 'Project', 'Review']
               </UiSidebarGroup>
             </UiSidebarContent>
             <UiSidebarFooter class="px-4 py-3 text-xs text-muted-foreground"
-              >Footer</UiSidebarFooter
+              ><span v-if="signedOut">Signed out</span
+              ><CustomUserMenu
+                v-model="locale"
+                name="Example Reader with a very long display name"
+                :labels="menuLabels"
+                :locales="locales"
+                account-id="reader"
+                settings-to="/settings"
+                @sign-out="signedOut = true"
+                ><UiDropdownMenuItem>Extra</UiDropdownMenuItem></CustomUserMenu
+              ></UiSidebarFooter
             >
           </UiSidebar>
           <UiSidebarInset class="p-4">

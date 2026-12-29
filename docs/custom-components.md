@@ -560,3 +560,19 @@ Each specialized card takes the same `labels` as the page and an optional transl
 | `CustomSettingsDelete`        | Explain `consequences`. Open a confirmation dialog on `review`, or replace the trigger with your existing proof flow in the default slot.                                                                                                                                                                                             |
 
 Notifications, deletion and each export action accept a boolean `pending` and translated `success` or `error` strings. Set pending immediately and guard repeated requests in the handler. Keep input on failure. A custom trigger must respect pending too.
+
+## User menu and sign-in
+
+`CustomUserMenu` takes the active locale through `v-model`, the list of locales, `account-id`, `name`, an optional `picture-url`, `labels` of type `UserMenuLabels` and an optional `settings-to`. Its default slot holds extra menu items. Handle `sign-out` in the app. Use the default inside a sidebar provider or choose `variant="button"` for an avatar trigger. Pass an empty list of locales to `CustomAccounts` when the menu handles language.
+
+`CustomLanguageOptions` and `CustomThemeOptions` are the radio groups used by both the menu and the switches. Language takes the same model and locales as the menu. Theme takes light, dark and system labels. Set `show-name` on either switch to display the active choice as in settings.
+
+`CustomSignInButtons` takes providers with an id, name and optional kind, a label such as `Sign in with {provider}`, an optional passkey label and a disabled flag. Listen for `choose` with the provider id and for `passkey`. Google, Microsoft, GitHub and Keycloak use local logos. Other providers including Apple use a key. In account labels, `provider` accepts the same placeholder. Without it the button appends the name.
+
+## Account deletion
+
+With `labels.accountDeletion`, CustomAccounts displays CustomAccountDeletion. Supply `deletion.consequences` and optionally `deletion.blocked` for the reason the action is unavailable. The default consequences are `labels.warning`. Use the `deletion-export` slot for an export action.
+
+Passing a shared `state` to CustomAccounts leaves the deletion card and dialog to the caller. Place CustomAccountDeletion in the `delete` slot with the same state, labels, locale, consequences and optional blocked reason. Its `export` slot accepts the app's export buttons. General places delete after all app cards. Data retains export and delete in that order.
+
+CustomAccountDeletionPage takes config, labels with accountDeletion, consequences and an optional link. It previews the account before enabling confirmation and emits `deleted` on acceptance. See [account deletion](using-in-an-app.md#account-deletion).

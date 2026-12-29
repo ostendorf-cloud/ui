@@ -125,11 +125,12 @@ export async function checkSettings(page: Page, origin: string) {
   await expect(toggle).toBeDisabled()
   await expect(toggle).toBeChecked()
   await expect(main.getByText(english.success)).toBeVisible()
-  await button('Language').click()
+  await button('Language English').click()
   await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()
   await expect(main.locator('h1')).toHaveText(german.title)
+  await expect(page.getByRole('menu')).toHaveCount(0)
   for (const value of ['dark', 'light', 'system'] as const) {
-    await button(german.theme).press('Enter')
+    await main.getByRole('button', { name: new RegExp('^' + german.theme + ' ') }).press('Enter')
     await page.getByRole('menuitemradio', { name: german[value] }).press('Enter')
     await expect(page.locator('html')).toHaveAttribute('data-theme-preference', value)
   }
@@ -185,6 +186,46 @@ export async function checkSettings(page: Page, origin: string) {
   await expect(current).toHaveText('General')
   await expect(menu).toHaveCount(0)
 
+  await page.setViewportSize({ width: 390, height: 800 })
+  await open('?deletion=general&groups=10')
+  const profile = button('Profile')
+  await expect(profile).toBeVisible()
+  const bounds = (await profile.boundingBox())!
+  const link = (await page.locator('#account > a').boundingBox())!
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(link.x)
+  const language = button('Language English')
+  await language.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const row = nav.locator('ul')
+  const hideTab = () => row.evaluate((el) => (el.scrollLeft = el.scrollWidth))
+  const position = () => page.evaluate(() => scrollY)
+  const checkPosition = async (before: number) => {
+    expect(Math.abs((await position()) - before)).toBeLessThan(50)
+    const tab = (await current.boundingBox())!
+    const strip = (await row.boundingBox())!
+    expect(tab.x).toBeGreaterThanOrEqual(strip.x)
+    expect(tab.x + tab.width).toBeLessThanOrEqual(strip.x + strip.width)
+  }
+  await expect(row).not.toBeInViewport()
+  await hideTab()
+  const beforeLanguage = await position()
+  await language.press('Enter')
+  await page.getByRole('menuitemradio', { name: 'Deutsch' }).press('Enter')
+  await expect(main.locator('h1')).toHaveText(german.title)
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await checkPosition(beforeLanguage)
+
+  await hideTab()
+  const beforePermission = await position()
+  await page.getByLabel('Allow data').evaluate((el) => (el as HTMLInputElement).click())
+  await expect(links).toHaveCount(9)
+  await checkPosition(beforePermission)
+
+  await open('?deletion=general#delete')
+  await expect(current).toHaveText('General')
+  await expect(page.locator('#notes ~ #delete')).toHaveCount(1)
+  await button('Delete account').click()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await page.keyboard.press('Escape')
   await page.setViewportSize({ width: 360, height: 720 })
   await open('?groups=10#notifications')
   await expect(page.locator('#notifications')).toBeFocused()
@@ -212,6 +253,12 @@ export async function checkSettings(page: Page, origin: string) {
   for (const tab of ['general', 'workspace', 'ai', 'data']) {
     await open('?groups=10&lang=de-DE&tab=' + tab)
     await expect(links).toHaveCount(10)
+    expect(
+      await links.evaluateAll(
+        (items) => new Set(items.map((item) => item.getBoundingClientRect().top)).size,
+      ),
+    ).toBe(1)
+    await expect(current).toBeInViewport({ ratio: 1 })
     await page.addScriptTag({ content: axe.source })
     for (const theme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: theme })

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// accounts-go v0.5.0 api/openapi.yaml, openapi-typescript 7.13.0 --default-non-nullable false without comments, binary images as Blob.
+// accounts-go v0.6.0 api/openapi.yaml, openapi-typescript 7.13.0 --default-non-nullable false without comments, binary images as Blob.
+
 export interface paths {
   '/v1/invitations': {
     parameters: {
@@ -168,9 +169,41 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    get?: never
+    get: operations['GetDeletion']
     put?: never
     post: operations['DeleteAccount']
+    delete: operations['WithdrawDeletion']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/account-deletions/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['PreviewDeletion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/account-deletions/confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['ConfirmDeletion']
     delete?: never
     options?: never
     head?: never
@@ -955,6 +988,17 @@ export interface components {
       totp_code?: components['schemas']['AuthenticatorCode']
       recovery_code?: string
     }
+    DeletionStatus: {
+      email_confirmation_required: boolean
+      pending: boolean
+    }
+    DeletionResult: {
+      status: 'confirmation_pending' | 'accepted'
+    }
+    DeletionPreview: {
+      email: string
+      expires_at: string
+    }
     CredentialOperation:
       | 'register_passkey'
       | 'remove_passkey'
@@ -1034,6 +1078,7 @@ export interface components {
         | 'oidc_stale'
         | 'oidc_failed'
         | 'oidc_refused'
+        | 'deletion_refused'
         | 'invitation_invalid'
         | 'invitation_expired'
         | 'invitation_revoked'
@@ -1041,6 +1086,7 @@ export interface components {
         | 'invitation_mismatch'
         | 'invitation_confirmation'
       detail: string
+      reason?: string
     }
   }
   responses: {
@@ -1465,6 +1511,29 @@ export interface operations {
       500: components['responses']['Error']
     }
   }
+  GetDeletion: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DeletionStatus']
+        }
+      }
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
   DeleteAccount: {
     parameters: {
       query?: never
@@ -1485,12 +1554,103 @@ export interface operations {
           'Set-Cookie'?: string
           [name: string]: unknown
         }
-        content?: never
+        content: {
+          'application/json': components['schemas']['DeletionResult']
+        }
       }
       400: components['responses']['Error']
       401: components['responses']['Error']
       403: components['responses']['Error']
       404: components['responses']['Error']
+      409: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  WithdrawDeletion: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  PreviewDeletion: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConfirmEmailInput']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DeletionPreview']
+        }
+      }
+      400: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  ConfirmDeletion: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConfirmEmailInput']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DeletionResult']
+        }
+      }
+      400: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      409: components['responses']['Error']
       413: components['responses']['Error']
       415: components['responses']['Error']
       429: components['responses']['Error']

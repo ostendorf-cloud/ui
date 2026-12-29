@@ -1,11 +1,15 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import { commandLabel, fields } from '#ui/accounts/actions'
+import { commandText, fields } from '#ui/accounts/actions'
 import type { AccountLabels, AccountState, Command } from '#ui/accounts'
 import type { Values } from '#ui/accounts/operations'
 const props = defineProps<{ state: AccountState; command: Command; labels: AccountLabels }>()
 const emit = defineEmits<{ submit: [values: Values, method: string] }>()
 const id = useId()
+const deletion = computed(() =>
+  props.command.action === 'deletion' ? props.labels.accountDeletion : undefined,
+)
+const byMail = computed(() => props.state.snapshot?.deletion?.email_confirmation_required)
 const description = computed(() => {
   if (
     props.state.combined &&
@@ -13,6 +17,7 @@ const description = computed(() => {
     ['provider', 'signup', 'mailRequest'].includes(props.command.action)
   )
     return props.labels.access.combined
+  if (deletion.value) return byMail.value ? deletion.value.byMail : deletion.value.atOnce
   if (props.command.action === 'deletion') return props.labels.warning
   if (props.command.action === 'complete') return props.labels.secondFactor
   return props.command.detail ?? props.state.snapshot?.account?.email ?? props.labels.account
@@ -32,10 +37,20 @@ watch(
 const values = ref<Values>({})
 const pin = ref<string[]>([])
 const recovery = ref(false)
+const toProvider = computed(
+  () => props.command.proof && !props.state.verified && method.value.startsWith('provider:'),
+)
+watch(toProvider, (leaving) => {
+  if (leaving) {
+    values.value = {}
+    recovery.value = false
+  }
+})
 const factor = computed(
   () =>
     props.command.action === 'complete' ||
-    (props.command.proof &&
+    (!toProvider.value &&
+      props.command.proof &&
       (props.state.verified || method.value !== 'recent') &&
       props.state.snapshot?.methods?.totp_enabled),
 )
@@ -45,6 +60,7 @@ watch([method, recovery], () => {
   pin.value = []
 })
 const inputs = computed(() => {
+  if (toProvider.value) return []
   const list = fields(props.command.action).filter((key) => key !== 'otp')
   if (props.command.proof && !props.state.verified && method.value === 'password')
     list.push('currentPassword')
@@ -61,9 +77,10 @@ function submit() {
 <template>
   <form ref="form" class="grid min-w-0 gap-4" novalidate @submit.prevent="submit">
     <UiDialogHeader>
-      <UiDialogTitle>{{ commandLabel(labels, command.action) }}</UiDialogTitle>
+      <UiDialogTitle>{{ commandText(labels, command) }}</UiDialogTitle>
       <UiDialogDescription class="break-all">{{ description }}</UiDialogDescription>
     </UiDialogHeader>
+    <slot />
     <fieldset class="grid min-w-0 gap-4" :disabled="state.pending">
       <div v-if="state.result.setup" class="space-y-2">
         <p>{{ labels.setup }}</p>
@@ -124,7 +141,7 @@ function submit() {
         :disabled="state.pending"
         type="submit"
         :variant="command.action === 'deletion' ? 'destructive' : 'default'"
-        >{{ commandLabel(labels, command.action) }}</UiButton
+        >{{ deletion && byMail ? deletion.request : commandText(labels, command) }}</UiButton
       >
     </CustomDialogFooter>
   </form>

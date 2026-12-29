@@ -42,6 +42,19 @@ const panels = computed(() => groups.value.filter((group) => visited.has(group.i
 // Reveal the linked card, also when it or the content above it arrives late.
 // As soon as the user takes over, leave their focus and scroll position alone until they navigate.
 onMounted(() => {
+  watch(
+    [active, groups],
+    () => {
+      // Scroll only the tab row. A label or permission change can happen far down the page.
+      const row = frame.value?.querySelector('nav ul')
+      const link = row?.querySelector('[aria-current]')
+      if (!row || !link) return
+      const tab = link.getBoundingClientRect()
+      const strip = row.getBoundingClientRect()
+      row.scrollLeft += tab.left - strip.left + (tab.width - strip.width) / 2
+    },
+    { immediate: true, flush: 'post' },
+  )
   let session = new AbortController()
   watch(
     () => route.fullPath,
@@ -109,13 +122,13 @@ onMounted(() => {
       >
     </div>
     <nav v-else-if="groups.length > 1" :aria-label="labels.navigation" class="border-b pb-2">
-      <ul class="flex flex-wrap gap-1">
-        <li v-for="group in groups" :key="group.id" class="min-w-0">
+      <ul class="flex gap-1 overflow-x-auto p-1">
+        <li v-for="group in groups" :key="group.id" class="shrink-0">
           <NuxtLink v-slot="{ href, navigate }" custom :to="settingsLink(route, group.id)">
             <UiButton
               as-child
               :variant="active === group.id ? 'secondary' : 'ghost'"
-              class="h-auto min-h-11 max-w-full whitespace-normal sm:min-h-9"
+              class="h-auto min-h-11 whitespace-nowrap sm:min-h-9"
             >
               <a
                 :href="href ?? undefined"

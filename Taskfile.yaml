@@ -169,6 +169,7 @@ tasks:
     deps: [prepare]
     cmds:
       - pnpm exec eslint .
+      - node scripts/check_eslint_config.ts
 
   check:web-format:
     desc: Prettier format check

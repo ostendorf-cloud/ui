@@ -9,6 +9,14 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* Fixed provider brand colors. Apps must not override these. */
+  --color-sign-in-google: var(--sign-in-google);
+  --color-sign-in-google-foreground: var(--sign-in-google-foreground);
+  --color-border-sign-in-google: var(--border-sign-in-google);
+  --color-sign-in-microsoft: var(--sign-in-microsoft);
+  --color-sign-in-microsoft-foreground: var(--sign-in-microsoft-foreground);
+  --color-border-sign-in-microsoft: var(--border-sign-in-microsoft);
+
   --font-sans: var(--ui-font-sans);
   --font-mono: var(--ui-font-mono);
 

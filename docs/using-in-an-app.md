@@ -88,6 +88,62 @@ Names accept 1 to 100 Unicode code points after trimming and reject control char
 
 For a separate layout, call `useAccounts(config, () => labels.value, () => actions.value)` once in setup and share the returned state in that app. It loads on mount. Bind `choices` to the action list, call `choose` with the selected command, then `submit` or `dismiss`. Use `reload` after an external session change. Password change, sign-out and accepted deletion clear the account. After a password reset, the panel reloads the session because the link can belong to another account. The lower-level `accountClient(config)` supplies typed HTTP operations without the panel's action guards.
 
+### Account deletion
+
+Upgrade the UI first. Add `labels.accountDeletion`, translated consequences, and a dedicated link route. Then upgrade accounts-go to v0.6.0 with deletion enabled. The card stays hidden until the server reports its mode. Deletion without this label group is deprecated and will be removed no earlier than the minor release after this feature ships. An older panel using this UI still keeps the session when the server queues a link.
+
+Pass the same labels and `deletion` prop on the provider landing page. Map refusal reasons such as `last_owner` in `labels.problems`. Keep the account active until the server accepts deletion. An outstanding request can be withdrawn. The status has no expiry date in v0.6.0.
+
+Here the app supplies its translated account labels, mount configuration and export action.
+
+```vue
+<script setup lang="ts">
+import {
+  accountDeletionLabels,
+  useAccounts,
+  type AccountConfig,
+  type AccountLabels,
+} from '#ui/accounts'
+import { settingsLabels } from '#ui/settings'
+const props = defineProps<{ config: AccountConfig; labels: AccountLabels; consequences: string }>()
+const emit = defineEmits<{ export: [] }>()
+const locale = 'en-US'
+const labels = computed(() => ({ ...props.labels, accountDeletion: accountDeletionLabels[locale] }))
+const state = useAccounts(props.config, () => labels.value)
+const settings = settingsLabels[locale]
+const groups = [{ id: 'general', label: settings.general, cards: ['account', 'delete'] }]
+</script>
+<template>
+  <CustomSettingsPage :labels="settings" :groups="groups">
+    <template #account>
+      <CustomAccounts
+        :config="config"
+        :labels="labels"
+        :state="state"
+        :locale="locale"
+        :locales="[]"
+      />
+    </template>
+    <template #delete>
+      <CustomAccountDeletion
+        :state="state"
+        :labels="labels"
+        :locale="locale"
+        :consequences="consequences"
+      >
+        <template #export
+          ><UiButton type="button" @click="emit('export')">{{
+            settings.export
+          }}</UiButton></template
+        >
+      </CustomAccountDeletion>
+    </template>
+  </CustomSettingsPage>
+</template>
+```
+
+On the dedicated route, keep analytics and third-party scripts off the page. In setup get `const router = useRouter()`. On mount call `const link = await takeMailLink(router, 'deletion')` before rendering `CustomAccountDeletionPage` with that link, the configuration, labels and consequences. Release the caller's reference after mount. On `deleted`, clear cached data for the deleted account and reload the current session. Another person may be signed in on this device. See the [demo route](../.playground/app/pages/account-deletion.vue).
+
 ### Invitations and email sign-in
 
 Use accounts-go v0.4.0 for these features. Supply `labels.access` and `labels.invitations` in each language. See the [English and German labels](../.playground/app/accounts/labels.ts). The panel reads `email_sign_in` and `signup_mode` from the server. Existing accounts can sign in even when registration is closed. Email requests always show the same inbox notice. An unusable link needs a new request.
@@ -154,6 +210,8 @@ Both flags default to true and only hide controls. The server checks each action
 
 Keep the registered callback at `https://example.com/auth/v1/oidc/{provider}/callback`. The accounts-go handler receives GET or Apple's form POST. Enable `WithOIDCReturn("/account/return")` after `WithOIDC` with a store that implements `OIDCReturnStore`. Serve the app at that fixed path, including any external base prefix. Exempt it from session redirects so a signed-out person can finish signing in. Keep provider parameters out of app routes and logs.
 
+The `authorization_url` must use HTTPS. HTTP is accepted only when the page and the provider are both on `localhost`, `127.0.0.1` or `[::1]`, for example with a local provider stub. This also applies before `config.authorize` is called.
+
 In the browser, await `takeProviderReturn` before mounting the panel or loading third-party scripts. Keep the landing page free of analytics. Reserve it for provider returns, separate from mail links. The helper waits for the router, clears query and fragment, then redeems the tab's attempt once using the browser's HttpOnly cookie. It returns `undefined` elsewhere. Keep the result in memory and give it to one panel.
 
 ```vue
@@ -203,7 +261,7 @@ const state = useAccounts(
 
 Use a clean root-relative `returnTo` for a guarded page. The default is the originating pathname. Both paths reject encoded slashes (`%2f`), backslashes (`%5c`) and percent signs (`%25`). If the current path contains one, set `returnTo` to a clean path. Query and fragment are discarded. Keep secrets out of path segments. The panel replaces the landing route after completion or dismissal. Allow your usual session guards to run on the destination. Refresh your session when the panel emits `account`.
 
-The provider asks for consent. A refusal uses `canceled`. Translate `oidc_stale` and `oidc_failed` in `labels.problems` and offer a fresh start. Redeem within one minute of verification and five minutes of starting. Reloading loses pending challenges. Finish sign-in with an authenticator or recovery code. For a sensitive action, check the target, re-enter the required values and confirm. Linking may take a second trip to the provider. Keep the panel mounted through any one-time display.
+The provider asks for consent. A refusal uses `canceled`. Translate `oidc_stale` and `oidc_failed` in `labels.problems` and offer a fresh start. Redeem within one minute of verification and five minutes of starting. Reloading loses pending challenges. Finish sign-in with an authenticator or recovery code. For a sensitive action, check the target and confirm after returning. Enter the new password and any required authenticator or recovery code on that final submission. The panel discards values when switching to provider verification. Linking may take a second trip to the provider. Keep the panel mounted through any one-time display.
 
 A supplied `config.authorize(url)` takes precedence. The app owns navigation and returns the direct backend callback as a `Promise<Response>`. Preserve the status and body, including a 202 challenge or empty 204 for linking. Reject cancellation with an `AbortError`.
 
@@ -758,3 +816,35 @@ npx skills add ostendorf-cloud/ui --skill use-ui -a claude-code -a codex -a anti
 - [Components of the library](components.md) lists the upstream groups and which own component replaces which.
 - [Own components](custom-components.md) has the props of every `Custom` component.
 - [Composables](composables.md) has the hooks such as `useSidebar`.
+
+## Language and theme
+
+Replace the app's UserMenu and preference handlers with the shared menu. Keep the route change and storeLocale call in the locale handler. Use CustomHeaderControls on signed-out pages and CustomSettingsAppearance in General. For a sidebar footer use
+
+```vue
+<CustomUserMenu
+  v-model="locale"
+  :locales="locales"
+  :labels="menuLabels"
+  :account-id="account.id"
+  :name="account.email"
+  settings-to="/settings"
+  @sign-out="logout"
+/>
+```
+
+For a header without a sidebar use
+
+```vue
+<CustomUserMenu
+  variant="button"
+  v-model="locale"
+  :locales="locales"
+  :labels="menuLabels"
+  :account-id="account.id"
+  :name="account.email"
+  @sign-out="logout"
+/>
+```
+
+Import the default export and `templates` from the layer's `app/eslint.mjs` and pass both to `withNuxt(shared, templates)`. The rules catch assignments and models on preference and custom LocaleFlag menus. A language select without a flag escapes detection. Merge existing no-restricted-syntax lists because the last rule replaces previous entries.
