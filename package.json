@@ -18,7 +18,8 @@
     "components.json",
     "LICENSE",
     "NOTICE",
-    "licenses"
+    "licenses",
+    "scripts/i18n"
   ],
   "engines": {
     "node": ">=26"
@@ -64,5 +65,8 @@
     "vue": "^3.5.0",
     "vue-router": "^5.7.1",
     "vue-tsc": "^3.4.2"
+  },
+  "bin": {
+    "ui-i18n-check": "./scripts/i18n/cli.mjs"
   }
 }

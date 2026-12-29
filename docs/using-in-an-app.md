@@ -330,6 +330,50 @@ Keep the page key stable when the query or fragment changes. Reset it when switc
 
 The app enforces access, routes language changes, manages subscriptions, downloads exports and confirms deletion. Keep product-specific tax and retention warnings, proof requirements and cleanup in that flow. See [settings cards](custom-components.md#settings-cards) for the bindings.
 
+## Check translations
+
+Run `pnpm exec ui-i18n-check` from the directory of an app or landing page that
+depends on this package. The command uses Node and the Vue compiler already
+installed by the app. It checks JSON messages and scans `.vue` and `.ts` files
+for message keys and fixed template text.
+
+Pass a JavaScript module as the only argument to change the defaults. The
+module exports an object as its default export. Resolve paths from the
+directory where you run the command.
+
+| Setting          | Type                                                                            | Default        | Example                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------- |
+| `localeDir`      | String                                                                          | `i18n/locales` | `locales`                                                                               |
+| `sourceLocale`   | String                                                                          | `en-US`        | `en-GB`                                                                                 |
+| `codeDir`        | String                                                                          | `app`          | `src`                                                                                   |
+| `families`       | Array of objects with `prefix`, `values` and optional `extra`                   | `[]`           | `[{ prefix: 'errors.code', values: ['busy'], extra: ['unknown'] }]`                     |
+| `landing`        | Boolean                                                                         | `false`        | `true` enables the check for developer instructions                                     |
+| `appName`        | String                                                                          | Unset          | `My Wishes` requires that exact text when `app.name` exists                             |
+| `products`       | Object with canonical names as keys and arrays of alternate spellings as values | `{}`           | `{ 'My Wishes': ['Wishlist'] }`                                                         |
+| `exceptions`     | Array of objects with `file`, `key` and `text`                                  | `[]`           | `[{ file: 'i18n/locales/en-US.json', key: 'history.name', text: 'Formerly Wishlist' }]` |
+| `docsDir`        | String                                                                          | Unset          | `../../docs` selects Markdown documentation checks                                      |
+| `translationDir` | String                                                                          | `de`           | `fr` selects the translation directory inside `docsDir`                                 |
+
+For example, save this as `i18n-check.mjs` for a landing page with an alternate
+product spelling to flag.
+
+```js
+export default {
+  landing: true,
+  products: { 'Example App': ['exampleapp-old'] },
+}
+```
+
+Run `pnpm exec ui-i18n-check i18n-check.mjs`. Product findings include the file,
+key, original text and correct spelling. Markdown findings use the front
+matter key or the body line number. Mark commands and code with backticks.
+The check reads visible link labels and skips link destinations, domains and paths.
+
+With `docsDir` set, the command compares page lists, required front matter,
+headings, code blocks, pictures and internal links. The command exits with
+`0` on success, `1` for findings or a read error and `2` for incorrect arguments.
+Run `pnpm exec ui-i18n-check --help` for the command syntax.
+
 ## Shared parts of a site
 
 The layer has parts that every site needs. Each one is optional: a site or an app switches it on by using it, and an update changes nothing for an app that uses none.
