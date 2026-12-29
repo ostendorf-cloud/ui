@@ -1,6 +1,16 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { mobilePrivacy } from '#ui/legal/text'
 import type { Operator } from '#ui/operator'
+const selection = ref('none')
+const paragraphs = computed(() => {
+  const words = mobilePrivacy[locale.value === 'de-DE' ? 'de-DE' : 'en-US']
+  return selection.value === 'all'
+    ? Object.values(words)
+    : selection.value === 'local'
+      ? [words.unlock, words.cache]
+      : []
+})
 
 // Made-up values. A page has one h1, so the legal page with its own heading is shown once complete
 // and once with a missing value, chosen with a button.
@@ -39,6 +49,11 @@ const operator = computed(() => (missing.value ? { ...complete, email: '' } : co
 <template>
   <div class="space-y-6">
     <div class="flex flex-wrap items-center gap-3">
+      <UiNativeSelect v-model="selection" aria-label="Mobile privacy">
+        <option value="none">Web</option>
+        <option value="local">Unlock and cache</option>
+        <option value="all">All mobile sections</option>
+      </UiNativeSelect>
       <CustomLanguageSwitch v-model="locale" label="Language" :locales="locales" />
       <UiButton variant="outline" :aria-pressed="missing" @click="missing = !missing">
         Email missing
@@ -57,6 +72,7 @@ const operator = computed(() => (missing.value ? { ...complete, email: '' } : co
       missing-label="This installation names no operator."
       german-to="/legal"
     >
+      <p v-for="paragraph in paragraphs" :key="paragraph" data-mobile-privacy>{{ paragraph }}</p>
       <section class="space-y-3">
         <h2 class="text-xl font-semibold">Model provider</h2>
         <h3>Legacy country</h3>
