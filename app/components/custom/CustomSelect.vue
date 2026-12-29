@@ -22,6 +22,7 @@ const props = defineProps<{
 const model = defineModel<string>({ required: true })
 
 const id = useId()
+const searchInput = useTemplateRef<InstanceType<typeof ComboboxInput>>('searchInput')
 const open = ref(false)
 const query = ref('')
 const searchable = computed(() => props.options.length > 10)
@@ -64,6 +65,16 @@ function setOpen(value: boolean) {
   open.value = value
   if (!value) query.value = ''
 }
+
+watch(
+  open,
+  (isOpen) => {
+    const input = searchInput.value?.$el as HTMLInputElement | undefined
+    // Select the restored label so typing starts a new query without a focus change.
+    if (!isOpen && input && input.ownerDocument.activeElement === input) input.select()
+  },
+  { flush: 'post' },
+)
 
 watch([searchable, () => props.disabled], ([canSearch, disabled]) => {
   if (!canSearch || disabled) setOpen(false)
@@ -137,6 +148,7 @@ function handleEnter(event: KeyboardEvent) {
       <UiComboboxAnchor class="relative w-full">
         <ComboboxInput
           :id="id"
+          ref="searchInput"
           :model-value="open ? query : (selected?.label ?? '')"
           :aria-invalid="!!error"
           :aria-describedby="describedBy"

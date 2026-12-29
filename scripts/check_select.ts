@@ -44,8 +44,9 @@ export async function checkSelectKeyboard(page: Page) {
   await expect(select).toHaveValue('Fahrrad')
   await expect(select).toBeFocused()
 
-  await page.keyboard.press('ArrowUp')
-  await expect(list).toBeVisible()
+  await page.keyboard.type('nahverkehr')
+  await expect(select).toHaveValue('nahverkehr')
+  await expect(list.getByRole('option')).toHaveText('Nahverkehr')
   await page.keyboard.type('xyz')
   await expect(list.getByRole('option')).toHaveCount(0)
   await expect(
@@ -55,14 +56,18 @@ export async function checkSelectKeyboard(page: Page) {
   await page.keyboard.press('Escape')
   await expect(list).toBeHidden()
   await expect(select).toHaveValue('Fahrrad')
+  await expect(select).toBeFocused()
 
-  await english.focus()
-  await page.keyboard.press('Tab')
   await page.keyboard.type('KEINE')
   await expect(list.getByRole('option')).toHaveText('Keine Kategorie')
   await page.keyboard.press('Enter')
   await expect(list).toBeHidden()
   await expect(select).toHaveValue('Keine Kategorie')
+
+  await page.keyboard.press('ArrowUp')
+  await expect(list).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(list).toBeHidden()
 
   await english.focus()
   await page.keyboard.type('xyz')

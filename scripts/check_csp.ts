@@ -3,9 +3,9 @@ import { checkAccountKeyboard } from './check_accounts.ts'
 import { checkSelectKeyboard, checkSelectTouch } from './check_select.ts'
 
 // Serves the built playground under the Content-Security-Policy of static-server 0.2.0 and drives the
-// header controls, the chart page, the page /csp and the dialog footer on /custom in Chromium. It
-// checks the series color and the tooltip of the chart and the button order of the footer, and that
-// a color mode is stored only after a choice, at once, and removed by System. It fails on a policy
+// header controls, the chart page, the page /csp, and the dialog footer and selects on /custom in
+// Chromium. It checks the chart series color and tooltip, the footer button order, and that a color
+// mode is stored only after a choice, at once, and removed by System. It fails on a policy
 // violation, a console error, a page error or a failed request. At the end it adds a style element
 // on purpose and must see the violation, so the check cannot pass while it is blind.
 //
