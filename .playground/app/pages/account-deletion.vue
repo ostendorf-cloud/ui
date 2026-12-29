@@ -9,7 +9,10 @@ const labels = {
   accountDeletion: accountDeletionLabels[de ? 'de-DE' : 'en-US'],
 }
 const requests = ref<string[]>([])
-const config = fixture('deleteMail', requests.value)
+const config = fixture(
+  useRoute().query.mobile === 'yes' ? 'mobileMail' : 'deleteMail',
+  requests.value,
+)
 const router = useRouter()
 const ready = ref(false)
 const link = shallowRef<MailLink>()

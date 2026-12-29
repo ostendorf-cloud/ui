@@ -61,6 +61,8 @@ export async function checkTransport() {
       { baseUrl: 'https://chosen.example:445' },
       { fetch: send },
       { middleware: [] },
+      { Request },
+      { headers: { Cookie: 'sample' }, params: { header: { Cookie: null } } },
       { credentials: 'include' },
       { cache: 'default' },
       { redirect: 'follow' },
@@ -1499,6 +1501,14 @@ export async function checkDeletion(page: Page, origin: string) {
   ).toHaveLength(1)
   await page.goBack({ waitUntil: 'networkidle' })
   await expect(page.getByText('linked@example.com')).toHaveCount(0)
+  await page.goto(origin + '/account-deletion?mobile=yes#' + 'a'.repeat(43), {
+    waitUntil: 'networkidle',
+  })
+  await expect(page.getByText('linked@example.com')).toBeVisible()
+  await confirm.press('Enter')
+  await expect(page.getByRole('main').getByRole('status')).toBeFocused()
+  await expect(page.locator('details')).toContainText('Revoke and erase')
+  await expect(page.getByText('linked@example.com')).toHaveCount(0)
   await page.setViewportSize(size)
 }
 
@@ -1548,6 +1558,7 @@ export async function checkProviderAddress(
   expect(visits, `${origin} to ${address}`).toBe(accepted ? 1 : 0)
 }
 export async function checkMobile(page: Page) {
+  await page.locator('#account-language').selectOption('en-US')
   const mode = page.getByLabel('Account demo')
   const panel = page.getByRole('region', { name: 'Account', exact: true })
   const button = (name: string) => panel.getByRole('button', { name, exact: true })

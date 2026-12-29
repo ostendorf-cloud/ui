@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import createClient from 'openapi-fetch'
 import type { components, paths } from './api'
-
 import type { Command } from './actions'
+
 export type Schema = components['schemas']
 
 interface CommonConfig {
@@ -133,6 +133,10 @@ function mobileClient(config: MobileConfig, signal?: AbortSignal) {
     )
       throw new AccountError(0)
   }
+  function checkHeaders(headers: HeadersInit | undefined) {
+    for (const key of new Headers(headers).keys())
+      if (key !== 'accept' && key !== 'content-type') throw new AccountError(0)
+  }
   const api = createClient<paths>({
     baseUrl: base.href,
     signal: lifetime,
@@ -147,8 +151,7 @@ function mobileClient(config: MobileConfig, signal?: AbortSignal) {
         request.cache !== 'no-store'
       )
         throw new AccountError(0)
-      for (const key of request.headers.keys())
-        if (!['accept', 'content-type'].includes(key)) throw new AccountError(0)
+      checkHeaders(request.headers)
       const response = await hostCall(() => dispatch(request), request.signal)
       if (
         response.redirected ||
@@ -191,18 +194,24 @@ function mobileClient(config: MobileConfig, signal?: AbortSignal) {
           )
         )
           throw new AccountError(0)
-        const params = init.params as { path?: Record<string, unknown> } | undefined
+        const params = init.params as
+          { path?: Record<string, unknown>; header?: HeadersInit } | undefined
+        checkHeaders(init.headers as HeadersInit | undefined)
+        checkHeaders(params?.header)
         for (const value of Object.values(params?.path ?? {}))
           if (!validPath(String(value)) || String(value).includes('/')) throw new AccountError(0)
         if (lifetime)
           init.signal = init.signal
             ? AbortSignal.any([lifetime, init.signal as AbortSignal])
             : lifetime
-        return await Reflect.apply(Reflect.get(api, key), api, [
+        const result = await Reflect.apply(Reflect.get(api, key), api, [
           ...args.slice(0, offset),
           path,
           init,
         ])
+        if ((init.signal as AbortSignal | undefined)?.aborted)
+          throw new DOMException('Canceled', 'AbortError')
+        return result
       } catch (error) {
         if (
           error instanceof AccountError ||
