@@ -1,5 +1,23 @@
 # Changelog
 
+## [v0.14.0](https://github.com/ostendorf-cloud/ui/compare/v0.13.0...v0.14.0) (2026-12-29)
+
+### Features
+
+- **components:** share the user menu, language and theme options, and provider sign-in buttons ([#74](https://github.com/ostendorf-cloud/ui/pull/74))
+- **accounts:** support account deletion confirmed by email ([#74](https://github.com/ostendorf-cloud/ui/pull/74))
+- **accounts:** deprecate deletion without labels.accountDeletion, use labels.accountDeletion, removed no earlier than the next minor release ([#74](https://github.com/ostendorf-cloud/ui/pull/74))
+- **accounts:** allow HTTP provider redirects on loopback hosts ([#74](https://github.com/ostendorf-cloud/ui/pull/74))
+- **settings:** add a shared settings page ([#67](https://github.com/ostendorf-cloud/ui/pull/67))
+- **accounts:** support scoped invitation lists ([#70](https://github.com/ostendorf-cloud/ui/pull/70))
+
+### Bug Fixes
+
+- **accounts:** ask for new password and second-factor codes only after provider verification ([#74](https://github.com/ostendorf-cloud/ui/pull/74))
+- **accounts:** preserve the concrete issuer when unlinking an identity ([#74](https://github.com/ostendorf-cloud/ui/pull/74))
+- **settings:** keep tabs in one horizontally scrolling row and name appearance choices ([#74](https://github.com/ostendorf-cloud/ui/pull/74))
+- **theme:** keep the icon in sync between switch mounts ([#68](https://github.com/ostendorf-cloud/ui/pull/68))
+
 ## [v0.13.0](https://github.com/ostendorf-cloud/ui/compare/v0.12.0...v0.13.0) (2026-12-28)
 
 ### Features
