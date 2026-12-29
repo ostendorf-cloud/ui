@@ -858,6 +858,7 @@ export async function checkProvider(page: Page, origin: string) {
   for (const [account, subject] of [
     ['other', 'sample'],
     ['01945000-1234-7001-8000-012345678901', 'missing'],
+    ['01945000-1234-7001-8000-012345678901', 'sample'],
   ]) {
     attempt = context.attempt
     await seed({ ...context, flow: 'verify', action: operation, account, subject }, operation)

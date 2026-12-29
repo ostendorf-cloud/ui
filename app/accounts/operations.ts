@@ -346,7 +346,7 @@ export function operations(
       case 'unlink_oidc':
         await api.POST('/v1/accounts/current/oidc/unlink', {
           params,
-          body: { provider: id, subject: cmd.subject!, ...proof },
+          body: { provider: id, subject: cmd.subject!, issuer: cmd.issuer, ...proof },
         })
         break
       case 'deletion': {

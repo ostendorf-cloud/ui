@@ -3,7 +3,7 @@ import type { Router } from 'vue-router'
 import { accountClient, AccountError, type AccountConfig, type Schema } from './client'
 import type { Command } from './actions'
 
-type Intent = Pick<Command, 'action' | 'target' | 'subject'> & {
+type Intent = Pick<Command, 'action' | 'target' | 'subject' | 'issuer'> & {
   flow: 'login' | 'link' | 'verify'
   account?: string
   path: string
@@ -85,11 +85,12 @@ export function prepareProvider(
       Date.now() >= expires
     )
       throw new AccountError(0)
-    const { action, target, subject } = cmd
+    const { action, target, subject, issuer } = cmd
     const intent: Intent = {
       action,
       target,
       subject,
+      issuer,
       account,
       flow,
       path,

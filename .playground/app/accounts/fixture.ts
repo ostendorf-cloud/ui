@@ -3,6 +3,7 @@ import { decodePicture, drawCrop } from '#ui/accounts/picture'
 import { displayName } from '#ui/accounts/actions'
 import { type Schema, AccountError, type AccountConfig } from '#ui/accounts/client'
 const provider = { id: 'demo', display_name: 'Example ID' }
+const issuer = 'https://login.microsoftonline.com/01945000-1234-7001-8000-012345678901/v2.0'
 const account = { id: '01945000-1234-7001-8000-012345678901', email: 'reader@example.com' }
 const challenge = { challenge: 'a'.repeat(43), expires_at: '2031-01-01T00:00:00Z' }
 const empty = (status = 204) => new Response(null, { status })
@@ -448,6 +449,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
               Array.from(subjects, (subject) => ({
                 provider,
                 subject,
+                issuer: redirect || subject === 'second' ? issuer : undefined,
                 email: account.email,
                 removable: true,
                 linked_at: challenge.expires_at,
@@ -526,6 +528,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           return empty()
         case 'POST accounts/current/oidc/unlink':
           failed = failAfterWrite
+          if (body.issuer !== (redirect || body.subject === 'second' ? issuer : undefined))
+            return problem(400, 'invalid')
           if (body.provider !== provider.id || !subjects.delete(body.subject))
             return problem(400, 'invalid')
           if (redirect) sessionStorage.removeItem('demo-linked')

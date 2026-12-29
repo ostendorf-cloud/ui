@@ -325,7 +325,8 @@ export function useAccounts(
             c.proof &&
             c.proof === intent.action &&
             c.target === intent.target &&
-            c.subject === intent.subject,
+            c.subject === intent.subject &&
+            c.issuer === intent.issuer,
         )
         if (matches.length !== 1) throw new AccountError(410, 'oidc_stale')
         selected.value = matches[0]
@@ -484,7 +485,11 @@ export function useAccounts(
           return
         }
         const matches = commands(current, actions()).filter(
-          (c) => c.proof === cmd.proof && c.target === cmd.target && c.subject === cmd.subject,
+          (c) =>
+            c.proof === cmd.proof &&
+            c.target === cmd.target &&
+            c.subject === cmd.subject &&
+            c.issuer === cmd.issuer,
         )
         if (
           (verified.value && expires <= Date.now()) ||

@@ -28,6 +28,7 @@ export interface Command {
   action: Action
   target?: string
   subject?: string
+  issuer?: string
   detail?: string
   kind?: string
   proof?: Operation
@@ -160,8 +161,13 @@ export function commands(
   const list: Command[] = []
   const add = (action: Action, target?: string, detail?: string, subject?: string) =>
     list.push({ action, target, detail, subject })
-  const change = (action: Operation, target?: string, detail?: string, subject?: string) =>
-    list.push({ action, proof: action, target, detail, subject })
+  const change = (
+    action: Operation,
+    target?: string,
+    detail?: string,
+    subject?: string,
+    issuer?: string,
+  ) => list.push({ action, proof: action, target, detail, subject, issuer })
   const { offered, methods } = s
   if (mail === 'reset' && offered.password_reset) add(mail)
   if (mail === 'confirmEmail' && actions.confirmationMail !== false) add(mail)
@@ -202,6 +208,7 @@ export function commands(
         p.id,
         [p.display_name, identity.email, identity.subject].filter(Boolean).join(' · '),
         identity.subject,
+        identity.issuer,
       )
   }
   if (actions.apiKeys !== false) {
