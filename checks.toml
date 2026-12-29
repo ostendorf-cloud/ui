@@ -1,0 +1,14 @@
+[license]
+exclude = [
+  "app/components/ui/",    # Upstream components under MIT, guarded by the checksum manifest.
+  "app/components/legal/", # Legal texts, all rights reserved. See NOTICE.
+  "app/legal/",            # Legal texts, all rights reserved. See NOTICE.
+]
+
+[spelling]
+exclude = [
+  "docs/de/",           # German pages.
+  "CHANGELOG.md",       # Release history.
+  "app/components/ui/", # Upstream components, guarded by the checksum manifest.
+  "pnpm-lock.yaml",     # Dependency names from the registry.
+]

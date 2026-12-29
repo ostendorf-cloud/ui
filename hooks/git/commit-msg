@@ -1,12 +1,20 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S mise exec -- python
 # SPDX-License-Identifier: Apache-2.0
-"""The commit-msg hook of git. The logic lives in scripts/commit_msg.py."""
+"""Run the pinned commit message checker."""
 
+import os
 import sys
-from pathlib import Path
+from collections.abc import Sequence
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "scripts"))
 
-from commit_msg import main  # noqa: E402
+def main(argv: Sequence[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    try:
+        os.execvp("oc-checks", ["oc-checks", "commit-msg", *args])
+    except OSError as error:
+        print(f"commit-msg: {error}", file=sys.stderr)
+        return 1
 
-sys.exit(main(sys.argv))
+
+if __name__ == "__main__":
+    sys.exit(main())

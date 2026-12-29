@@ -100,7 +100,7 @@ tasks:
   check:commit-signatures:
     desc: GitHub reports every commit of the pull request as verified. Skipped outside a pull request
     cmds:
-      - python scripts/check_commit_signatures.py
+      - oc-checks commit-signatures
 
   check:commit-signoff:
     desc: Every commit of a range has a Signed-off-by line, by default origin/main to HEAD
@@ -108,7 +108,7 @@ tasks:
       BASE: '{{.BASE | default "origin/main"}}'
       HEAD: '{{.HEAD | default "HEAD"}}'
     cmds:
-      - python scripts/check_commits.py signoff "{{.BASE}}" "{{.HEAD}}"
+      - oc-checks commit-signoff --base "{{.BASE}}" --head "{{.HEAD}}"
 
   check:commit-subjects:
     desc: Every commit of a range has a Conventional Commit subject, by default origin/main to HEAD
@@ -116,7 +116,7 @@ tasks:
       BASE: '{{.BASE | default "origin/main"}}'
       HEAD: '{{.HEAD | default "HEAD"}}'
     cmds:
-      - python scripts/check_commits.py subjects "{{.BASE}}" "{{.HEAD}}"
+      - oc-checks commit-subjects --base "{{.BASE}}" --head "{{.HEAD}}"
 
   check:contrast:
     desc: Every severity and avatar token pair in tokens.css has at least 4.5:1 contrast in light and dark
@@ -139,12 +139,12 @@ tasks:
   check:spelling:
     desc: English text uses American spelling. A line marked spelling-ok with a reason is exempt
     cmds:
-      - python scripts/check_spelling.py
+      - oc-checks spelling
 
   check:wording:
-    desc: Markdown and locale files have none of the patterns of generated prose that a script finds, in English and German. A line with wording-ok and a reason is exempt, the paths in scripts/check_wording.py are not read
+    desc: Markdown and locale files have none of the patterns of generated prose that a script finds, in English and German. A line with wording-ok and a reason is exempt
     cmds:
-      - python scripts/check_wording.py
+      - oc-checks wording
 
   check:fixed-text:
     desc: The own components hold no fixed text, every upstream text is wrapped or a known gap
@@ -157,14 +157,14 @@ tasks:
       - gitignore-sync check
 
   check:license-headers:
-    desc: Every source file starts with an SPDX line. The file set is scripts/license_files.py
+    desc: Every covered source file has an SPDX line in its first five lines
     cmds:
-      - python scripts/check_license_headers.py
+      - oc-checks license-headers
 
   check:license-spdx:
     desc: The SPDX identifier of every source file is the license in LICENSE
     cmds:
-      - python scripts/check_license_spdx.py
+      - oc-checks license-spdx
 
   check:web-lint:
     desc: ESLint of the layer and of the playgrounds
@@ -216,7 +216,7 @@ tasks:
   fix:license-headers:
     desc: Add the missing SPDX line to every source file, in the comment style of its type
     cmds:
-      - python scripts/check_license_headers.py --fix
+      - oc-checks license-headers --fix
 
   gitignore:sync:
     desc: Render the managed region of the .gitignore again
