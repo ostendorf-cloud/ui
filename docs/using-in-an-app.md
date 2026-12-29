@@ -210,6 +210,8 @@ Both flags default to true and only hide controls. The server checks each action
 
 Keep the registered callback at `https://example.com/auth/v1/oidc/{provider}/callback`. The accounts-go handler receives GET or Apple's form POST. Enable `WithOIDCReturn("/account/return")` after `WithOIDC` with a store that implements `OIDCReturnStore`. Serve the app at that fixed path, including any external base prefix. Exempt it from session redirects so a signed-out person can finish signing in. Keep provider parameters out of app routes and logs.
 
+The `authorization_url` must use HTTPS. HTTP is accepted only when the page and the provider are both on `localhost`, `127.0.0.1` or `[::1]`, for example with a local provider stub. This also applies before `config.authorize` is called.
+
 In the browser, await `takeProviderReturn` before mounting the panel or loading third-party scripts. Keep the landing page free of analytics. Reserve it for provider returns, separate from mail links. The helper waits for the router, clears query and fragment, then redeems the tab's attempt once using the browser's HttpOnly cookie. It returns `undefined` elsewhere. Keep the result in memory and give it to one panel.
 
 ```vue

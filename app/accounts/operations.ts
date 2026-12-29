@@ -26,6 +26,7 @@ export type Result = {
   secret?: string
 }
 type Proof = Schema['CredentialProof']
+const loopback = ['localhost', '127.0.0.1', '[::1]']
 
 async function pages<T>(read: (cursor?: string) => Promise<{ items: T[]; next_cursor: string }>) {
   const items: T[] = []
@@ -165,7 +166,11 @@ export function operations(
   ): Promise<Result> {
     signal.throwIfAborted()
     const url = new URL(start.authorization_url)
-    if (url.protocol !== 'https:' || url.username || url.password) throw new AccountError(0)
+    const secure =
+      url.protocol === 'https:' ||
+      (url.protocol === 'http:' &&
+        [location.hostname, url.hostname].every((host) => loopback.includes(host)))
+    if (!secure || url.username || url.password) throw new AccountError(0)
     if (redirect) return redirect(start.attempt_id, url.href)
     if (!config.authorize) throw new AccountError(0, 'unsupported')
     const response = await config.authorize(url.href)

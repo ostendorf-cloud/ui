@@ -1320,3 +1320,49 @@ export async function checkDeletion(page: Page, origin: string) {
   await expect(page.getByText('linked@example.com')).toHaveCount(0)
   await page.setViewportSize(size)
 }
+
+// HTTP is only for a page and a provider that are both on a loopback host.
+export const providerAddresses: [origin: string, address: string, accepted: boolean][] = [
+  ['http://localhost', 'http://localhost:9000/authorize', true],
+  ['http://localhost', 'http://127.0.0.1:9000/authorize', true],
+  ['http://localhost', 'http://[::1]:9000/authorize', true],
+  ['http://127.0.0.1', 'http://localhost:9000/authorize', true],
+  ['http://[::1]', 'http://localhost:9000/authorize', true],
+  ['https://app.invalid', 'https://provider.invalid/authorize', true],
+  ['http://localhost', 'http://provider.invalid/authorize', false],
+  ['http://localhost', 'http://localhost.provider.invalid/authorize', false],
+  ['http://localhost', 'http://reader@localhost:9000/authorize', false],
+  ['https://app.invalid', 'http://localhost:9000/authorize', false],
+  ['https://app.invalid', 'http://provider.invalid/authorize', false],
+]
+
+export async function checkProviderAddress(
+  page: Page,
+  origin: string,
+  address: string,
+  accepted: boolean,
+) {
+  const home = origin + '/custom'
+  let visits = 0
+  await page.context().addCookies([{ url: origin, name: 'demo-server', value: 'yes' }])
+  await page.route('**/authorize', (route) => {
+    visits++
+    return route.fulfill({ contentType: 'text/html', body: '<p>Provider</p>' })
+  })
+  await page.route('**/demo/auth/v1/**', (route) =>
+    route.fulfill({
+      json: { authorization_url: address, attempt_id: '01942ae0-65ad-7111-8111-123456789abc' },
+    }),
+  )
+  await page.goto(home)
+  await page.getByLabel('Account demo').selectOption('redirect')
+  await page.getByRole('button', { name: 'Sign in with Example ID' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Sign in with Example ID' }).click()
+  if (accepted) await expect(page).toHaveURL(address)
+  else {
+    await expect(dialog.getByRole('status')).toHaveText('Request failed. Try again.')
+    await expect(page).toHaveURL(home)
+  }
+  expect(visits, `${origin} to ${address}`).toBe(accepted ? 1 : 0)
+}
