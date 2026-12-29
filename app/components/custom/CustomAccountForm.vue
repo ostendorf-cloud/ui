@@ -37,10 +37,20 @@ watch(
 const values = ref<Values>({})
 const pin = ref<string[]>([])
 const recovery = ref(false)
+const toProvider = computed(
+  () => props.command.proof && !props.state.verified && method.value.startsWith('provider:'),
+)
+watch(toProvider, (leaving) => {
+  if (leaving) {
+    values.value = {}
+    recovery.value = false
+  }
+})
 const factor = computed(
   () =>
     props.command.action === 'complete' ||
-    (props.command.proof &&
+    (!toProvider.value &&
+      props.command.proof &&
       (props.state.verified || method.value !== 'recent') &&
       props.state.snapshot?.methods?.totp_enabled),
 )
@@ -50,6 +60,7 @@ watch([method, recovery], () => {
   pin.value = []
 })
 const inputs = computed(() => {
+  if (toProvider.value) return []
   const list = fields(props.command.action).filter((key) => key !== 'otp')
   if (props.command.proof && !props.state.verified && method.value === 'password')
     list.push('currentPassword')

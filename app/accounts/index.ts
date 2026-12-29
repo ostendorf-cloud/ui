@@ -404,6 +404,9 @@ export function useAccounts(
     const version = generation
     const proof: Schema['CredentialProof'] = {}
     if (verified.value) method = 'verified'
+    const toProvider = cmd.proof && method.startsWith('provider:')
+    // The provider proves identity. The change itself needs a separate submission on return.
+    if (toProvider) v = {}
     const factor =
       cmd.action === 'complete' || (cmd.proof && method !== 'recent' && s.methods?.totp_enabled)
     problem.value = undefined
@@ -411,7 +414,7 @@ export function useAccounts(
     notice.value = 'invalidInput'
     const passwordLength = v.newPassword && Array.from(v.newPassword).length
     if (
-      fields(cmd.action).some((key) => !v[key]) ||
+      (!toProvider && fields(cmd.action).some((key) => !v[key])) ||
       (passwordLength && (passwordLength < 10 || passwordLength > 200)) ||
       (v.otp && !/^\d{6}$/.test(v.otp)) ||
       (v.email && !/^[^\s@]+@[^\s@]+$/.test(v.email))
@@ -419,7 +422,7 @@ export function useAccounts(
       return
     if (cmd.proof && !verified.value && !verification.value.some((choice) => choice.id === method))
       return
-    if (factor) {
+    if (factor && !toProvider) {
       if (v.otp) proof.totp_code = v.otp
       else if (v.recovery) proof.recovery_code = v.recovery
       else if (method !== 'passkey') return
@@ -437,12 +440,24 @@ export function useAccounts(
         throw new AccountError(410, 'oidc_stale')
       }
       if (!verified.value && cmd.proof && method !== 'recent' && method !== 'password') {
-        proof.challenge = await api.verify(
+        const verifiedProof = await api.verify(
           cmd,
           s.account?.id,
           method === 'passkey' ? undefined : method.slice(9),
         )
         if (version !== generation) return
+        if (toProvider && (fields(cmd.action).length || factor)) {
+          // A direct authorize callback stays on the page. Wait for the same final fields as a redirect.
+          challenge = verifiedProof.challenge!
+          expires = Date.parse(verifiedProof.expiresAt ?? '')
+          if (!Number.isFinite(expires) || expires <= Date.now()) {
+            clear()
+            throw new AccountError(410, 'oidc_stale')
+          }
+          verified.value = true
+          return
+        }
+        proof.challenge = verifiedProof.challenge
       }
       // A passkey ceremony or a provider round trip may have outlived the displayed warning.
       if (verified.value || (cmd.action === 'deletion' && labels().accountDeletion)) {

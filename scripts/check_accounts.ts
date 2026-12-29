@@ -812,7 +812,11 @@ export async function checkProvider(page: Page, origin: string) {
           : 'Link provider'
     await button(action === 'Link provider' ? action + ' Example ID' : action).click()
     if (flow !== 'link') await dialog.getByRole('combobox').selectOption('provider:demo')
-    if (flow === 'credential') await dialog.getByLabel('New password').fill('demo-password')
+    if (flow === 'credential') {
+      await expect(dialog.getByLabel('New password')).toHaveCount(0)
+      await expect(dialog.getByRole('textbox', { name: 'Authenticator code' })).toHaveCount(0)
+      await expect(dialog.getByRole('button', { name: 'Recovery code' })).toHaveCount(0)
+    }
     await submit(action)
     await approve()
     if (flow !== 'link') {
@@ -829,7 +833,6 @@ export async function checkProvider(page: Page, origin: string) {
       } else {
         if (flow === 'credential') {
           await expect(dialog.getByLabel('New password')).toHaveValue('')
-          await dialog.getByLabel('New password').fill('replacement-password')
           await submit(action)
           await expect(dialog.getByRole('status')).toHaveText('Check the required fields.')
           await dialog.getByLabel('New password').fill('replacement-password')
@@ -1221,6 +1224,15 @@ export async function checkDeletion(page: Page, origin: string) {
   const password = () => dialog.getByLabel('Current password').fill('demo-password')
   const size = page.viewportSize()!
   await page.setViewportSize({ width: 390, height: 800 })
+  await demo.selectOption('deleteFactor')
+  await button('Change password').click()
+  await dialog.getByLabel('New password').fill('discard-this-password')
+  await dialog.getByRole('combobox').selectOption('provider:demo')
+  await expect(dialog.locator('input')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Change password' }).click()
+  await expect(dialog.getByLabel('New password')).toHaveValue('')
+  await expect(dialog.getByRole('button', { name: 'Recovery code' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await demo.selectOption('deleteMissing')
   await expect(button('Profile')).toBeVisible()
   await expect(remove).toHaveCount(0)

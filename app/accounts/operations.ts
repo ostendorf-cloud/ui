@@ -19,6 +19,7 @@ import type {
 
 export type Values = Partial<Record<Field, string>>
 export type Result = {
+  expiresAt?: string
   mailSent?: boolean
   challenge?: string
   setup?: string
@@ -176,14 +177,18 @@ export function operations(
     const response = await config.authorize(url.href)
     await checkResponse(response)
     if (response.status === 202 && expected !== 204) {
-      const { challenge } = await response.json()
-      if (typeof challenge === 'string' && challenge) return { challenge }
+      const { challenge, expires_at } = await response.json()
+      if (typeof challenge === 'string' && challenge) return { challenge, expiresAt: expires_at }
     }
     if (response.status !== expected || expected === 202) throw new AccountError(0)
     return {}
   }
 
-  async function verify(cmd: Command, account: string | undefined, provider?: string) {
+  async function verify(
+    cmd: Command,
+    account: string | undefined,
+    provider?: string,
+  ): Promise<Result> {
     const operation = cmd.proof!
     const deleting = operation === 'deletion'
     if (provider) {
@@ -195,7 +200,7 @@ export function operations(
             params,
             body: { ...choice, operation },
           })
-      return (await callback(start.data!, 202, redirect)).challenge!
+      return callback(start.data!, 202, redirect)
     }
     const start = deleting
       ? await api.POST('/v1/accounts/current/deletion/passkeys/begin', { params })
@@ -207,7 +212,7 @@ export function operations(
     const finish = deleting
       ? await api.POST('/v1/accounts/current/deletion/passkeys/finish', { params, body })
       : await api.POST('/v1/accounts/current/credential-changes/passkeys/finish', { params, body })
-    return finish.data!.challenge
+    return { challenge: finish.data!.challenge }
   }
 
   async function run(
