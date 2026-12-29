@@ -37,7 +37,7 @@ const buttons = computed(() =>
     <UiButton
       v-if="passkeyLabel"
       variant="outline"
-      class="h-full min-h-10 justify-start gap-2.5 px-3 whitespace-normal"
+      class="h-full min-h-10 justify-start gap-2.5 px-3 text-left whitespace-normal"
       :disabled="disabled"
       @click="$emit('passkey')"
       ><Fingerprint class="size-5" />{{ passkeyLabel }}</UiButton
