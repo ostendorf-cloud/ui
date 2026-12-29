@@ -903,7 +903,9 @@ export async function checkProvider(page: Page, origin: string) {
   }
   await button('Create API key').click()
   await dialog.getByRole('combobox').selectOption('provider:demo')
-  await fillKey()
+  await expect(dialog.getByLabel('Key name')).toHaveCount(0)
+  await expect(dialog.getByLabel('Scope')).toHaveCount(0)
+  await submit('Create API key')
   await approve()
   await fillKey()
   await expect(page.getByText('Request failed. Try again.', { exact: true })).toHaveCount(1)
