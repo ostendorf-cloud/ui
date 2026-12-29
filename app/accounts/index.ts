@@ -12,13 +12,13 @@ import {
   type Snapshot,
   type ProfileChange,
 } from './actions'
-import { AccountError, type AccountConfig, type Schema } from './client'
-import { operations, type Result, type Values } from './operations'
+import { hostCall, AccountError, type AccountConfig, type Schema } from './client'
+import { hostAction, operations, type Result, type Values } from './operations'
 export { accountDeletionLabels, type AccountDeletionLabels } from './deletion'
 export { takeProviderReturn, type ProviderReturn } from './provider'
 
-export type { AccountConfig, Schema } from './client'
-export { accountClient } from './client'
+export type { AccountConfig, MobileConfig, Schema } from './client'
+export { accountClient, accountHeader } from './client'
 export type {
   AccountActions,
   AccountLabels,
@@ -71,7 +71,7 @@ export function useAccounts(
   let generation = 0
   let controller: AbortController | undefined
   let challenge = ''
-  let incoming = providerReturn
+  let incoming = config.mobile ? undefined : providerReturn
   let finish: (() => Promise<void>) | undefined
   // Retry only the account read, never the challenge or the verified write.
   let completed: { account?: string; linkedProvider?: string } | undefined
@@ -129,6 +129,11 @@ export function useAccounts(
     } catch (error) {
       if (!current()) return
       if (error instanceof AccountError && error.status === 401) {
+        if (config.mobile) {
+          invalidate()
+          problem.value = error
+          return
+        }
         await reload()
         return
       }
@@ -192,7 +197,38 @@ export function useAccounts(
       return l.canceled
     return e ? l.error : notice.value ? l[notice.value] : ''
   })
+  const closed = ref(false)
+  function invalidate() {
+    generation++
+    controller?.abort()
+    clear()
+    pending.value = false
+    invitation.forget()
+    mail.value = undefined
+    snapshot.value = undefined
+  }
+  function closeSession() {
+    if (closed.value) return
+    closed.value = true
+    invalidate()
+  }
+  async function signOut(accepted = false) {
+    if (!config.mobile || closed.value) return
+    closeSession()
+    const version = generation
+    try {
+      await hostCall(config.mobile.signOut)
+      if (version === generation) notice.value = accepted ? 'accepted' : 'success'
+    } catch (error) {
+      if (version === generation) problem.value = error
+    }
+  }
   async function refreshSession(accountId: string, version: number) {
+    if (config.mobile) {
+      invalidate()
+      problem.value = new AccountError(401, 'unauthorized')
+      return
+    }
     try {
       const next = await api.load(actions())
       if (version !== generation) return
@@ -263,6 +299,7 @@ export function useAccounts(
     problem.value = undefined
   }
   async function reload() {
+    if (closed.value || config.mobile?.signal?.aborted) return
     const version = ++generation
     const handoff = incoming
     incoming = undefined
@@ -340,6 +377,18 @@ export function useAccounts(
       if (version === generation) pending.value = false
     }
   }
+  async function startSignIn(cmd: Command) {
+    const version = generation
+    pending.value = true
+    try {
+      await api.run(cmd, {}, {}, '')
+      if (generation === version) await reload()
+    } catch (error) {
+      if (version === generation) problem.value = error
+    } finally {
+      if (version === generation) pending.value = false
+    }
+  }
   function choose(cmd: Command) {
     if (
       pending.value ||
@@ -351,6 +400,16 @@ export function useAccounts(
     )
       return
     clear()
+    if (config.mobile) {
+      if (cmd.action === 'logout') {
+        void signOut()
+        return
+      }
+      if (hostAction(cmd)) {
+        void startSignIn(cmd)
+        return
+      }
+    }
     selected.value = toRaw(cmd)
     if (cmd.action === 'logout' || cmd.action === 'mailLogin') void submit({})
   }
@@ -542,6 +601,10 @@ export function useAccounts(
         !response.mailSent && ['logout', 'deletion', 'change_password'].includes(cmd.action)
       if (cmd.action === mail.value?.action || endsSession) mail.value = undefined
       if (endsSession) {
+        if (config.mobile) {
+          await signOut(cmd.action === 'deletion')
+          return
+        }
         snapshot.value = { offered: s.offered, keys: [], passkeys: [] }
         await invitation.read(api, false, () => version === generation)
       } else {
@@ -618,6 +681,8 @@ export function useAccounts(
     if (event.persisted) void reload()
   }
   onMounted(() => {
+    if (config.mobile?.signal?.aborted) closeSession()
+    config.mobile?.signal?.addEventListener('abort', closeSession)
     window.addEventListener('pageshow', restore)
     window.addEventListener('pagehide', discardLinks)
     void reload()
@@ -630,6 +695,7 @@ export function useAccounts(
     { deep: true },
   )
   onUnmounted(() => {
+    config.mobile?.signal?.removeEventListener('abort', closeSession)
     window.removeEventListener('pageshow', restore)
     window.removeEventListener('pagehide', discardLinks)
     controller?.abort()
@@ -650,6 +716,9 @@ export function useAccounts(
     ),
     invitationAction,
     withdrawDeletion,
+    signOut: () => signOut(),
+    closed,
+    lost: () => (config.mobile ? invalidate() : reload()),
     returning,
     verified,
     choices,

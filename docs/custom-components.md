@@ -591,3 +591,9 @@ With `labels.accountDeletion`, CustomAccounts displays CustomAccountDeletion. Su
 Passing a shared `state` to CustomAccounts leaves the deletion card and dialog to the caller. Place CustomAccountDeletion in the `delete` slot with the same state, labels, locale, consequences and optional blocked reason. Its `export` slot accepts the app's export buttons. General places delete after all app cards. Data retains export and delete in that order.
 
 CustomAccountDeletionPage takes config, labels with accountDeletion, consequences and an optional link. It previews the account before enabling confirmation and emits `deleted` on acceptance. See [account deletion](using-in-an-app.md#account-deletion).
+
+## Mobile accounts and legal text
+
+Pass `{ mount: '/auth', csrfCookie: 'csrf' }` to CustomAccounts on the web. For a phone pass `{ mount: chosenHttpsMount, fetch: hostFetch, mobile: { signal, signIn, verify, signOut } }`. Bind the host to one absolute HTTPS mount, without user information, escapes, query or fragment. Check the origin and path before adding credentials, omit cookies and refuse redirects. The host owns authentication, fresh proof, refresh and cancellation. Abort and remount when changing servers. Connect the mobile user menu to `state.signOut()`. Revoke when online and always erase local state, including on accepted deletion.
+
+In the CustomLegalPage slot use `<p>{{ mobilePrivacy[locale].push }}</p>` for APNs. Import from `#ui/legal/text` and choose `de-DE` or `en-US`. Select `distribution`, `unlock` and `cache` independently. See [the host contract and My Wishes handoff](using-in-an-app.md#accounts-on-a-chosen-server).

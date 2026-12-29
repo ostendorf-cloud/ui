@@ -5,6 +5,8 @@ import { checkAiSettings } from './check_ai_settings.ts'
 import {
   checkInvitations,
   checkAccounts,
+  checkMobile,
+  checkMobilePrivacy,
   checkDeletion,
   checkMailHistory,
   checkProvider,
@@ -176,6 +178,7 @@ try {
       // The error page answers with 200 and replaces the app, and main with it.
       const headings = await page.locator('main h1').count()
       if (headings !== 1) report(`expected one h1 inside main, found ${headings}`)
+      if (path === '/legal') await checkMobilePrivacy(page)
       if (path === '/settings') await checkSettings(page, origin)
       if (path === '/custom') {
         await checkUserMenu(page)
@@ -185,6 +188,7 @@ try {
         await checkInvitations(page)
         await checkMailHistory(page)
         await checkAccounts(page)
+        await checkMobile(page)
         await checkDeletion(page, origin)
       }
     } catch (error) {

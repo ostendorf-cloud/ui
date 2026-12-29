@@ -2,10 +2,11 @@
 import createClient from 'openapi-fetch'
 import type { components, paths } from './api'
 
+import type { Command } from './actions'
 export type Schema = components['schemas']
-export interface AccountConfig {
+
+interface CommonConfig {
   mount: string
-  csrfCookie: string
   providerReturnPath?: string
   returnTo?: string
   fetch?: (request: Request) => Promise<Response>
@@ -14,13 +15,31 @@ export interface AccountConfig {
   credential?: typeof browserCredential
 }
 
+export interface MobileConfig extends CommonConfig {
+  mobile: {
+    signal?: AbortSignal
+    signIn?: (command: Command, signal: AbortSignal) => Promise<void>
+    verify?: (
+      command: Command,
+      provider: string | undefined,
+      signal: AbortSignal,
+    ) => Promise<{ challenge: string; expiresAt?: string }>
+    signOut: () => Promise<void>
+  }
+  fetch: (request: Request) => Promise<Response>
+  csrfCookie?: never
+}
+export type AccountConfig = MobileConfig | (CommonConfig & { mobile?: never; csrfCookie: string })
+
 export class AccountError extends Error {
-  constructor(
-    public status: number,
-    public code = '',
-    public reason = '',
-  ) {
+  status: number
+  code: string
+  reason: string
+  constructor(status: number, code = '', reason = '') {
     super('Account request failed')
+    this.status = status
+    this.code = code
+    this.reason = reason
   }
 }
 
@@ -36,7 +55,172 @@ export async function checkResponse(response: Response) {
   )
 }
 
+const codes = new Set([
+  'invalid',
+  'unauthorized',
+  'forbidden',
+  'fresh_authentication_required',
+  'missing',
+  'method',
+  'conflict',
+  'large',
+  'media',
+  'limited',
+  'internal',
+  'oidc_stale',
+  'oidc_failed',
+  'oidc_refused',
+  'deletion_refused',
+  'invitation_invalid',
+  'invitation_expired',
+  'invitation_revoked',
+  'invitation_exhausted',
+  'invitation_mismatch',
+  'invitation_confirmation',
+])
+
+export async function hostCall<T>(call: (() => Promise<T>) | undefined, signal?: AbortSignal) {
+  if (!call) throw new AccountError(0, 'unsupported')
+  try {
+    signal?.throwIfAborted()
+    const result = await call()
+    signal?.throwIfAborted()
+    return result
+  } catch (error) {
+    if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError'))
+      throw new DOMException('Canceled', 'AbortError')
+    throw new AccountError(0)
+  }
+}
+
+// The generated browser schema requires Origin. Mobile requests omit it entirely.
+export function accountHeader(config: AccountConfig) {
+  return config.mobile ? ({} as { Origin: string }) : { Origin: location.origin }
+}
+
+function validPath(path: string) {
+  return (
+    !/[\\%?#\s\u007f]|\/\/|(?:^|\/)\.{1,2}(?:\/|$)/u.test(path) &&
+    Array.from(path).every((c) => c.charCodeAt(0) >= 32)
+  )
+}
+
+function mobileClient(config: MobileConfig, signal?: AbortSignal) {
+  const { mount, fetch: dispatch, mobile } = config
+  const raw = /^https:\/\/([^/]+)(\/.*)?$/iu.exec(mount)
+  if (
+    !raw ||
+    typeof dispatch !== 'function' ||
+    raw[1]!.includes('@') ||
+    !validPath(mount.slice(8)) ||
+    raw[1]!.endsWith(':')
+  )
+    throw new TypeError('Invalid account mount')
+  if (!URL.canParse(mount)) throw new TypeError('Invalid account mount')
+  const base = new URL(mount)
+  const prefix = base.pathname.replace(/\/$/, '') + '/'
+  const lifetime =
+    mobile.signal && signal ? AbortSignal.any([mobile.signal, signal]) : (mobile.signal ?? signal)
+  function check(url: string) {
+    const target = new URL(url)
+    if (
+      target.origin !== base.origin ||
+      target.username ||
+      target.password ||
+      target.hash ||
+      !target.pathname.startsWith(prefix) ||
+      !validPath(target.pathname)
+    )
+      throw new AccountError(0)
+  }
+  const api = createClient<paths>({
+    baseUrl: base.href,
+    signal: lifetime,
+    credentials: 'omit',
+    redirect: 'error',
+    cache: 'no-store',
+    async fetch(request) {
+      check(request.url)
+      if (
+        request.credentials !== 'omit' ||
+        request.redirect !== 'error' ||
+        request.cache !== 'no-store'
+      )
+        throw new AccountError(0)
+      for (const key of request.headers.keys())
+        if (!['accept', 'content-type'].includes(key)) throw new AccountError(0)
+      const response = await hostCall(() => dispatch(request), request.signal)
+      if (
+        response.redirected ||
+        response.type === 'opaqueredirect' ||
+        (response.status >= 300 && response.status < 400)
+      )
+        throw new AccountError(0)
+      if (response.url) check(response.url)
+      if (!response.ok) {
+        const problem = await response.json().catch(() => null)
+        const code = response.status !== 404 && codes.has(problem?.code) ? problem.code : ''
+        throw new AccountError(
+          response.status,
+          code,
+          code === 'deletion_refused' && problem.reason === 'last_owner' ? 'last_owner' : '',
+        )
+      }
+      return response
+    },
+  })
+  // openapi-fetch accepts transport overrides before middleware runs. Restrict its
+  // inputs here and catch decoder errors too, since they can quote response data.
+  function wrap(key: string) {
+    if (key === 'use' || key === 'eject')
+      return () => {
+        throw new AccountError(0, 'unsupported')
+      }
+
+    return async (...args: unknown[]) => {
+      const offset = key === 'request' ? 1 : 0
+      const path = String(args[offset])
+      const init = { ...(args[offset + 1] as Record<string, unknown>) }
+      try {
+        if (
+          !path.startsWith('/v1/') ||
+          !validPath(path) ||
+          Object.keys(init).some(
+            (k) =>
+              !['params', 'headers', 'body', 'bodySerializer', 'parseAs', 'signal'].includes(k),
+          )
+        )
+          throw new AccountError(0)
+        const params = init.params as { path?: Record<string, unknown> } | undefined
+        for (const value of Object.values(params?.path ?? {}))
+          if (!validPath(String(value)) || String(value).includes('/')) throw new AccountError(0)
+        if (lifetime)
+          init.signal = init.signal
+            ? AbortSignal.any([lifetime, init.signal as AbortSignal])
+            : lifetime
+        return await Reflect.apply(Reflect.get(api, key), api, [
+          ...args.slice(0, offset),
+          path,
+          init,
+        ])
+      } catch (error) {
+        if (
+          error instanceof AccountError ||
+          (error instanceof DOMException && error.name === 'AbortError')
+        )
+          throw error
+        throw new AccountError(0)
+      }
+    }
+  }
+  return Object.assign(
+    { ...api },
+    Object.fromEntries(Object.keys(api).map((key) => [key, wrap(key)])),
+  )
+}
+
 export function accountClient(config: AccountConfig, signal?: AbortSignal) {
+  if (config.mobile) return mobileClient(config, signal)
   const base = new URL(config.mount, location.origin)
   if (
     base.origin !== location.origin ||

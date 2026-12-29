@@ -142,7 +142,7 @@ function logout() {
       @click="state.dismiss"
       >{{ labels.dismiss }}</UiButton
     >
-    <UiButton v-if="!state.snapshot && !state.pending" @click="state.reload">{{
+    <UiButton v-if="!state.closed && !state.snapshot && !state.pending" @click="state.reload">{{
       labels.retry
     }}</UiButton>
     <template v-if="state.snapshot">
@@ -161,7 +161,7 @@ function logout() {
           :labels="labels"
           :manager="manager"
           :locale="locale"
-          @lost="state.reload"
+          @lost="state.lost"
         >
           <template #invitation="{ invitation }">
             <slot name="invitation" :invitation="invitation" />

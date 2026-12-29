@@ -896,3 +896,42 @@ For a header without a sidebar use
 ```
 
 Import the default export and `templates` from the layer's `app/eslint.mjs` and pass both to `withNuxt(shared, templates)`. The rules catch assignments and models on preference and custom LocaleFlag menus. A language select without a flag escapes detection. Merge existing no-restricted-syntax lists because the last rule replaces previous entries.
+
+## Accounts on a chosen server
+
+Use a relative mount in the browser. Supplying only a fetch function keeps cookies, same-origin requests and mutation CSRF checks.
+
+```ts
+import type { AccountConfig } from '#ui/accounts'
+
+const web: AccountConfig = { mount: '/auth', csrfCookie: 'csrf' }
+const phone: AccountConfig = {
+  mount: 'https://chosen.example/team/auth/',
+  fetch: (request) => host.send(request),
+  mobile: {
+    signal: session.signal,
+    signIn: (command, signal) => host.signIn(command, signal),
+    verify: (command, provider, signal) => host.verify(command, provider, signal),
+    signOut: () => host.signOut(),
+  },
+}
+```
+
+Here the host supplies the chosen address and a new AbortController named `session` for each session. Accept self-hosted HTTPS addresses. Use plain path segments, with an optional trailing slash. Omit credentials, query, fragment, dot segments, escapes, backslashes and repeated separators. Keep the configuration fixed. Abort the session and remount the panel and any shared state with a fresh configuration when switching servers.
+
+Before attaching a bearer credential, check the exact HTTPS origin including the port and the path under the chosen mount with a slash boundary. Preserve operation queries. Disable cookies and reject redirects in the transport before following any hop. A response check comes too late to protect credentials. Pass cancellation through reads, writes and refresh. Only the host stores credentials and handles refresh. Return the final response, including a final 401 or 403. Never log credentials, proofs or response bodies. Mobile calls reject fetch overrides, middleware and headers other than Accept and Content-Type.
+
+The host handles sign-in, registration, mail sign-in and provider linking. Handle incoming sign-in links in the host. For fresh proof, return `{ challenge, expiresAt }` with the server expiry in ISO format. An absent provider means passkey verification. Supply `credential` for passkey registration. Missing capabilities show the caller's unsupported message. Password verification uses the typed client. Skip browser provider returns on the phone.
+
+Use `state.signOut()` for the phone menu, including during a pending load. Host sign-out must abort the session, revoke when reachable and erase local credentials, registrations, web storage, cache and queued data even offline. Prevent a late refresh from saving credentials. Accepted deletion also calls sign-out. A pending email request can still be withdrawn.
+
+### Optional iPhone privacy paragraphs
+
+Import `mobilePrivacy` from `#ui/legal/text`. Inside the existing CustomLegalPage slot, select only the applicable entries for `en-US` or `de-DE`.
+
+```vue
+<p>{{ mobilePrivacy[locale].unlock }}</p>
+<p>{{ mobilePrivacy[locale].cache }}</p>
+```
+
+Select `distribution` and `push` separately. The web default includes none. My Wishes supplies its own queue, photo and audience text. Before activation the owner reviews both languages. For My Wishes task 2302, the first published UI version is pending. After publication verify the registry tag contains the merged change and report that version there. Verify bearer routing, refresh, proof and erasure with accounts-go and the real host before adoption.
