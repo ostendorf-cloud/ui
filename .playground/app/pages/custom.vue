@@ -98,6 +98,7 @@ const messages = ['One', 'Two', 'Three']
 <template>
   <div class="space-y-12">
     <h1 class="text-2xl font-semibold">Custom components</h1>
+    <NuxtLink to="/page-frames" class="underline">Page frames</NuxtLink>
     <SelectExamples />
     <CustomSettingsAccount
       class="max-w-xl"

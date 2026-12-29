@@ -551,6 +551,19 @@ Each component wraps the upstream part of the same name and renders its `label` 
 | `label` | `string`                  | Accessible name of the spinner, for example "Loading" |
 | `class` | `HTMLAttributes['class']` | Optional class                                        |
 
+## CustomPageFrame
+
+Place one frame inside the shell’s main region and give the main region the space beside the app sidebar. The shell supplies the outer padding. Use the `header` slot for the page heading and actions and the default slot for the content.
+
+| Kind       | Layout                                                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `full`     | Full-width content. Use a responsive grid for cards or let a table or board fill the available space.                                                              |
+| `split`    | Main content with an optional `aside` for a summary, preview or detail. The aside follows the content on narrow screens.                                           |
+| `settings` | Full-width settings content with an optional `aside` for group navigation. The navigation comes first on narrow screens. `CustomSettingsPage` supplies this frame. |
+| `reading`  | A centered column for running text.                                                                                                                                |
+
+The frame switches split and settings layouts based on available space inside the shell. Size individual controls for their content. For example, wrap a short form in `max-w-md` while its preview uses the space alongside it.
+
 ## CustomSettingsPage
 
 Place one page inside the shell’s main region. It supplies the heading. Pass `labels` from `settingsLabels['en-US']` or `settingsLabels['de-DE']` and an array of `SettingsGroup` from `#ui/settings`. Each group has a stable string `id`, a translated `label` and an ordered `cards` array of page-unique fragment IDs. Use URL-safe IDs that also work as slot names. Reserve `empty` for the empty state. Pass `cardLabels` keyed by ID for translated permalink names. Standard cards use their titles by default. Other names fall back to the ID.
@@ -559,9 +572,11 @@ Only supply available cards. Empty groups disappear. General (`general`) starts 
 
 Use one named slot per card. A visible fragment wins over a single valid `tab` query value, followed by the first available group. The page leaves the URL intact as availability changes. `settingsLink(route, groupId, cardId?)` keeps the path and other query values and clears the fragment without a card. A fragment inside a card does not select its group, so add `tab` to such a link. See the [app example](using-in-an-app.md#settings-page).
 
+The group links form a vertical navigation rail when the settings frame has room. On narrow screens the links stay in a horizontally scrollable row.
+
 ### Settings cards
 
-Each specialized card takes the same `labels` as the page and an optional translated `description`. To change single texts, pass a copy such as `{ ...settingsLabels['de-DE'], theme: 'Farbmodus' }`.
+In a wide settings frame, `CustomSettingsCard` places the title and description beside the card body and caps the body width. Each specialized card takes the same `labels` as the page and an optional translated `description`. To change single texts, pass a copy such as `{ ...settingsLabels['de-DE'], theme: 'Farbmodus' }`.
 
 | Component                     | Inputs and actions                                                                                                                                                                                                                                                                                                                    |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
