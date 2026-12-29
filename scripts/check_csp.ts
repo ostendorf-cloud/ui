@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { checkAccountKeyboard } from './check_accounts.ts'
+import { checkSelectKeyboard, checkSelectTouch } from './check_select.ts'
 
 // Serves the built playground under the Content-Security-Policy of static-server 0.2.0 and drives the
 // header controls, the chart page, the page /csp and the dialog footer on /custom in Chromium. It
@@ -332,6 +333,18 @@ async function checkPictures(theme: 'dark' | 'light') {
 try {
   await checkPictures('dark')
   await checkPictures('light')
+  for (const colorScheme of ['light', 'dark'] as const) {
+    const keyboard = await browser.newPage({ colorScheme })
+    await monitor(keyboard)
+    await keyboard.goto(`${origin}/custom`)
+    await checkSelectKeyboard(keyboard)
+    await keyboard.close()
+  }
+  const touch = await browser.newPage({ viewport: { width: 390, height: 800 }, hasTouch: true })
+  await monitor(touch)
+  await touch.goto(`${origin}/custom`)
+  await checkSelectTouch(touch)
+  await touch.close()
   const page = await browser.newPage()
   await monitor(page)
   page.on('request', (request) => {

@@ -20,6 +20,7 @@ license: Apache-2.0
 - Prefer the [listed replacements](https://github.com/ostendorf-cloud/ui/blob/main/docs/components.md) for fixed English text.
 - Pass translated [labels](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md) as props. Use the default slot for `CustomSeverityBadge`.
 - Import [composables](https://github.com/ostendorf-cloud/ui/blob/main/docs/composables.md) from `#ui/components/ui/<group>`.
+- Use `CustomSelect` for labeled choices. It enables search above 10 options. Pass translated option labels, group names and field text.
 - Put Cancel first in dialogs. Pass `closeLabel` to `CustomDialogFooter`.
 - Group language and theme switches in `CustomHeaderControls`.
 - Compose settings with `CustomSettingsPage`, available card slots and `settingsLink` from `#ui/settings`. Follow the [localized example](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#settings-page). Keep the page key stable across group changes.
