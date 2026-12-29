@@ -36,6 +36,12 @@ onMounted(() => {
   )
     form.value?.querySelector('input')?.focus()
 })
+const providers = computed(() =>
+  props.state.verification.filter((item) => item.id.startsWith('provider:')),
+)
+const localMethods = computed(() =>
+  props.state.verification.filter((item) => !item.id.startsWith('provider:')),
+)
 const method = ref(props.state.verification[0]?.id ?? 'recent')
 watch(
   () => props.state.verification,
@@ -49,12 +55,6 @@ const recovery = ref(false)
 const toProvider = computed(
   () => props.command.proof && !props.state.verified && method.value.startsWith('provider:'),
 )
-watch(toProvider, (leaving) => {
-  if (leaving) {
-    values.value = {}
-    recovery.value = false
-  }
-})
 const factor = computed(
   () =>
     props.command.action === 'complete' ||
@@ -92,11 +92,14 @@ watch(
   },
   { flush: 'post' },
 )
-function verifyProvider(event: Event) {
-  const value = (event.target as HTMLSelectElement).value
-  if (value.startsWith('provider:')) emit('submit', {}, value)
+function verifyProvider(provider: string) {
+  values.value = {}
+  recovery.value = false
+  pin.value = []
+  emit('submit', {}, provider)
 }
 function submit() {
+  if (toProvider.value) return
   submitted = true
   emit('submit', { ...values.value, otp: recovery.value ? '' : pin.value.join('') }, method.value)
   values.value = { email: values.value.email, name: values.value.name, scope: values.value.scope }
@@ -127,14 +130,22 @@ function submit() {
         <p>{{ labels.setup }}</p>
         <code class="break-all">{{ state.result.setup }}</code>
       </div>
-      <div v-if="command.proof && !state.verified" class="grid gap-2">
-        <UiLabel :for="id">{{ labels.verify }}</UiLabel>
-        <UiNativeSelect :id="id" v-model="method" @change="verifyProvider">
-          <option v-for="item in state.verification" :key="item.id" :value="item.id">
+      <fieldset v-if="command.proof && !state.verified" class="grid gap-2">
+        <legend class="mb-2 text-sm font-medium">{{ labels.verify }}</legend>
+        <UiNativeSelect v-if="localMethods.length" v-model="method" :aria-label="labels.verify">
+          <option v-for="item in localMethods" :key="item.id" :value="item.id">
             {{ item.label }}
           </option>
         </UiNativeSelect>
-      </div>
+        <UiButton
+          v-for="item in providers"
+          :key="item.id"
+          type="button"
+          variant="outline"
+          @click="verifyProvider(item.id)"
+          >{{ item.label }}</UiButton
+        >
+      </fieldset>
       <div v-for="field in inputs" :key="field" class="grid gap-2">
         <div class="flex items-center justify-between">
           <UiLabel :for="id + field">{{ labels[field] }}</UiLabel>
@@ -209,6 +220,7 @@ function submit() {
     </template>
     <CustomDialogFooter v-else :close-label="labels.cancel">
       <UiButton
+        v-if="!toProvider"
         :disabled="state.pending"
         type="submit"
         :variant="command.action === 'deletion' ? 'destructive' : 'default'"

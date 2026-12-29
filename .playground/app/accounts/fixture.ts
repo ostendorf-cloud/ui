@@ -20,6 +20,7 @@ const problem = (status: number, code: string) =>
   )
 const page = (items: unknown[]) => ({ items, next_cursor: '' })
 export function fixture(mode: string, requests: string[]): AccountConfig {
+  const alternate = { id: 'alternate', display_name: 'Alternate ID' }
   const mobile = mode.startsWith('mobile')
   const deletion = mobile || mode.startsWith('delete') || mode === 'legacyMail'
 
@@ -37,7 +38,15 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     failed = false
   if (deletion && !mobile) document.cookie = 'demo-csrf=0; SameSite=Strict; Path=/'
   const linked = deletion || (redirect && sessionStorage.getItem('demo-linked') === 'yes')
-  const subjects = new Set(mode === 'mixed' ? ['sample', 'second'] : linked ? ['sample'] : [])
+  const subjects = new Set(
+    mode === 'mixed'
+      ? ['sample', 'second']
+      : mode === 'deleteFactor'
+        ? ['alternate', 'sample']
+        : linked
+          ? ['sample']
+          : [],
+  )
   let keys: { id: string; name: string; scope: string }[] = []
   let picture: Blob | undefined
   let invitationFailures = 0
@@ -514,7 +523,9 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
                     ? []
                     : mode === 'kinds'
                       ? [{ ...provider, display_name: 'Google', kind: 'google' }]
-                      : [provider],
+                      : mode === 'deleteFactor'
+                        ? [alternate, provider]
+                        : [provider],
           })
         case 'GET sessions/current':
           return signed ? json(account) : problem(401, 'unauthorized')
@@ -531,7 +542,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             recovery_codes_remaining: totp ? 2 : 0,
             identities: page(
               Array.from(subjects, (subject) => ({
-                provider,
+                provider: subject === 'alternate' ? alternate : provider,
                 subject,
                 issuer: redirect || subject === 'second' ? issuer : undefined,
                 email: account.email,
