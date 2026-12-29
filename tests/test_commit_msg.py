@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Exercise the repository's commit-msg hook with the pinned checker."""
 
+import os
 import subprocess
 import tempfile
 import unittest
@@ -15,6 +16,7 @@ class Hook(unittest.TestCase):
         return subprocess.run(
             [str(HOOK), *args],
             cwd=ROOT,
+            env={key: value for key, value in os.environ.items() if not key.startswith("GIT_")},
             capture_output=True,
             text=True,
             check=False,
