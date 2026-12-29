@@ -15,10 +15,12 @@ import {
   type ProviderReturn,
 } from '#ui/accounts'
 defineSlots<{
+  logo?(): unknown
   'deletion-export'?(): unknown
   invitation?(props: { invitation: Schema['InvitationMetadata'] }): unknown
 }>()
 const props = defineProps<{
+  signIn?: { heading?: string; divider?: string; legal?: { href: string; label: string }[] }
   config: AccountConfig
   state?: AccountState
   deletion?: { consequences: string; blocked?: string }
@@ -85,21 +87,9 @@ watch(
   },
   { flush: 'post' },
 )
-let mailLogin = false
-watch(
-  () => state.pending,
-  (pending) => {
-    if (pending || !mailLogin) return
-    mailLogin = false
-    if (!state.selected && state.message && document.activeElement === document.body)
-      status.value?.focus()
-  },
-  { flush: 'post' },
-)
 let trigger: HTMLElement | null = null
 function choose(command: Command) {
   trigger = document.activeElement as HTMLElement
-  mailLogin = command.action === 'mailLogin'
   state.choose(command)
 }
 function restore(event: Event) {
@@ -113,7 +103,21 @@ function logout() {
 }
 </script>
 <template>
+  <CustomSignIn
+    v-if="
+      state.loginReturn ||
+      (state.returning && !state.selected && !oneTimeValue && (state.pending || state.failed)) ||
+      (!state.snapshot?.account && !oneTimeValue && !state.selected?.proof && !state.closed)
+    "
+    :key="String(active)"
+    v-bind="signIn"
+    :state="state"
+    :labels="labels"
+    :destination="destination"
+    ><template #logo><slot name="logo" /></template
+  ></CustomSignIn>
   <section
+    v-else
     ref="root"
     tabindex="-1"
     class="grid min-w-0 max-w-xl gap-4 rounded-lg border p-4"
@@ -194,12 +198,6 @@ function logout() {
           {{ labels.emptyPasskeys }}
         </p>
       </template>
-      <template v-else
-        ><p>{{ labels.signedOut }}</p>
-        <p v-if="labels.access && state.snapshot.offered.signup_mode && !state.combined">
-          {{ labels.access[state.snapshot.offered.signup_mode] }}
-        </p>
-      </template>
       <CustomAccountActions
         :commands="main"
         :labels="labels"
@@ -236,6 +234,7 @@ function logout() {
     <UiDialog
       :open="
         active &&
+        !(state.pending && state.selected?.action === 'link_oidc' && !state.verified) &&
         Boolean(
           (state.selected &&
             !(state.selected.action === 'deletion' && (props.state || labels.accountDeletion)) &&

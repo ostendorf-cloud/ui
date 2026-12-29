@@ -274,7 +274,115 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
       )
   }
 
-  // The start pages: the script leads on, with query and fragment.
+  async function providerReturn() {
+    if (test !== cases[0]) return
+    for (const mode of ['redirect', 'factor', 'failure', 'navigation', 'left']) {
+      const page = await open({ colorScheme: mode === 'factor' ? 'dark' : 'light' })
+      page.setDefaultTimeout(6000)
+      let starts = 0
+      let reads = 0
+      let redirects = 0
+      const landing = '/account/return'
+      const destination = site + '/account/destination/'
+      await page.context().addCookies([{ url: site, name: 'demo-server', value: 'yes' }])
+      await page.route('**/demo/auth/v1/**', async (route) => {
+        if (route.request().url().endsWith('/start')) {
+          starts++
+          return route.fulfill({
+            json: {
+              authorization_url: 'https://provider.invalid/',
+              attempt_id: '01942ae0-65ad-7111-8111-123456789abc',
+            },
+          })
+        }
+        reads++
+        expect(
+          page.url() === site + landing + '/',
+          mode + ' did not clean the address before redemption',
+        )
+        if (mode === 'factor' || mode === 'left')
+          return route.fulfill({
+            status: 202,
+            json: {
+              kind: 'login',
+              challenge: 'a'.repeat(43),
+              expires_at: new Date(Date.now() + 60000).toISOString(),
+            },
+          })
+        return route.fulfill({
+          status: mode === 'failure' ? 202 : 200,
+          json:
+            mode === 'failure'
+              ? {}
+              : { id: '01945000-1234-7001-8000-012345678901', email: 'reader@example.com' },
+        })
+      })
+      await page.route('https://provider.invalid/**', (route) =>
+        route.fulfill({
+          status: 302,
+          headers: { location: site + landing + (mode === 'redirect' ? '' : '/') + '?marker=1' },
+        }),
+      )
+      page.on('response', (response) => {
+        if (
+          response.url() === site + landing + '?marker=1' &&
+          response.status() === 301 &&
+          new URL(response.headers().location!, site).href === site + landing + '/?marker=1'
+        )
+          redirects++
+      })
+      try {
+        if (mode === 'navigation')
+          await page.addInitScript(() => sessionStorage.setItem('reject-navigation', 'yes'))
+        await page.goto(destination)
+        const button = page.getByRole('button', { name: 'Sign in with Example ID' })
+        await button.press('Enter')
+        if (mode === 'factor' || mode === 'left') {
+          await page.getByRole('button', { name: 'Recovery code' }).press('Enter')
+          await page.getByLabel('Recovery code', { exact: true }).fill('abcde-23456')
+          if (mode === 'left')
+            await page.evaluate(() =>
+              history.replaceState(history.state, '', '/account/elsewhere/'),
+            )
+          await page.keyboard.press('Enter')
+        }
+        if (mode === 'navigation') {
+          await page.waitForFunction(() => sessionStorage.getItem('demo-flow') === 'signed')
+          const main = page.locator('main')
+          await main.getByRole('status').filter({ hasText: 'Please wait…' }).waitFor()
+          expect(
+            (await main.getByRole('button').count()) === 0 &&
+              !(await main.innerText()).includes('Request succeeded.'),
+            'unexpected account screen during navigation',
+          )
+          await page.evaluate(() => window.dispatchEvent(new Event('continue-navigation')))
+        }
+        if (mode === 'left') {
+          await page.getByRole('button', { name: 'Profile', exact: true }).waitFor()
+          expect(page.url() === site + '/account/elsewhere/', 'return replaced a different route')
+        } else if (mode === 'failure' || mode === 'navigation') {
+          await page.getByRole('button', { name: 'Try again' }).waitFor()
+          expect((await page.locator('main button').count()) === 1, 'expected only retry')
+          await page.getByRole('button', { name: 'Try again' }).press('Enter')
+          await page.waitForURL(mode === 'navigation' ? destination : site + '/account/sign-in/')
+        } else {
+          await page.waitForURL(destination)
+          await page.getByRole('heading', { name: 'Reports' }).waitFor()
+        }
+        await page.goto(site + landing + '/?marker=1')
+        await page.getByRole('link', { name: 'Try again' }).waitFor()
+        expect(
+          page.url() === site + landing + '/' &&
+            starts === 1 &&
+            reads === 1 &&
+            redirects === Number(mode === 'redirect'),
+          mode + ' failed redirect or single-use check',
+        )
+      } finally {
+        await page.context().close()
+      }
+    }
+  }
   const startPages = async () => {
     const choices: { languages: string[]; stored?: string; want: string }[] = [
       { languages: ['de-AT', 'en-US'], want: 'de-DE' },
@@ -879,7 +987,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
   }
 
   try {
-    for (const part of [startPages, legalPages, servedPrivacy, laterYear]) {
+    for (const part of [providerReturn, startPages, legalPages, servedPrivacy, laterYear]) {
       try {
         await part()
       } catch (error) {

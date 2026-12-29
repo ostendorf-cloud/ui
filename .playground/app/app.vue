@@ -25,6 +25,7 @@ const locales = [
   <UiTooltipProvider>
     <div class="min-h-screen">
       <header
+        v-if="$route.path !== '/sign-in'"
         :class="{ sticky: $route.path !== '/settings' }"
         class="top-0 z-40 border-b bg-background"
       >
@@ -51,8 +52,10 @@ const locales = [
         </div>
       </header>
       <main
-        class="mx-auto px-4 py-10"
-        :class="{ 'max-w-6xl': !['/settings', '/page-frames'].includes($route.path) }"
+        :class="{
+          'mx-auto px-4 py-10': $route.path !== '/sign-in',
+          'max-w-6xl': !['/settings', '/page-frames', '/sign-in'].includes($route.path),
+        }"
       >
         <NuxtPage />
       </main>

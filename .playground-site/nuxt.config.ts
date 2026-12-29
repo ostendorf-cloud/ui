@@ -23,6 +23,9 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       routes: [
+        '/account/return',
+        '/account/sign-in',
+        '/account/destination',
         '/index.html',
         '/imprint/index.html',
         '/privacy/index.html',

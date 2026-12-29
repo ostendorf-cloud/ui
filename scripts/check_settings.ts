@@ -164,7 +164,7 @@ export async function checkSettings(page: Page, origin: string) {
 
   await open('?groups=10&tab=security')
   const account = main.getByRole('region', { name: 'Account', exact: true })
-  const dialog = page.getByRole('dialog')
+  const dialog = account.getByRole('form', { name: 'Create account' })
   const menu = page.getByRole('menu')
   await general.click()
   await links.nth(5).click()

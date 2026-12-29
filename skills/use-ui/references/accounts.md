@@ -8,6 +8,9 @@
 - Use CustomAccountDeletionPage on a dedicated route after takeMailLink removes the fragment.
 
 - Follow [account setup](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#accounts) for the mount, CSRF cookie, enabled actions and session changes.
+- Render `CustomSignIn` standalone or use `CustomAccounts` with `signIn`. Share one `useAccounts` state. Supply localized labels, heading, divider, legal links, a logo slot and one host language switch.
+- Before session redirects call `matchesProviderReturnPath(pathname, config.providerReturnPath)` from `#ui/accounts` with the external pathname. Include the base and configure no trailing slash except for root. Migrate exact comparisons in Inbox Agent, Cashflut and Wishlist.
+- Consume each return once. Keep progress through navigation. Provider proof starts on activation. Review and submit the protected change separately.
 - Await `takeProviderReturn(router, config)` before mounting with `providerReturn` on the configured `providerReturnPath`.
 - On mail landing pages, await `takeMailLink(router, action)` in the browser before mounting `CustomAccounts` with `mail`.
 - Translate `CustomAccounts` labels.

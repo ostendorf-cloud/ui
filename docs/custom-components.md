@@ -70,6 +70,41 @@ The panel locks actions while `pending`. Return `updated` with the confirmed sna
 | `budget`                        | The app denied the request under its token budget.                       |
 | `inconclusive`                  | The evidence does not establish a more specific result.                  |
 
+## CustomSignIn
+
+For a standalone page, create one account state in setup. Mount after [provider return preparation](using-in-an-app.md#provider-redirects). Keep this state through the factor step and destination navigation.
+
+```vue
+<script setup lang="ts">
+import { useAccounts } from '#ui/accounts'
+
+const state = useAccounts(
+  config,
+  () => labels.value,
+  undefined,
+  mail,
+  providerReturn,
+  () => locale.value,
+)
+</script>
+<template>
+  <CustomSignIn
+    primary
+    :state="state"
+    :labels="labels"
+    :heading="title"
+    :divider="orLabel"
+    :legal="links"
+  >
+    <template #logo><AppLogo /></template>
+  </CustomSignIn>
+</template>
+```
+
+Use `primary` for the page heading. Center the component on the page with mobile gutters. Put one locale switch in the host header. Supply translated account labels, a heading, the word between password and other methods, and optional legal links as `{ href, label }[]`. See the [standalone example](../.playground/app/pages/sign-in.vue). The host handles the account after sign-in. Installed clients keep their server choice and host sign-in.
+
+For an integrated view, pass `:sign-in="{ heading: title, divider: orLabel, legal: links }"` and the same `logo` slot to `CustomAccounts`. It uses the login label by default and omits optional content. Pass `:state="state"` to share an existing state. Render only one sign-in view at a time. Activating a provider starts the request immediately. Review the target and submit a protected settings change separately after proof.
+
 ## CustomAccounts
 
 Use one panel per app shell. It shows sign-in when signed out and the profile menu, security settings and enabled account actions after sign-in. [Connect the panel](using-in-an-app.md#accounts) to the app's account mount.
@@ -123,7 +158,7 @@ During a provider return, `state.returning` stays true until completion or dismi
 
 `CustomProfileEditor` takes the signed-in `account`, the shared `state` from `useAccounts`, the editor `labels` and a translated `cancel` label. Key it by account ID. It calls `state.saveProfile` for each save. Clearing sends a null name. Choosing a picture lets the person pan and zoom locally. Only Save uploads the square.
 
-`CustomAccountActions` takes `commands`, `labels` and `pending`. It emits `choose` with an offered command. `CustomAccountForm` takes `command`, `state` and `labels` inside the dialog and emits `submit` with the fields and selected verification method. See [the panel](../app/components/custom/CustomAccounts.vue) for the bindings and [the demo](../.playground/app/accounts/DemoAccounts.vue) for two language sets.
+`CustomAccountActions` takes `commands`, `labels` and `pending`. It emits `choose` with an offered command. `CustomAccountForm` takes `command`, `state` and `labels` in a settings dialog or inline with the `inline` prop and emits `submit` with the fields and selected verification method. See [the panel](../app/components/custom/CustomAccounts.vue) for the bindings and [the demo](../.playground/app/accounts/DemoAccounts.vue) for two language sets.
 
 ## CustomAvatar
 
