@@ -71,5 +71,15 @@ export async function checkUserMenu(page: Page) {
     ).toBe(4)
     await expect(demo.locator('button:enabled .lucide-key-round')).toHaveCount(4)
   }
+  const form = page.getByRole('form', { name: 'Sign-in example' })
+  const result = form.getByRole('status')
+  const passkey = form.getByRole('button', { name: 'Continue with passkey' }).first()
+  await passkey.focus()
+  await key('Enter')
+  await expect(result).toHaveText('passkey / 0')
+  await key('Tab')
+  await expect(form.getByRole('button', { name: 'Continue with google' }).first()).toBeFocused()
+  await key('Enter')
+  await expect(result).toHaveText('0 / 0')
   await page.setViewportSize(size)
 }

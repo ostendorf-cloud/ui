@@ -36,6 +36,7 @@ const buttons = computed(() =>
   <div class="grid w-full min-w-0 auto-rows-fr gap-2">
     <UiButton
       v-if="passkeyLabel"
+      type="button"
       variant="outline"
       class="h-full min-h-10 justify-start gap-2.5 px-3 text-left whitespace-normal"
       :disabled="disabled"
@@ -45,6 +46,7 @@ const buttons = computed(() =>
     <UiButton
       v-for="p in buttons"
       :key="p.id"
+      type="button"
       :disabled="disabled"
       :variant="p.kind === 'google' || p.kind === 'microsoft' ? 'ghost' : 'outline'"
       class="h-full min-h-10 w-full min-w-0 justify-start gap-2.5 px-3 text-left whitespace-normal"

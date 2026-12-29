@@ -46,7 +46,7 @@ const page = defineModel<number>('page', { default: 1 })
     :sibling-count="siblingCount"
     :class="props.class"
   >
-    <UiPaginationContent v-slot="{ items }">
+    <UiPaginationContent v-slot="{ items }" class="flex-wrap justify-center">
       <UiPaginationFirst v-if="showEdges" :aria-label="firstLabel">
         <ChevronsLeft />
       </UiPaginationFirst>
@@ -60,6 +60,7 @@ const page = defineModel<number>('page', { default: 1 })
           :value="item.value"
           :is-active="item.value === current"
           :aria-label="pageLabel(item.value)"
+          class="w-auto min-w-9 px-2"
         >
           {{ item.value }}
         </UiPaginationItem>

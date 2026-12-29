@@ -29,6 +29,9 @@ const providers = [
   id: String(i),
 }))
 const page = ref(3)
+const largePage = ref(500_000_000)
+const submittedSignIn = ref(0)
+const signInChoice = ref('')
 const commandOpen = ref(false)
 const footerLinks = {
   repositoryUrl: 'https://example.com/repository',
@@ -284,14 +287,19 @@ const messages = ['One', 'Two', 'Three']
         @sign-out="signedOut = true"
       />
       <span v-if="signedOut">Signed out</span>
-      <CustomSignInButtons
-        v-for="disabled in [false, true]"
-        :key="String(disabled)"
-        :disabled="disabled"
-        :providers="providers"
-        label="Continue with {provider}"
-        passkey-label="Continue with passkey"
-      />
+      <form aria-label="Sign-in example" @submit.prevent="submittedSignIn++">
+        <CustomSignInButtons
+          v-for="disabled in [false, true]"
+          :key="String(disabled)"
+          :disabled="disabled"
+          :providers="providers"
+          label="Continue with {provider}"
+          passkey-label="Continue with passkey"
+          @choose="signInChoice = $event"
+          @passkey="signInChoice = 'passkey'"
+        />
+        <output>{{ signInChoice }} / {{ submittedSignIn }}</output>
+      </form>
     </div>
     <section class="space-y-4">
       <h2 class="text-lg font-medium">Structured site footer</h2>
@@ -408,6 +416,19 @@ const messages = ['One', 'Two', 'Three']
         first-label="First page"
         last-label="Last page"
         ellipsis-label="More pages"
+      />
+      <CustomPagination
+        v-model:page="largePage"
+        :total="1_000_000_000"
+        :items-per-page="1"
+        show-edges
+        label="Seitennavigation"
+        :page-label="(n: number) => `Seite ${n}`"
+        previous-label="Zurück"
+        next-label="Weiter"
+        first-label="Erste Seite"
+        last-label="Letzte Seite"
+        ellipsis-label="Weitere Seiten"
       />
     </section>
 
