@@ -186,6 +186,15 @@ try {
         await page.getByRole('combobox').selectOption('de-DE')
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bei Beispiel anmelden')
         await expect(page.getByRole('link', { name: 'Datenschutz' })).toBeVisible()
+        await page.getByRole('combobox').selectOption('en-US')
+        await page.getByRole('button', { name: 'Use passkey' }).click()
+        const signedIn = async () => {
+          await expect(page.getByRole('heading', { level: 1 })).toHaveText('Profile')
+          await expect(page.getByRole('region', { name: 'Account' })).toHaveCount(0)
+        }
+        await signedIn()
+        await page.goto(origin + path + '?signed=1')
+        await signedIn()
       }
       if (path === '/legal') await checkMobilePrivacy(page)
       if (path === '/settings') await checkSettings(page, origin)

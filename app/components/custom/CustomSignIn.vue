@@ -60,6 +60,11 @@ watch(() => props.state.message, focusMessage, { flush: 'post' })
 </script>
 <template>
   <section
+    v-if="
+      state.loginReturn ||
+      (state.returning && !state.selected && (state.pending || state.failed)) ||
+      (!state.snapshot?.account && !state.selected?.proof && !state.closed)
+    "
     ref="root"
     class="mx-auto grid w-full max-w-sm min-w-0 gap-5"
     :aria-label="labels.account"
