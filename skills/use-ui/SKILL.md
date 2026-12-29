@@ -32,6 +32,10 @@ license: Apache-2.0
 
 ## Accounts
 
+- Pass accountDeletionLabels for the locale as labels.accountDeletion with accounts-go v0.6.0.
+- Share useAccounts with CustomAccountDeletion at the end of General and provide translated consequences.
+- Use CustomAccountDeletionPage on a dedicated route after takeMailLink removes the fragment.
+
 - Follow [account setup](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#accounts) for the mount, CSRF cookie, enabled actions and session changes.
 - Await `takeProviderReturn(router, config)` before mounting with `providerReturn` on the configured `providerReturnPath`.
 - On mail landing pages, await `takeMailLink(router, action)` in the browser before mounting `CustomAccounts` with `mail`.

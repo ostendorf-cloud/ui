@@ -6,6 +6,10 @@ import type { Values } from '#ui/accounts/operations'
 const props = defineProps<{ state: AccountState; command: Command; labels: AccountLabels }>()
 const emit = defineEmits<{ submit: [values: Values, method: string] }>()
 const id = useId()
+const deletion = computed(() =>
+  props.command.action === 'deletion' ? props.labels.accountDeletion : undefined,
+)
+const byMail = computed(() => props.state.snapshot?.deletion?.email_confirmation_required)
 const description = computed(() => {
   if (
     props.state.combined &&
@@ -13,6 +17,7 @@ const description = computed(() => {
     ['provider', 'signup', 'mailRequest'].includes(props.command.action)
   )
     return props.labels.access.combined
+  if (deletion.value) return byMail.value ? deletion.value.byMail : deletion.value.atOnce
   if (props.command.action === 'deletion') return props.labels.warning
   if (props.command.action === 'complete') return props.labels.secondFactor
   return props.command.detail ?? props.state.snapshot?.account?.email ?? props.labels.account
@@ -64,6 +69,7 @@ function submit() {
       <UiDialogTitle>{{ commandText(labels, command) }}</UiDialogTitle>
       <UiDialogDescription class="break-all">{{ description }}</UiDialogDescription>
     </UiDialogHeader>
+    <slot />
     <fieldset class="grid min-w-0 gap-4" :disabled="state.pending">
       <div v-if="state.result.setup" class="space-y-2">
         <p>{{ labels.setup }}</p>
@@ -124,7 +130,7 @@ function submit() {
         :disabled="state.pending"
         type="submit"
         :variant="command.action === 'deletion' ? 'destructive' : 'default'"
-        >{{ commandText(labels, command) }}</UiButton
+        >{{ deletion && byMail ? deletion.request : commandText(labels, command) }}</UiButton
       >
     </CustomDialogFooter>
   </form>

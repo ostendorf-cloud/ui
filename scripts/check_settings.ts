@@ -125,11 +125,12 @@ export async function checkSettings(page: Page, origin: string) {
   await expect(toggle).toBeDisabled()
   await expect(toggle).toBeChecked()
   await expect(main.getByText(english.success)).toBeVisible()
-  await button('Language').click()
+  await button('Language English').click()
   await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()
   await expect(main.locator('h1')).toHaveText(german.title)
+  await expect(page.getByRole('menu')).toHaveCount(0)
   for (const value of ['dark', 'light', 'system'] as const) {
-    await button(german.theme).press('Enter')
+    await main.getByRole('button', { name: new RegExp('^' + german.theme + ' ') }).press('Enter')
     await page.getByRole('menuitemradio', { name: german[value] }).press('Enter')
     await expect(page.locator('html')).toHaveAttribute('data-theme-preference', value)
   }
@@ -185,6 +186,12 @@ export async function checkSettings(page: Page, origin: string) {
   await expect(current).toHaveText('General')
   await expect(menu).toHaveCount(0)
 
+  await open('?deletion=general#delete')
+  await expect(current).toHaveText('General')
+  await expect(page.locator('#notes ~ #delete')).toHaveCount(1)
+  await button('Delete account').click()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await page.keyboard.press('Escape')
   await page.setViewportSize({ width: 360, height: 720 })
   await open('?groups=10#notifications')
   await expect(page.locator('#notifications')).toBeFocused()

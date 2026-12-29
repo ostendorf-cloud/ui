@@ -18,7 +18,13 @@ import type {
 } from './actions'
 
 export type Values = Partial<Record<Field, string>>
-export type Result = { challenge?: string; setup?: string; codes?: string[]; secret?: string }
+export type Result = {
+  mailSent?: boolean
+  challenge?: string
+  setup?: string
+  codes?: string[]
+  secret?: string
+}
 type Proof = Schema['CredentialProof']
 
 async function pages<T>(read: (cursor?: string) => Promise<{ items: T[]; next_cursor: string }>) {
@@ -32,7 +38,12 @@ async function pages<T>(read: (cursor?: string) => Promise<{ items: T[]; next_cu
   return items
 }
 
-export function operations(config: AccountConfig, signal: AbortSignal, withProfile = false) {
+export function operations(
+  config: AccountConfig,
+  signal: AbortSignal,
+  withProfile = false,
+  withDeletion = () => false,
+) {
   const api = accountClient(config, signal)
   const header = { Origin: location.origin }
   const params = { header }
@@ -91,6 +102,19 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
       ).data!,
     )
   }
+  const deletionPath = '/v1/accounts/current/deletion'
+  async function deletionStatus() {
+    try {
+      const { data } = await api.GET(deletionPath)
+      if (
+        typeof data?.email_confirmation_required === 'boolean' &&
+        typeof data.pending === 'boolean'
+      )
+        return data
+    } catch (error) {
+      if (!(error instanceof AccountError && [404, 405].includes(error.status))) throw error
+    }
+  }
   async function load(
     actions: AccountActions,
     onAccount?: (account: Schema['Account']) => void,
@@ -125,6 +149,7 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
             (await api.GET('/v1/accounts/current/api-keys', { params: { query: { cursor } } }))
               .data!,
         )
+      if (withDeletion() && actions.deletion !== false) snapshot.deletion = await deletionStatus()
       return snapshot
     } catch (error) {
       if (error instanceof AccountError && error.status === 401)
@@ -315,18 +340,25 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
         })
         break
       case 'deletion': {
-        const { response } = await api.POST('/v1/accounts/current/deletion', {
+        const { response, data } = await api.POST(deletionPath, {
           params,
           body: proof,
         })
-        if (response.status !== 202) throw new AccountError(0)
-        break
+        if (
+          response.status !== 202 ||
+          (withDeletion() && !['accepted', 'confirmation_pending'].includes(data?.status ?? ''))
+        )
+          throw new AccountError(0)
+        return { mailSent: data?.status === 'confirmation_pending' }
       }
     }
     return {}
   }
   return {
     load,
+    async withdrawDeletion() {
+      await api.DELETE(deletionPath, { params })
+    },
     run,
     verify,
     saveProfile,

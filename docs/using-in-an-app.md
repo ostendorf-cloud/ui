@@ -88,6 +88,62 @@ Names accept 1 to 100 Unicode code points after trimming and reject control char
 
 For a separate layout, call `useAccounts(config, () => labels.value, () => actions.value)` once in setup and share the returned state in that app. It loads on mount. Bind `choices` to the action list, call `choose` with the selected command, then `submit` or `dismiss`. Use `reload` after an external session change. Password change, sign-out and accepted deletion clear the account. After a password reset, the panel reloads the session because the link can belong to another account. The lower-level `accountClient(config)` supplies typed HTTP operations without the panel's action guards.
 
+### Account deletion
+
+Upgrade the UI first. Add `labels.accountDeletion`, translated consequences, and a dedicated link route. Then upgrade accounts-go to v0.6.0 with deletion enabled. The card stays hidden until the server reports its mode. Deletion without this label group is deprecated and will be removed no earlier than the minor release after this feature ships. An older panel using this UI still keeps the session when the server queues a link.
+
+Pass the same labels and `deletion` prop on the provider landing page. Map refusal reasons such as `last_owner` in `labels.problems`. Keep the account active until the server accepts deletion. An outstanding request can be withdrawn. The status has no expiry date in v0.6.0.
+
+Here the app supplies its translated account labels, mount configuration and export action.
+
+```vue
+<script setup lang="ts">
+import {
+  accountDeletionLabels,
+  useAccounts,
+  type AccountConfig,
+  type AccountLabels,
+} from '#ui/accounts'
+import { settingsLabels } from '#ui/settings'
+const props = defineProps<{ config: AccountConfig; labels: AccountLabels; consequences: string }>()
+const emit = defineEmits<{ export: [] }>()
+const locale = 'en-US'
+const labels = computed(() => ({ ...props.labels, accountDeletion: accountDeletionLabels[locale] }))
+const state = useAccounts(props.config, () => labels.value)
+const settings = settingsLabels[locale]
+const groups = [{ id: 'general', label: settings.general, cards: ['account', 'delete'] }]
+</script>
+<template>
+  <CustomSettingsPage :labels="settings" :groups="groups">
+    <template #account>
+      <CustomAccounts
+        :config="config"
+        :labels="labels"
+        :state="state"
+        :locale="locale"
+        :locales="[]"
+      />
+    </template>
+    <template #delete>
+      <CustomAccountDeletion
+        :state="state"
+        :labels="labels"
+        :locale="locale"
+        :consequences="consequences"
+      >
+        <template #export
+          ><UiButton type="button" @click="emit('export')">{{
+            settings.export
+          }}</UiButton></template
+        >
+      </CustomAccountDeletion>
+    </template>
+  </CustomSettingsPage>
+</template>
+```
+
+On the dedicated route, keep analytics and third-party scripts off the page. In setup get `const router = useRouter()`. On mount call `const link = await takeMailLink(router, 'deletion')` before rendering `CustomAccountDeletionPage` with that link, the configuration, labels and consequences. Release the caller's reference after mount. On `deleted`, clear cached data for the deleted account and reload the current session. Another person may be signed in on this device. See the [demo route](../.playground/app/pages/account-deletion.vue).
+
 ### Invitations and email sign-in
 
 Use accounts-go v0.4.0 for these features. Supply `labels.access` and `labels.invitations` in each language. See the [English and German labels](../.playground/app/accounts/labels.ts). The panel reads `email_sign_in` and `signup_mode` from the server. Existing accounts can sign in even when registration is closed. Email requests always show the same inbox notice. An unusable link needs a new request.

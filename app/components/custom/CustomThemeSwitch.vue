@@ -34,9 +34,10 @@ const options = computed(() => [
       <UiButton
         variant="ghost"
         :size="showName ? 'default' : 'icon'"
-        :aria-label="label"
+        :aria-label="showName ? undefined : label"
         :title="label"
       >
+        <span v-if="showName" class="sr-only">{{ label }}</span>
         <Sun class="theme-icon theme-icon-light" />
         <Moon class="theme-icon theme-icon-dark" />
         <Monitor class="theme-icon theme-icon-system" />

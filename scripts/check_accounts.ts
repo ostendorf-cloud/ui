@@ -63,6 +63,13 @@ export async function checkAccounts(page: Page) {
   await expect(button('Sign in')).toBeVisible()
   await mode.selectOption('kinds')
   await expect(button('Sign in with Google').locator('img').first()).toBeAttached()
+  await page.locator('#account-language').selectOption('de-DE')
+  await expect(page.getByRole('button', { name: 'Mit Google anmelden' })).toBeVisible()
+  await page.locator('#account-language').selectOption('en-US')
+  await mode.selectOption('legacy')
+  await open('Sign in with Example ID')
+  await expect(dialog.getByRole('heading')).toHaveText('Sign in with')
+  await close()
   await mode.selectOption('slow')
   await expect(panel.getByRole('status')).toHaveText('Please wait…')
   await expect(button('Sign in')).toHaveCount(0)
@@ -815,7 +822,10 @@ export async function checkProvider(page: Page, origin: string) {
       if (flow === 'deletion') {
         await expect(dialog.getByLabel('Current password')).toHaveCount(0)
         await expect(page.locator('details')).not.toContainText('POST accounts/current/deletion')
-        await page.keyboard.press('Escape')
+        await submit('Send link')
+        await expect(page).toHaveURL(home)
+        await button('Withdraw request').click()
+        await expect(button('Delete account')).toBeVisible()
       } else {
         if (flow === 'credential') {
           await expect(dialog.getByLabel('New password')).toHaveValue('')
@@ -1198,4 +1208,115 @@ export async function checkInvitations(page: Page) {
       await page.evaluate((value) => JSON.stringify(history.state).includes(value), fragment),
     ).toBe(false)
   }
+}
+
+export async function checkDeletion(page: Page, origin: string) {
+  await page.goto(origin + '/custom', { waitUntil: 'networkidle' })
+  await page.locator('#account-language').selectOption('en-US')
+  const demo = page.getByLabel('Account demo')
+  const dialog = page.getByRole('dialog')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const remove = button('Delete account')
+  const send = button('Send link')
+  const password = () => dialog.getByLabel('Current password').fill('demo-password')
+  const size = page.viewportSize()!
+  await page.setViewportSize({ width: 390, height: 800 })
+  await demo.selectOption('deleteMissing')
+  await expect(button('Profile')).toBeVisible()
+  await expect(remove).toHaveCount(0)
+  await demo.selectOption('deleteBlocked')
+  await expect(page.getByText('Transfer ownership first.', { exact: true })).toBeVisible()
+  await expect(remove).toHaveCount(0)
+  for (const mode of [
+    'deleteRefuse',
+    'deleteChange',
+    'deleteMail',
+    'deleteFactor',
+    'deleteMail',
+    'deleteNow',
+    'legacyMail',
+  ]) {
+    await demo.selectOption(mode)
+    await remove.press('Enter')
+    await expect(dialog).toHaveCount(1)
+    if (mode !== 'legacyMail') {
+      await expect(dialog).toContainText('All notes will be deleted.')
+      await expect(dialog.getByRole('link', { name: 'Export' })).toBeVisible()
+    }
+    const writes = page
+      .locator('details')
+      .getByText('POST accounts/current/deletion', { exact: true })
+    const before = await writes.count()
+    const now = mode === 'deleteNow' || mode === 'legacyMail'
+    if (mode === 'deleteNow') await expect(dialog).toContainText('deleted at once')
+    if (!now) await expect(dialog).toContainText('You get an email')
+    await password()
+    if (mode === 'deleteFactor') {
+      await dialog.getByRole('textbox', { name: 'Authenticator code' }).first().focus()
+      await page.keyboard.type('123456')
+    }
+    if (mode === 'deleteMail') await dialog.getByRole('combobox').selectOption('passkey')
+    await (now ? dialog.getByRole('button', { name: 'Delete account' }) : send).press('Enter')
+    if (mode === 'deleteRefuse' || mode === 'deleteChange') {
+      await expect(dialog.getByRole('status')).toContainText(
+        mode === 'deleteRefuse' ? 'Transfer ownership' : 'works differently',
+      )
+      if (mode === 'deleteChange') {
+        await expect(dialog).toContainText('deleted at once')
+        await expect(writes).toHaveCount(before)
+      }
+      await page.keyboard.press('Escape')
+      continue
+    }
+    await expect(dialog).toHaveCount(0)
+    if (now) {
+      await expect(button(mode === 'deleteNow' ? 'Sign in' : 'Profile')).toBeVisible()
+      continue
+    }
+    const waiting = page
+      .getByRole('status')
+      .filter({ hasText: 'We sent an email to reader@example.com' })
+    await expect(waiting).toBeFocused()
+    await button('Reload profile').click()
+    await expect(waiting).toBeVisible()
+    await button('Withdraw request').press('Enter')
+    await expect(remove).toBeVisible()
+  }
+  await expect(page.locator('details').filter({ hasText: 'Demo requests' })).not.toContainText(
+    'demo-password',
+  )
+  let visit = 0
+  const open = async (token: string) => {
+    await page.goto(origin + '/account-deletion?visit=' + ++visit + '#' + token, {
+      waitUntil: 'networkidle',
+    })
+    expect(new URL(page.url()).hash).toBe('')
+  }
+  const confirm = button('Delete account for good')
+  for (const token of ['', 'bad', ...['d', 'e', 'f', 'g', 'h'].map((x) => x.repeat(43))]) {
+    await open(token)
+    await expect(page.getByRole('main')).toContainText('no longer works')
+    await expect(confirm).toHaveCount(0)
+  }
+  await open('b'.repeat(43))
+  await confirm.click()
+  await expect(page.getByRole('main')).toContainText('Transfer ownership first.')
+  await expect(confirm).toBeEnabled()
+  await open('c'.repeat(43))
+  await button('Try again').click()
+  await expect(confirm).toBeVisible()
+  await open('a'.repeat(43))
+  await expect(page.getByText('linked@example.com')).toBeVisible()
+  await expect(page.locator('details')).not.toContainText('/confirm')
+  await confirm.evaluate((el) => {
+    el.click()
+    el.click()
+  })
+  await expect(page.getByRole('main').getByRole('status')).toBeFocused()
+  expect(
+    (await page.locator('details').textContent())?.match(/account-deletions\/confirm/g),
+  ).toHaveLength(1)
+  await page.goBack({ waitUntil: 'networkidle' })
+  await expect(page.getByText('linked@example.com')).toHaveCount(0)
+  await page.setViewportSize(size)
 }

@@ -3,7 +3,11 @@
 import { settingsLabels, type SettingsGroup } from '#ui/settings'
 import DemoAccounts from '../accounts/DemoAccounts.vue'
 import DemoAiSettings from '../ai-settings/DemoAiSettings.vue'
+import { useAccounts, accountDeletionLabels } from '#ui/accounts'
+import { english, german } from '../accounts/labels'
+import { fixture } from '../accounts/fixture'
 const route = useRoute()
+const generalDeletion = ref(route.query.deletion === 'general')
 const locale = ref(route.query.lang === 'de-DE' ? 'de-DE' : 'en-US')
 const de = computed(() => locale.value === 'de-DE')
 const labels = computed(() => settingsLabels[de.value ? 'de-DE' : 'en-US'])
@@ -12,6 +16,12 @@ const locales = [
   { name: 'English', code: 'en-US' },
   { name: 'Deutsch', code: 'de-DE' },
 ]
+const accountLabels = computed(() => ({
+  ...(de.value ? german : english),
+  accountDeletion: accountDeletionLabels[de.value ? 'de-DE' : 'en-US'],
+}))
+const config = fixture('deleteMail', [])
+const account = useAccounts(config, () => accountLabels.value)
 const count = ref(Number(route.query.groups ?? 2))
 const state = ref('ready')
 const allowed = ref(true)
@@ -80,9 +90,23 @@ const groups = computed<SettingsGroup[]>(() => {
     {
       id: 'data',
       label: l.data,
-      cards: count.value > 1 && allowed.value ? ['delete', 'export'] : [],
+      cards:
+        count.value > 1 && allowed.value
+          ? generalDeletion.value
+            ? ['export']
+            : ['delete', 'export']
+          : [],
     },
-    { id: 'general', label: l.general, cards: ['notifications', 'appearance', 'account'] },
+    {
+      id: 'general',
+      label: l.general,
+      cards: [
+        ...(generalDeletion.value ? ['delete', 'notes'] : []),
+        'notifications',
+        'appearance',
+        'account',
+      ],
+    },
     ...(count.value === 10 ? [{ id: 'ai', label: l.ai, cards: ['models'] }, ...extras.value] : []),
   ]
 })
@@ -129,8 +153,18 @@ const names = computed(() => ({
       "
       @retry="state = 'ready'"
     >
+      <template #notes><CustomSettingsCard :title="de ? 'Notizen' : 'Notes'" /></template>
       <template #account>
+        <CustomAccounts
+          v-if="generalDeletion"
+          :state="account"
+          :config="config"
+          :labels="accountLabels"
+          :locale="locale"
+          :locales="[]"
+        />
         <CustomSettingsAccount
+          v-else
           :labels="labels"
           :display-name="identity === 'none' ? '' : 'Robin Example'"
           :email="identity === 'both' ? 'robin@example.com' : undefined"
@@ -172,7 +206,17 @@ const names = computed(() => ({
         ><CustomSettingsExport :labels="labels" :actions="actions" @export="run"
       /></template>
       <template #delete="{ active }">
-        <UiDialog :open="active && confirm" @update:open="confirm = $event">
+        <CustomAccountDeletion
+          v-if="generalDeletion"
+          :state="account"
+          :labels="accountLabels"
+          :locale="locale"
+          :consequences="consequences"
+          ><template #export
+            ><UiButton type="button" @click="run('export')">{{ labels.export }}</UiButton></template
+          ></CustomAccountDeletion
+        >
+        <UiDialog v-else :open="active && confirm" @update:open="confirm = $event">
           <CustomSettingsDelete
             :labels="labels"
             :consequences="consequences"
@@ -235,6 +279,7 @@ const names = computed(() => ({
             <option v-for="item in ['both', 'name', 'none']" :key="item">{{ item }}</option>
           </select></label
         >
+        <label><input v-model="generalDeletion" type="checkbox" /> Delete in General</label>
         <label><input v-model="allowed" type="checkbox" /> Allow data</label>
         <label><input v-model="delayed" type="checkbox" /> Delay deletion card</label>
         <label><input v-model="expanded" type="checkbox" /> Expand account</label>

@@ -51,7 +51,12 @@ export function orderedGroups(groups: readonly SettingsGroup[]) {
           : group.id === 'data'
             ? ['export', 'delete']
             : []
-      const position = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length)
+      const position = (id: string) =>
+        id === 'delete' && group.id !== 'data'
+          ? order.length + 1
+          : order.includes(id)
+            ? order.indexOf(id)
+            : order.length
       return { ...group, cards: [...group.cards].sort((a, b) => position(a) - position(b)) }
     })
 }

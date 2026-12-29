@@ -118,6 +118,7 @@ export const english: AccountLabels = {
   emptyPasskeys: 'You have no passkeys.',
   signedOut: 'Signed out',
   problems: {
+    last_owner: 'Transfer ownership first.',
     oidc_stale: 'This request expired. Start again.',
     oidc_failed: 'The provider could not sign you in. Try again.',
     unauthorized: 'Check your credentials and try again.',
@@ -245,6 +246,7 @@ export const german: AccountLabels = {
   emptyPasskeys: 'Du hast keine Passkeys.',
   signedOut: 'Abgemeldet',
   problems: {
+    last_owner: 'Übertrage zuerst die Inhaberschaft.',
     oidc_stale: 'Die Anfrage ist abgelaufen. Starte sie erneut.',
     oidc_failed: 'Die Anmeldung beim Anbieter ist fehlgeschlagen. Versuche es erneut.',
     unauthorized: 'Prüfe deine Anmeldedaten und versuche es erneut.',

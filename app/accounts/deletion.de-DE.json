@@ -1,0 +1,15 @@
+{
+  "hint": "Lösche dein Konto und deine Daten endgültig.",
+  "byMail": "Du bekommst eine E-Mail mit einem Link. Dein Konto bleibt unverändert, bis du auf der Seite hinter dem Link bestätigst.",
+  "atOnce": "Du bekommst keine E-Mail zur Bestätigung. Dein Konto wird sofort gelöscht.",
+  "request": "Link senden",
+  "exportHint": "Exportiere zuerst deine Daten. Nach dem Löschen geht das nicht mehr.",
+  "changed": "Das Löschen läuft jetzt anders ab. Lies den Text oben und bestätige erneut.",
+  "sent": "Wir haben eine E-Mail an {email} gesendet. Dein Konto wird erst gelöscht, wenn du dort bestätigst.",
+  "expires": "Der Link gilt bis {date}.",
+  "withdraw": "Anfrage zurückziehen",
+  "withdrawn": "Du hast die Anfrage zurückgezogen. Dein Konto bleibt bestehen.",
+  "question": "Dieses Konto löschen?",
+  "confirm": "Konto endgültig löschen",
+  "invalid": "Dieser Link funktioniert nicht mehr. Wenn dein Konto noch besteht, melde dich an und fordere das Löschen erneut an."
+}

@@ -126,10 +126,12 @@ export type AccountLabels = Record<
     | 'sent',
     string
   >
+  accountDeletion?: import('./deletion').AccountDeletionLabels
   editor?: ProfileLabels
   problems: Record<string, string>
 }
 export type Snapshot = {
+  deletion?: Schema['DeletionStatus']
   offered: Schema['OfferedMethods']
   account?: ProfileAccount
   methods?: Schema['AccountMethods']
@@ -153,6 +155,7 @@ export function commands(
   mail?: string,
   access = false,
   invited = false,
+  withDeletion = false,
 ) {
   const list: Command[] = []
   const add = (action: Action, target?: string, detail?: string, subject?: string) =>
@@ -174,7 +177,7 @@ export function commands(
       add('signup')
     if (offered.password_reset) add('resetRequest')
     if (offered.passkey) add('passkey')
-    for (const p of offered.providers as (Schema['SignInProvider'] & { kind?: string })[])
+    for (const p of offered.providers)
       list.push({ action: 'provider', target: p.id, detail: p.display_name, kind: p.kind })
     return list.map((c) => Object.freeze(c))
   }
@@ -205,7 +208,8 @@ export function commands(
     change('create_api_key')
     for (const key of s.keys) add('revoke', key.id, [key.name, key.scope, key.id].join(' · '))
   }
-  if (actions.deletion !== false) change('deletion')
+  if (actions.deletion !== false && (!withDeletion || s.deletion?.pending === false))
+    change('deletion')
   return list.map((c) => Object.freeze(c))
 }
 

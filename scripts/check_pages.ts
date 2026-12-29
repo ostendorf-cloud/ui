@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-import {checkUserMenu} from './check_user_menu.ts'
+import { checkUserMenu } from './check_user_menu.ts'
 import { checkSettings } from './check_settings.ts'
 import { checkAiSettings } from './check_ai_settings.ts'
 import {
   checkInvitations,
   checkAccounts,
+  checkDeletion,
   checkMailHistory,
   checkProvider,
 } from './check_accounts.ts'
@@ -138,6 +139,7 @@ try {
         await checkInvitations(page)
         await checkMailHistory(page)
         await checkAccounts(page)
+        await checkDeletion(page, origin)
       }
     } catch (error) {
       report(`the check failed: ${error instanceof Error ? error.message : String(error)}`)

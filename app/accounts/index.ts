@@ -14,6 +14,7 @@ import {
 } from './actions'
 import { AccountError, type AccountConfig, type Schema } from './client'
 import { operations, type Result, type Values } from './operations'
+export { accountDeletionLabels, type AccountDeletionLabels } from './deletion'
 export { takeProviderReturn, type ProviderReturn } from './provider'
 
 export type { AccountConfig, Schema } from './client'
@@ -28,7 +29,7 @@ export type {
 } from './actions'
 
 export type MailLink = {
-  action: 'confirmEmail' | 'reset' | 'mailLogin' | 'invitation' | 'confirmation'
+  action: 'confirmEmail' | 'reset' | 'mailLogin' | 'invitation' | 'confirmation' | 'deletion'
   token: string
 }
 
@@ -47,7 +48,11 @@ export async function takeMailLink(
       const proof = token.slice(13)
       return validProof(proof) ? { action: 'confirmation', token: proof } : undefined
     }
-    if (['mailLogin', 'invitation', 'confirmation'].includes(action) && !validProof(token)) return
+    if (
+      ['mailLogin', 'invitation', 'confirmation', 'deletion'].includes(action) &&
+      !validProof(token)
+    )
+      return
     return { action, token }
   } catch {
     return
@@ -85,7 +90,9 @@ export function useAccounts(
   }
   const invitation = useInvitation(link, () => !!labels().invitations && !!labels().access)
   const invalidLogin = link?.action === 'mailLogin' && !validProof(link.token)
-  const mail = shallowRef(link?.action === 'invitation' || invalidLogin ? undefined : link)
+  const mail = shallowRef(
+    link?.action === 'invitation' || link?.action === 'deletion' || invalidLogin ? undefined : link,
+  )
   const accessNotice = ref<'inbox' | 'invalidMail'>()
   const combined = computed(
     () => invitation.active.value && snapshot.value?.offered.signup_mode !== 'closed',
@@ -135,6 +142,7 @@ export function useAccounts(
   const selected = shallowRef<Command>()
   const result = shallowRef<Result>({})
   const problem = shallowRef<unknown>()
+  const deletionNotice = ref<'changed' | 'withdrawn'>()
   const notice = ref<'success' | 'accepted' | 'invalidInput'>()
   const fresh = ref(false)
   const hasAccessLabels = computed(() => !!labels().access)
@@ -146,6 +154,7 @@ export function useAccounts(
           mail.value?.action,
           hasAccessLabels.value,
           combined.value,
+          !!labels().accountDeletion,
         )
       : [],
   )
@@ -168,11 +177,13 @@ export function useAccounts(
   const message = computed(() => {
     const l = labels()
     if (pending.value) return l.pending
+    if (deletionNotice.value && l.accountDeletion) return l.accountDeletion[deletionNotice.value]
     if (accessNotice.value && l.access) return l.access[accessNotice.value]
     if (profileIssue.value && l.editor) return l.editor[profileIssue.value]
     const e = problem.value
     if (e instanceof AccountError) {
       if (!e.status && (e.code === 'unsupported' || e.code === 'canceled')) return l[e.code]
+      if (e.reason) return Object.hasOwn(l.problems, e.reason) ? l.problems[e.reason] : e.reason
       if (e.code && Object.hasOwn(l.problems, e.code)) return l.problems[e.code]
     }
     if (e instanceof DOMException && ['NotAllowedError', 'AbortError'].includes(e.name))
@@ -245,6 +256,7 @@ export function useAccounts(
     expires = 0
     challenge = ''
     fresh.value = false
+    deletionNotice.value = undefined
     notice.value = undefined
     problem.value = undefined
   }
@@ -274,6 +286,7 @@ export function useAccounts(
         intent ? { ...config, returnTo: intent.destination } : config,
         controller.signal,
         !!labels().editor,
+        () => !!labels().accountDeletion,
       )
       const next = await api.load(actions())
       if (version !== generation) return
@@ -349,6 +362,33 @@ export function useAccounts(
     clear()
     leave()
   }
+  async function withdrawDeletion() {
+    const s = snapshot.value
+    if (
+      pending.value ||
+      !s?.account ||
+      !s.deletion?.pending ||
+      !labels().accountDeletion ||
+      actions().deletion === false
+    )
+      return
+    const version = generation
+    clear()
+    pending.value = true
+    try {
+      await api.withdrawDeletion()
+      if (version !== generation) return
+      snapshot.value = { ...s, deletion: { ...s.deletion, pending: false } }
+      deletionNotice.value = 'withdrawn'
+    } catch (error) {
+      if (version !== generation) return
+      if (error instanceof AccountError && error.status === 401)
+        await refreshSession(s.account.id, version)
+      if (version === generation) problem.value = error
+    } finally {
+      if (version === generation) pending.value = false
+    }
+  }
   async function submit(v: Values, method = 'recent') {
     const cmd = selected.value
     const s = snapshot.value
@@ -367,6 +407,7 @@ export function useAccounts(
     const factor =
       cmd.action === 'complete' || (cmd.proof && method !== 'recent' && s.methods?.totp_enabled)
     problem.value = undefined
+    deletionNotice.value = undefined
     notice.value = 'invalidInput'
     const passwordLength = v.newPassword && Array.from(v.newPassword).length
     if (
@@ -387,6 +428,7 @@ export function useAccounts(
       if (!v.currentPassword) return
       proof.current_password = v.currentPassword
     }
+    deletionNotice.value = undefined
     notice.value = undefined
     pending.value = true
     try {
@@ -394,31 +436,53 @@ export function useAccounts(
         clear()
         throw new AccountError(410, 'oidc_stale')
       }
-      if (verified.value) {
-        const current = await api.load(actions())
-        if (version !== generation) return
-        const matches = commands(current, actions()).filter(
-          (c) => c.proof === cmd.proof && c.target === cmd.target && c.subject === cmd.subject,
-        )
-        if (
-          current.account?.id !== s.account?.id ||
-          expires <= Date.now() ||
-          matches.length !== 1 ||
-          current.methods?.totp_enabled !== s.methods?.totp_enabled
-        ) {
-          clear()
-          throw new AccountError(410, 'oidc_stale')
-        }
-        proof.challenge = challenge
-        challenge = ''
-        verified.value = false
-      } else if (cmd.proof && method !== 'recent' && method !== 'password') {
+      if (!verified.value && cmd.proof && method !== 'recent' && method !== 'password') {
         proof.challenge = await api.verify(
           cmd,
           s.account?.id,
           method === 'passkey' ? undefined : method.slice(9),
         )
         if (version !== generation) return
+      }
+      // A passkey ceremony or a provider round trip may have outlived the displayed warning.
+      if (verified.value || (cmd.action === 'deletion' && labels().accountDeletion)) {
+        const current = await api.load(actions())
+        if (version !== generation) return
+        if (current.account?.id !== s.account?.id) {
+          clear()
+          snapshot.value = current
+          throw new AccountError(401)
+        }
+        if (
+          cmd.action === 'deletion' &&
+          labels().accountDeletion &&
+          (!current.deletion ||
+            current.deletion.pending ||
+            current.deletion.email_confirmation_required !==
+              s.deletion?.email_confirmation_required)
+        ) {
+          snapshot.value = current
+          selected.value = choices.value.find((c) => c.action === 'deletion')
+          if (!selected.value) clear()
+          deletionNotice.value = 'changed'
+          return
+        }
+        const matches = commands(current, actions()).filter(
+          (c) => c.proof === cmd.proof && c.target === cmd.target && c.subject === cmd.subject,
+        )
+        if (
+          (verified.value && expires <= Date.now()) ||
+          matches.length !== 1 ||
+          current.methods?.totp_enabled !== s.methods?.totp_enabled
+        ) {
+          clear()
+          throw new AccountError(410, 'oidc_stale')
+        }
+        if (verified.value) {
+          proof.challenge = challenge
+          challenge = ''
+          verified.value = false
+        }
       }
       const invited =
         invitation.active.value && ['provider', 'mailRequest', 'signup'].includes(cmd.action)
@@ -449,7 +513,8 @@ export function useAccounts(
         selected.value = { action: 'confirmTotp' }
         return
       }
-      const endsSession = ['logout', 'deletion', 'change_password'].includes(cmd.action)
+      const endsSession =
+        !response.mailSent && ['logout', 'deletion', 'change_password'].includes(cmd.action)
       if (cmd.action === mail.value?.action || endsSession) mail.value = undefined
       if (endsSession) {
         snapshot.value = { offered: s.offered, keys: [], passkeys: [] }
@@ -475,7 +540,7 @@ export function useAccounts(
         }
       }
       if (version !== generation) return
-      notice.value = cmd.action === 'deletion' ? 'accepted' : 'success'
+      notice.value = cmd.action === 'deletion' && !response.mailSent ? 'accepted' : 'success'
       if (!response.secret && !response.codes) leave()
     } catch (error) {
       if (version !== generation) return
@@ -498,7 +563,7 @@ export function useAccounts(
         clear()
         return
       }
-      if (method === 'verified' && selected.value) clear()
+      if (method === 'verified' && selected.value && cmd.action !== 'deletion') clear()
       if (!selected.value) {
         snapshot.value = undefined
       }
@@ -559,6 +624,7 @@ export function useAccounts(
       mail.value?.action === 'confirmation' ? mail.value.token : undefined,
     ),
     invitationAction,
+    withdrawDeletion,
     returning,
     verified,
     choices,

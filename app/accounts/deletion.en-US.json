@@ -1,0 +1,15 @@
+{
+  "hint": "Delete your account and your data for good.",
+  "byMail": "You get an email with a link. Your account stays as it is until you confirm on the page behind the link.",
+  "atOnce": "You get no email to confirm. Your account is deleted at once.",
+  "request": "Send link",
+  "exportHint": "Export your data first. After the deletion you can no longer do it.",
+  "changed": "The deletion now works differently. Read the text above and confirm again.",
+  "sent": "We sent an email to {email}. Your account is deleted only after you confirm there.",
+  "expires": "The link works until {date}.",
+  "withdraw": "Withdraw request",
+  "withdrawn": "You withdrew the request. Your account stays.",
+  "question": "Delete this account?",
+  "confirm": "Delete account for good",
+  "invalid": "This link no longer works. If your account still exists, sign in and request the deletion again."
+}

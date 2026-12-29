@@ -18,6 +18,7 @@ export class AccountError extends Error {
   constructor(
     public status: number,
     public code = '',
+    public reason = '',
   ) {
     super('Account request failed')
   }
@@ -29,6 +30,9 @@ export async function checkResponse(response: Response) {
   throw new AccountError(
     response.status,
     response.status !== 404 && typeof problem?.code === 'string' ? problem.code : '',
+    problem?.code === 'deletion_refused' && typeof problem.reason === 'string'
+      ? problem.reason
+      : '',
   )
 }
 

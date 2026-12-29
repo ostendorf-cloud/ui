@@ -22,9 +22,10 @@ const modelValue = defineModel<string>({ required: true })
       <UiButton
         variant="ghost"
         :size="showName ? 'default' : 'icon'"
-        :aria-label="label"
+        :aria-label="showName ? undefined : label"
         :title="label"
       >
+        <span v-if="showName" class="sr-only">{{ label }}</span>
         <CustomLocaleFlag :code="modelValue" />
         <span v-if="showName" :lang="modelValue">{{
           locales.find((item) => item.code === modelValue)?.name
