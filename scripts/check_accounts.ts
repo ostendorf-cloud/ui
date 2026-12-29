@@ -855,13 +855,19 @@ export async function checkProvider(page: Page, origin: string) {
   }
   scenario = 'credential'
   operation = 'unlink_oidc'
-  for (const [account, subject] of [
-    ['other', 'sample'],
-    ['01945000-1234-7001-8000-012345678901', 'missing'],
-    ['01945000-1234-7001-8000-012345678901', 'sample'],
-  ]) {
+  await page.evaluate(() => sessionStorage.setItem('demo-linked', 'yes'))
+  const tenant = 'https://login.microsoftonline.com/01945000-1234-7001-8000-012345678901/v2.0'
+  const staleIdentities = [
+    ['other', 'sample', tenant],
+    ['01945000-1234-7001-8000-012345678901', 'missing', tenant],
+    ['01945000-1234-7001-8000-012345678901', 'sample', 'https://other.invalid'],
+  ]
+  for (const [account, subject, issuer] of staleIdentities) {
     attempt = context.attempt
-    await seed({ ...context, flow: 'verify', action: operation, account, subject }, operation)
+    await seed(
+      { ...context, flow: 'verify', action: operation, account, subject, issuer },
+      operation,
+    )
     await expect(panel.getByRole('status')).toHaveText('This request expired. Start again.')
     await expect(dialog).toHaveCount(0)
     const displayName = panel.getByLabel('Display name', { exact: true })
@@ -871,7 +877,10 @@ export async function checkProvider(page: Page, origin: string) {
     await expect(displayName).toBeVisible()
     await clean()
   }
-  await page.evaluate(() => sessionStorage.removeItem('demo-flow'))
+  await page.evaluate(() => {
+    sessionStorage.removeItem('demo-linked')
+    sessionStorage.removeItem('demo-flow')
+  })
   const retryRefresh = async () => {
     await expect(panel.getByRole('status')).toHaveText('Request failed. Try again.')
     await button('Try again').click()
@@ -939,7 +948,7 @@ export async function checkProvider(page: Page, origin: string) {
   await expect(dialog).toHaveCount(0)
   expect(methods).toContain('POST')
   expect(methods).toContain('GET')
-  expect(reads).toBe(starts + 3)
+  expect(reads).toBe(starts + 1 + staleIdentities.length)
   expect(log.filter((entry) => entry.startsWith('exception '))).toEqual([])
   await clean()
 }
