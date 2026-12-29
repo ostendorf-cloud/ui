@@ -1,12 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import { Fingerprint, KeyRound } from '@lucide/vue'
-import light from '#ui/assets/providers/google-Light.png'
-import dark from '#ui/assets/providers/google-Dark.png'
-import black from '#ui/assets/providers/github-Black.svg'
-import white from '#ui/assets/providers/github-White.svg'
-import microsoft from '#ui/assets/providers/microsoft.svg'
-import keycloak from '#ui/assets/providers/keycloak.svg'
+import { Fingerprint } from '@lucide/vue'
 const props = defineProps<{
   providers: { id: string; name: string; kind?: string }[]
   label: string
@@ -14,18 +8,9 @@ const props = defineProps<{
   disabled?: boolean
 }>()
 defineEmits<{ choose: [id: string]; passkey: [] }>()
-// See the official branding pages in NOTICE. Images isolate SVG styles from the page CSP.
-// Apple's design resources do not grant redistribution rights.
-const logos = new Map([
-  ['google', [light, dark]],
-  ['github', [black, white]],
-  ['microsoft', [microsoft]],
-  ['keycloak', [keycloak]],
-])
 const buttons = computed(() =>
   props.providers.map((p) => ({
     ...p,
-    images: logos.get(p.kind ?? ''),
     text: props.label.includes('{provider}')
       ? props.label.replace('{provider}', () => p.name)
       : props.label + ' ' + p.name,
@@ -58,16 +43,7 @@ const buttons = computed(() =>
       }"
       @click="$emit('choose', p.id)"
     >
-      <template v-if="p.images"
-        ><img
-          v-for="(src, i) in p.images"
-          :key="src"
-          :src="src"
-          alt=""
-          class="size-5 shrink-0"
-          :class="i ? 'hidden dark:block' : p.images.length > 1 ? 'dark:hidden' : ''"
-      /></template>
-      <KeyRound v-else class="size-5" /><span class="[overflow-wrap:anywhere]">{{
+      <CustomProviderLogo :kind="p.kind" /><span class="[overflow-wrap:anywhere]">{{
         p.text
       }}</span></UiButton
     >

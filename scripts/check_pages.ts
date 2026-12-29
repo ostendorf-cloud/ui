@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import {
+  checkAccountManagement,
+  checkSettingsAccountManagement,
+} from '../tests/account-management.ts'
 import { checkUserMenu } from './check_user_menu.ts'
 import { checkCustomPageFrames, checkPageFrames } from './check_page_frames.ts'
 import { checkSettings } from './check_settings.ts'
@@ -151,7 +155,7 @@ const browser = await chromium.launch()
 try {
   for (const path of paths) {
     const report = (problem: string) => problems.push(`${path}: ${problem}`)
-    const context = await browser.newContext({ hasTouch: path === '/custom' })
+    const context = await browser.newContext({ hasTouch: path === '/custom', timezoneId: 'UTC' })
     const page = await context.newPage()
     await serve(page, origin)
     if (path === '/provider-return') {
@@ -197,7 +201,10 @@ try {
         await signedIn()
       }
       if (path === '/legal') await checkMobilePrivacy(page)
-      if (path === '/settings') await checkSettings(page, origin)
+      if (path === '/settings') {
+        await checkSettings(page, origin)
+        await checkSettingsAccountManagement(page, origin)
+      }
       if (path === '/page-frames') await checkPageFrames(page, origin)
       if (path === '/custom') {
         await checkCustomPageFrames(page)
@@ -210,6 +217,7 @@ try {
         await checkAccounts(page)
         await checkMobile(page)
         await checkDeletion(page, origin)
+        await checkAccountManagement(page, origin)
       }
     } catch (error) {
       report(`the check failed: ${error instanceof Error ? error.message : String(error)}`)

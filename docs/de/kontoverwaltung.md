@@ -1,0 +1,11 @@
+# Profil, Anmeldedienste und Sitzungen
+
+Mit accounts-go ab v0.8.0 kannst du Vor- und Nachname getrennt bearbeiten lassen, Links zu verknüpften Anmeldediensten anzeigen und App-Sitzungen im Browser verwalten.
+
+1. Ergänze `labels.editor.names` um die übersetzten Feldnamen und Beschriftungen zum Löschen. Mit `labels.editor` allein bearbeitet man weiterhin nur den Anzeigenamen. Die Anzeige verwendet zuerst den Anzeigenamen, dann Vor- und Nachname und zuletzt die E-Mail-Adresse. Eine Änderung betrifft nur die übergebenen Felder. Mit `null` löschst du den gespeicherten Wert des Felds.
+2. Setze `labels.manageProvider` etwa auf `Konto bei {provider} verwalten`. Wenn accounts-go für ein verknüpftes Konto eine gültige HTTPS-Adresse liefert, zeigt die App den Link neben den lokalen Kontoaktionen.
+3. Ergänze `labels.sessions` und übergib die aktive Sprache als `locale`. Die Liste markiert die aktuelle Sitzung und zeigt die Zeiten in der Zeitzone des Browsers. Weitere Seiten lassen sich bei Bedarf laden.
+4. Verwende die Bedienelemente einmal in `CustomAccounts` oder über `management="{ state, labels, locale }"` in `CustomSettingsAccount`. Übergib den gemeinsamen Zustand aus `useAccounts`.
+5. Leere beim Ereignis `logout-all` den Cache des Kontos und aktualisiere die App-Oberfläche. Das Ereignis folgt erst, wenn der Server alle App-Sitzungen einschließlich der aktuellen beendet hat.
+
+Die [Vorschau](../../.playground/app/accounts/labels.ts) enthält die Beschriftungen für Deutsch und Englisch. Das [englische Beispiel](../using-in-an-app.md#profile-names-providers-and-sessions) zeigt die Übergabe an die Einstellungskarte.

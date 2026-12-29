@@ -254,3 +254,67 @@ export const german: AccountLabels = {
     invalid: 'Prüfe den Code und versuche es erneut.',
   },
 }
+
+export function managementLabels(locale: string) {
+  const de = locale.startsWith('de')
+  const labels = de ? german : english
+  return {
+    ...labels,
+    editor: labels.editor && {
+      ...labels.editor,
+      names: de
+        ? {
+            firstName: 'Vorname',
+            lastName: 'Nachname',
+            clearFirstName: 'Vorname löschen',
+            clearLastName: 'Nachname löschen',
+          }
+        : {
+            firstName: 'First name',
+            lastName: 'Last name',
+            clearFirstName: 'Clear first name',
+            clearLastName: 'Clear last name',
+          },
+    },
+    manageProvider: de ? 'Konto bei {provider} verwalten' : 'Manage {provider} account',
+    sessions: de
+      ? {
+          heading: 'Aktive Sitzungen',
+          created: 'Beginn',
+          lastUsed: 'Zuletzt verwendet',
+          expires: 'Läuft ab',
+          current: 'Aktuelle Sitzung',
+          loading: 'Sitzungen werden geladen…',
+          empty: 'Es gibt keine aktiven Sitzungen.',
+          more: 'Weitere Sitzungen laden',
+          retry: 'Sitzungen erneut laden',
+          loadError: 'Die Sitzungen konnten nicht geladen werden.',
+          logoutAll: 'Überall abmelden',
+          confirm: 'Alle Sitzungen beenden',
+          consequences: 'Alle Sitzungen in dieser App enden, auch diese Sitzung.',
+          cancel: 'Abbrechen',
+          loggingOut: 'Sitzungen werden beendet…',
+          logoutError: 'Die Sitzungen konnten nicht beendet werden. Versuche es erneut.',
+          loggedOut: 'Alle Sitzungen wurden beendet.',
+        }
+      : {
+          heading: 'Active sessions',
+          created: 'Started',
+          lastUsed: 'Last used',
+          expires: 'Expires',
+          current: 'Current session',
+          loading: 'Loading sessions…',
+          empty: 'There are no active sessions.',
+          more: 'Load more sessions',
+          retry: 'Retry loading sessions',
+          loadError: 'Could not load sessions.',
+          logoutAll: 'Sign out everywhere',
+          confirm: 'End all sessions',
+          consequences: 'This will end all sessions in this app, including this one.',
+          cancel: 'Cancel',
+          loggingOut: 'Ending sessions…',
+          logoutError: 'Could not end sessions. Try again.',
+          loggedOut: 'All sessions ended.',
+        },
+  } satisfies AccountLabels
+}

@@ -1,0 +1,110 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<script setup lang="ts">
+import type { AccountState, SessionLabels } from '#ui/accounts'
+const props = defineProps<{ state: AccountState; labels: SessionLabels; locale: string }>()
+const id = useId()
+const confirm = ref(false)
+const heading = ref<HTMLElement>()
+const confirmButton = ref<{ $el: HTMLElement }>()
+const failed = ref(false)
+const loggingOut = ref(false)
+const busy = computed(
+  () =>
+    props.state.pending ||
+    !!props.state.selected ||
+    !!(props.state.result.secret || props.state.result.codes),
+)
+const formatter = computed(
+  () => new Intl.DateTimeFormat(props.locale, { dateStyle: 'medium', timeStyle: 'short' }),
+)
+const times = ['created_at', 'last_used_at', 'expires_at'] as const
+const labelsByTime = {
+  created_at: 'created',
+  last_used_at: 'lastUsed',
+  expires_at: 'expires',
+} as const
+function format(value: string) {
+  const time = Date.parse(value)
+  return Number.isFinite(time) ? formatter.value.format(time) : ''
+}
+onMounted(() => {
+  const sessions = props.state.sessions
+  if (!sessions?.items && !sessions?.failed) void sessions?.load()
+})
+async function loadMore() {
+  const sessions = props.state.sessions
+  await sessions?.load()
+  if (sessions && !sessions.more && !sessions.failed) heading.value?.focus()
+}
+function open(value: boolean) {
+  if (loggingOut.value) return
+  confirm.value = value
+  failed.value = false
+}
+async function logout() {
+  if (!confirm.value || loggingOut.value || busy.value) return
+  failed.value = false
+  loggingOut.value = true
+  const success = await props.state.logoutAll()
+  loggingOut.value = false
+  if (success) confirm.value = false
+  else {
+    failed.value = true
+    await nextTick()
+    confirmButton.value?.$el.focus()
+  }
+}
+</script>
+<template>
+  <section v-if="state.sessions" class="grid min-w-0 gap-2" :aria-labelledby="id">
+    <h3 :id="id" ref="heading" tabindex="-1" class="font-medium">{{ labels.heading }}</h3>
+    <p v-if="state.sessions.pending" role="status">{{ labels.loading }}</p>
+    <p v-else-if="state.sessions.failed" role="alert">{{ labels.loadError }}</p>
+    <p v-else-if="state.sessions.items?.length === 0" role="status">{{ labels.empty }}</p>
+    <ul v-if="state.sessions.items?.length" class="grid gap-2">
+      <li v-for="(session, i) in state.sessions.items" :key="i" class="rounded-md border p-3">
+        <p v-if="session.current" class="font-medium">{{ labels.current }}</p>
+        <dl class="text-sm">
+          <div v-for="key in times" :key="key" class="flex flex-wrap gap-x-2">
+            <dt class="text-muted-foreground">{{ labels[labelsByTime[key]] }}</dt>
+            <dd>
+              <time :datetime="session[key]">{{ format(session[key]) }}</time>
+            </dd>
+          </div>
+        </dl>
+      </li>
+    </ul>
+    <div class="flex flex-wrap gap-2">
+      <UiButton
+        v-if="state.sessions.more || state.sessions.failed"
+        variant="outline"
+        :disabled="busy || state.sessions.pending"
+        @click="loadMore"
+        >{{ state.sessions.failed ? labels.retry : labels.more }}</UiButton
+      >
+      <UiAlertDialog :open="confirm" @update:open="open">
+        <UiAlertDialogTrigger as-child>
+          <UiButton variant="outline" :disabled="busy">{{ labels.logoutAll }}</UiButton>
+        </UiAlertDialogTrigger>
+        <UiAlertDialogContent>
+          <UiAlertDialogHeader>
+            <UiAlertDialogTitle>{{ labels.logoutAll }}</UiAlertDialogTitle>
+            <UiAlertDialogDescription>{{ labels.consequences }}</UiAlertDialogDescription>
+          </UiAlertDialogHeader>
+          <p v-if="loggingOut" role="status">{{ labels.loggingOut }}</p>
+          <p v-else-if="failed" role="alert">{{ labels.logoutError }}</p>
+          <UiAlertDialogFooter>
+            <UiAlertDialogCancel :disabled="loggingOut">{{ labels.cancel }}</UiAlertDialogCancel>
+            <UiButton
+              ref="confirmButton"
+              variant="destructive"
+              :disabled="busy || loggingOut"
+              @click="logout"
+              >{{ labels.confirm }}</UiButton
+            >
+          </UiAlertDialogFooter>
+        </UiAlertDialogContent>
+      </UiAlertDialog>
+    </div>
+  </section>
+</template>

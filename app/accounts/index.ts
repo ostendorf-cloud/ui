@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { useInvitation, validProof } from './invitation'
+import { useSessionPages } from './management'
 import type { ProviderReturn } from './provider'
 import type { Router } from 'vue-router'
 import { toRaw, computed, ref, shallowRef, onMounted, onUnmounted, watch, reactive } from 'vue'
@@ -15,7 +16,12 @@ import {
 import { hostCall, AccountError, type AccountConfig, type Schema } from './client'
 import { hostAction, operations, type Result, type Values } from './operations'
 export { accountDeletionLabels, type AccountDeletionLabels } from './deletion'
-export { matchesProviderReturnPath, takeProviderReturn, type ProviderReturn } from './provider'
+export {
+  matchesProviderReturnPath,
+  providerAccountUrl,
+  takeProviderReturn,
+  type ProviderReturn,
+} from './provider'
 
 export type { AccountConfig, MobileConfig, Schema } from './client'
 export { accountClient, accountHeader } from './client'
@@ -26,6 +32,7 @@ export type {
   ProfileAccount,
   ProfileLabels,
   ProfileChange,
+  SessionLabels,
 } from './actions'
 
 export type MailLink = {
@@ -168,7 +175,7 @@ export function useAccounts(
   const result = shallowRef<Result>({})
   const problem = shallowRef<unknown>()
   const deletionNotice = ref<'changed' | 'withdrawn' | 'withdrawFailed'>()
-  const notice = ref<'success' | 'accepted' | 'invalidInput'>()
+  const notice = ref<'success' | 'accepted' | 'invalidInput' | 'logoutAll'>()
   const fresh = ref(false)
   const hasAccessLabels = computed(() => !!labels().access)
   const hasDeletionLabels = computed(() => !!labels().accountDeletion)
@@ -199,6 +206,45 @@ export function useAccounts(
       ...providers.map((p) => ({ id: 'provider:' + p.id, label: p.display_name })),
     ]
   })
+  const sessions = config.mobile
+    ? undefined
+    : useSessionPages(
+        () => snapshot.value?.account?.id,
+        (cursor) => api.sessions(cursor),
+      )
+  const logoutAllCount = ref(0)
+  async function logoutAll() {
+    const s = snapshot.value
+    if (
+      !sessions ||
+      !s?.account ||
+      pending.value ||
+      returning.value ||
+      selected.value ||
+      result.value.secret ||
+      result.value.codes
+    )
+      return false
+    const version = generation
+    clear()
+    pending.value = true
+    try {
+      await api.logoutAll()
+      if (version !== generation || snapshot.value?.account?.id !== s.account.id) return false
+      invitation.forget()
+      mail.value = undefined
+      snapshot.value = { offered: s.offered, keys: [], passkeys: [] }
+      notice.value = 'logoutAll'
+      logoutAllCount.value++
+      return true
+    } catch (error) {
+      if (version === generation && error instanceof AccountError && error.status === 401)
+        await refreshSession(s.account.id, version)
+      return false
+    } finally {
+      if (version === generation) pending.value = false
+    }
+  }
   const profileIssue = ref<'invalidName' | 'invalidPicture' | 'large'>()
   const message = computed(() => {
     const l = labels()
@@ -215,6 +261,7 @@ export function useAccounts(
     }
     if (e instanceof DOMException && ['NotAllowedError', 'AbortError'].includes(e.name))
       return l.canceled
+    if (notice.value === 'logoutAll') return l.sessions?.loggedOut ?? l.success
     return e ? l.error : notice.value ? l[notice.value] : ''
   })
   const closed = ref(false)
@@ -296,7 +343,7 @@ export function useAccounts(
           if (version !== generation) return false
         }
         if (error.code === 'invalid' || error.code === 'media')
-          profileIssue.value = 'name' in change ? 'invalidName' : 'invalidPicture'
+          profileIssue.value = 'picture' in change ? 'invalidPicture' : 'invalidName'
         if (error.code === 'large') profileIssue.value = 'large'
       }
       problem.value = error
@@ -806,6 +853,9 @@ export function useAccounts(
     dismiss,
     submit,
     saveProfile,
+    sessions,
+    logoutAll,
+    logoutAllCount,
   })
 }
 export type AccountState = ReturnType<typeof useAccounts>

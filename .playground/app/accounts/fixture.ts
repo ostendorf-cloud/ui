@@ -22,6 +22,9 @@ const page = (items: unknown[]) => ({ items, next_cursor: '' })
 export function fixture(mode: string, requests: string[]): AccountConfig {
   const alternate = { id: 'alternate', display_name: 'Alternate ID' }
   const mobile = mode.startsWith('mobile')
+  const extended = mode.startsWith('sessions')
+  let sessionReads = 0
+  let logoutAttempts = 0
   const deletion = mobile || mode.startsWith('delete') || mode === 'legacyMail'
 
   let pageCount = 0
@@ -32,32 +35,36 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   const scenario = redirect ? sessionStorage.getItem('demo-flow') : null
   let failWithdrawal = mode === 'deleteFactor'
   let waiting = scenario === 'waiting'
-  let signed = (deletion && mode !== 'mobileLogin') || (!!scenario && scenario !== 'login'),
+  let signed =
+      extended || (deletion && mode !== 'mobileLogin') || (!!scenario && scenario !== 'login'),
     totp = mode === 'deleteFactor' || (server && scenario === 'change_password'),
     passkey = deletion || mode === 'mixed',
     failed = false
-  if (deletion && !mobile) document.cookie = 'demo-csrf=0; SameSite=Strict; Path=/'
+  if ((deletion || extended) && !mobile) document.cookie = 'demo-csrf=0; SameSite=Strict; Path=/'
   const linked = deletion || (redirect && sessionStorage.getItem('demo-linked') === 'yes')
   const subjects = new Set(
-    mode === 'mixed'
-      ? ['sample', 'second']
-      : mode === 'deleteFactor'
-        ? ['alternate', 'sample']
-        : linked
-          ? ['sample']
-          : [],
+    extended
+      ? ['sample', 'unsafe', 'missing']
+      : mode === 'mixed'
+        ? ['sample', 'second']
+        : mode === 'deleteFactor'
+          ? ['alternate', 'sample']
+          : linked
+            ? ['sample']
+            : [],
   )
   let keys: { id: string; name: string; scope: string }[] = []
   let picture: Blob | undefined
   let invitationFailures = 0
   let rejected = false
-  const profile = {
+  const profile: Schema['Profile'] = {
     account_id: account.id,
     email: account.email,
-    display_name: null as string | null,
-    picture_version: null as string | null,
+    display_name: null,
+    picture_version: null,
+    ...(extended && { first_name: 'Ada', last_name: 'Example' }),
   }
-  if (mode === 'mobileLogin') {
+  if (mode === 'mobileLogin' || extended) {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 2
     picture = new Blob(
@@ -293,6 +300,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         return result
       }
       const protectedWrite =
+        route === 'POST sessions/logout-all' ||
         route === 'POST invitations' ||
         route === 'POST invitations/accept' ||
         route.startsWith('DELETE invitations/') ||
@@ -468,10 +476,20 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             rejected = true
             return problem(400, 'invalid')
           }
-          const name = body.display_name
-          if (name !== null && (typeof name !== 'string' || !displayName(name)))
+          const names = ['display_name', 'first_name', 'last_name'] as const
+          const supplied = Object.keys(body)
+          if (!supplied.length || supplied.some((key) => !names.some((field) => field === key)))
             return problem(400, 'invalid')
-          profile.display_name = name === null ? null : displayName(name)!
+          const changes: Partial<Schema['Profile']> = {}
+          for (const key of names) {
+            if (!(key in body)) continue
+            const name = body[key]
+            if (name !== null && (typeof name !== 'string' || !displayName(name)))
+              return problem(400, 'invalid')
+            changes[key] = name === null ? null : displayName(name)!
+          }
+          if (extended) requests.push('Profile fields ' + supplied.join(', '))
+          Object.assign(profile, changes)
           if (mode === 'profileSlow') {
             await new Promise((resolve) => setTimeout(resolve, 900))
             return json(profile)
@@ -514,8 +532,9 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             signup: !limited && policy === 'open',
             password_reset: !only && !limited,
             passkey: mode === 'passkeyOnly' || (!only && !limited),
-            providers:
-              mode === 'providerOnly'
+            providers: extended
+              ? [...brands, provider]
+              : mode === 'providerOnly'
                 ? [{ ...provider, display_name: 'Google', kind: 'google' }]
                 : mode === 'branded'
                   ? brands
@@ -527,6 +546,35 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
                         ? [alternate, provider]
                         : [provider],
           })
+        case 'GET sessions': {
+          if (!extended || !signed) return problem(401, 'unauthorized')
+          await new Promise((resolve) => setTimeout(resolve, 250))
+          if (mode === 'sessionsEmpty') return json(page([]))
+          const cursor = new URL(request.url).searchParams.get('cursor')
+          if (cursor && cursor !== 'a'.repeat(64)) return problem(400, 'invalid')
+          if (mode === 'sessionsRetry' && cursor && ++sessionReads === 1)
+            return problem(500, 'internal')
+          const day = cursor ? '10' : '12'
+          return json({
+            items: [
+              {
+                created_at: `2026-12-${day}T08:30:00Z`,
+                last_used_at: `2026-12-${day}T12:15:00Z`,
+                expires_at: '2027-01-02T08:30:00Z',
+                current: !cursor,
+              },
+            ],
+            next_cursor: cursor ? '' : 'a'.repeat(64),
+          })
+        }
+        case 'POST sessions/logout-all':
+          if (!extended || !signed) return problem(401, 'unauthorized')
+          if (request.body) return problem(400, 'invalid')
+          await new Promise((resolve) => setTimeout(resolve, 250))
+          if (mode === 'sessionsRetry' && ++logoutAttempts === 1) return problem(500, 'internal')
+          signed = false
+          document.cookie = 'demo-csrf=; Max-Age=0; Path=/'
+          return empty()
         case 'GET sessions/current':
           return signed ? json(account) : problem(401, 'unauthorized')
         case 'GET accounts/current/sign-in-methods':
@@ -543,6 +591,10 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             identities: page(
               Array.from(subjects, (subject) => ({
                 provider: subject === 'alternate' ? alternate : provider,
+                ...(extended &&
+                  subject === 'sample' && { account_url: 'https://example.com/account' }),
+                ...(extended &&
+                  subject === 'unsafe' && { account_url: 'http://example.com/account' }),
                 subject,
                 issuer: redirect || subject === 'second' ? issuer : undefined,
                 email: account.email,

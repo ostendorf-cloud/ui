@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { ref, shallowRef, watch, onUnmounted, reactive } from 'vue'
+import { computed, ref, shallowRef, watch, onUnmounted, reactive } from 'vue'
 import { AccountError, type AccountConfig, type Schema } from './client'
 import { operations } from './operations'
 
@@ -136,4 +136,45 @@ export function useManagement(
     run,
     copy,
   })
+}
+
+export function useSessionPages(
+  accountId: () => string | undefined,
+  read: (cursor?: string) => Promise<Schema['SessionPage']>,
+) {
+  const items = shallowRef<Schema['SessionInfo'][]>()
+  const pending = ref(false)
+  const failed = ref(false)
+  const cursor = ref('')
+  const seen = new Set<string>()
+  let generation = 0
+  function reset() {
+    generation++
+    items.value = undefined
+    cursor.value = ''
+    pending.value = failed.value = false
+    seen.clear()
+  }
+  watch(accountId, reset, { flush: 'sync' })
+  onUnmounted(reset)
+  async function load() {
+    if (!accountId() || pending.value || (items.value && !cursor.value)) return
+    const version = generation
+    pending.value = true
+    failed.value = false
+    try {
+      const page = await read(cursor.value || undefined)
+      if (version !== generation) return
+      if (typeof page.next_cursor !== 'string' || seen.has(page.next_cursor))
+        throw new AccountError(0)
+      if (page.next_cursor) seen.add(page.next_cursor)
+      items.value = [...(items.value ?? []), ...page.items]
+      cursor.value = page.next_cursor
+    } catch {
+      if (version === generation) failed.value = true
+    } finally {
+      if (version === generation) pending.value = false
+    }
+  }
+  return reactive({ items, pending, failed, more: computed(() => !!cursor.value), load })
 }

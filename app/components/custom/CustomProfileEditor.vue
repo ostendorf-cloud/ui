@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import type { AccountState, ProfileLabels, ProfileAccount } from '#ui/accounts'
-import { displayName } from '#ui/accounts/actions'
+import { displayName, profileName } from '#ui/accounts/actions'
 import { decodePicture, drawCrop } from '#ui/accounts/picture'
 const props = defineProps<{
   account: ProfileAccount
@@ -10,27 +10,78 @@ const props = defineProps<{
   cancel: string
 }>()
 const id = useId()
-const name = ref(props.account.displayName ?? '')
-const invalid = ref(false)
-const nameInput = ref<{ $el: HTMLInputElement }>()
+type Name = 'displayName' | 'firstName' | 'lastName'
+const names = reactive({ displayName: '', firstName: '', lastName: '' })
+const invalid = ref<Name>()
+const submitted = ref<Name>()
+const fields = computed(
+  () =>
+    [
+      {
+        key: 'displayName',
+        label: props.labels.name,
+        clear: props.labels.clear,
+        autocomplete: 'nickname',
+      },
+      ...(props.labels.names
+        ? ([
+            {
+              key: 'firstName',
+              label: props.labels.names.firstName,
+              clear: props.labels.names.clearFirstName,
+              autocomplete: 'given-name',
+            },
+            {
+              key: 'lastName',
+              label: props.labels.names.lastName,
+              clear: props.labels.names.clearLastName,
+              autocomplete: 'family-name',
+            },
+          ] as const)
+        : []),
+    ] as const,
+)
+for (const key of ['displayName', 'firstName', 'lastName'] as const) {
+  watch(
+    () => props.account[key],
+    (value) => {
+      names[key] = value ?? ''
+    },
+    { immediate: true },
+  )
+}
+const identity = computed(() => profileName(props.account) || props.account.email)
 function editName() {
-  invalid.value = false
+  invalid.value = undefined
   if (props.state.profileIssue === 'invalidName') props.state.dismiss()
 }
-function resetName() {
-  name.value = props.account.displayName ?? ''
-  invalid.value = false
-  nameInput.value?.$el.focus()
+function focusName(key: Name) {
+  document.getElementById(id + '-' + key)?.focus()
 }
-async function saveName(clear = false) {
-  const value = clear ? null : displayName(name.value)
-  invalid.value = value === undefined
+function resetName(key: Name) {
+  names[key] = props.account[key] ?? ''
+  invalid.value = undefined
+  focusName(key)
+}
+async function saveName(key: Name, clear = false) {
+  submitted.value = key
+  const value = clear ? null : displayName(names[key])
+  invalid.value = value === undefined ? key : undefined
   if (value === undefined) {
-    nameInput.value?.$el.focus()
+    focusName(key)
     return
   }
-  if (await props.state.saveProfile({ name: value })) resetName()
-  else nameInput.value?.$el.focus()
+  if (!clear && props.labels.names && value === props.account[key]) return
+  const change =
+    key === 'displayName'
+      ? { name: value }
+      : key === 'firstName'
+        ? { firstName: value }
+        : { lastName: value }
+  const saved = await props.state.saveProfile(change)
+  await nextTick()
+  if (saved) resetName(key)
+  else focusName(key)
 }
 const picker = ref<{ $el: HTMLInputElement }>()
 const canvas = ref<HTMLCanvasElement>()
@@ -87,34 +138,51 @@ async function savePicture(remove = false) {
     <div class="flex items-center gap-3">
       <CustomAvatar
         :account-id="account.id"
-        :identity="account.displayName || account.email"
+        :identity="identity"
         :picture-url="account.pictureUrl"
         decorative
         class="size-14"
       />
-      <span class="break-all">{{ account.displayName || account.email }}</span>
+      <span class="break-all">{{ identity }}</span>
     </div>
-    <form class="grid min-w-0 gap-2" @submit.prevent="saveName()">
-      <UiLabel :for="id">{{ labels.name }}</UiLabel>
+    <form
+      v-for="field in fields"
+      :key="field.key"
+      class="grid min-w-0 gap-2"
+      @submit.prevent="saveName(field.key)"
+    >
+      <UiLabel :for="id + '-' + field.key">{{ field.label }}</UiLabel>
       <UiInput
-        :id="id"
-        ref="nameInput"
-        v-model="name"
+        :id="id + '-' + field.key"
+        v-model="names[field.key]"
         :disabled="state.pending"
+        :autocomplete="field.autocomplete"
         :aria-describedby="id + '-hint'"
-        :aria-invalid="invalid || state.profileIssue === 'invalidName'"
+        :aria-invalid="
+          invalid === field.key || (state.profileIssue === 'invalidName' && submitted === field.key)
+        "
         @input="editName"
       />
-      <p :id="id + '-hint'" class="text-sm text-muted-foreground">{{ labels.hint }}</p>
-      <p v-if="invalid" role="alert">{{ labels.invalidName }}</p>
+      <p
+        v-if="field.key === 'displayName'"
+        :id="id + '-hint'"
+        class="text-sm text-muted-foreground"
+      >
+        {{ labels.hint }}
+      </p>
+      <p v-if="invalid === field.key" role="alert">{{ labels.invalidName }}</p>
       <div class="flex flex-wrap gap-2">
-        <UiButton type="submit">{{ labels.saveName }}</UiButton>
         <UiButton
-          v-if="account.displayName"
+          type="submit"
+          :disabled="!!labels.names && names[field.key] === (account[field.key] ?? '')"
+          >{{ labels.saveName }}</UiButton
+        >
+        <UiButton
+          v-if="account[field.key]"
           type="button"
           variant="outline"
-          @click="saveName(true)"
-          >{{ labels.clear }}</UiButton
+          @click="saveName(field.key, true)"
+          >{{ field.clear }}</UiButton
         >
         <UiButton
           type="button"
@@ -122,7 +190,7 @@ async function savePicture(remove = false) {
           @click="
             () => {
               state.dismiss()
-              resetName()
+              resetName(field.key)
             }
           "
           >{{ cancel }}</UiButton

@@ -23,6 +23,17 @@ const key = (config: AccountConfig) =>
   'accounts:provider:' + new URL(config.mount, location.origin).pathname.replace(/\/+$/, '')
 const attempts = new Map<string, symbol>()
 
+export function providerAccountUrl(value: unknown) {
+  if (
+    typeof value !== 'string' ||
+    !/^https:\/\/[^/\s?#@]+(?=[/?#]|$)/i.test(value) ||
+    /[\\\p{Cc}\s]/u.test(value)
+  )
+    return
+  const url = URL.parse(value)
+  if (url?.protocol === 'https:' && url.hostname && !url.username && !url.password) return url.href
+}
+
 export function matchesProviderReturnPath(pathname: string, configuredPath: string) {
   return (
     pathname === configuredPath || (configuredPath !== '/' && pathname === configuredPath + '/')

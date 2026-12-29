@@ -41,6 +41,14 @@ export function displayName(raw: string) {
     ? value
     : undefined
 }
+export function profileName(account: {
+  displayName?: string
+  firstName?: string | null
+  lastName?: string | null
+}) {
+  return account.displayName || [account.firstName, account.lastName].filter(Boolean).join(' ')
+}
+
 export type ProfileLabels = Record<
   | 'name'
   | 'hint'
@@ -58,13 +66,39 @@ export type ProfileLabels = Record<
   | 'invalidPicture'
   | 'large',
   string
->
+> & { names?: Record<'firstName' | 'lastName' | 'clearFirstName' | 'clearLastName', string> }
 export type ProfileAccount = Schema['Account'] & {
   displayName?: string
+  firstName?: string | null
+  lastName?: string | null
   pictureUrl?: string
   pictureVersion?: string
 }
-export type ProfileChange = { name: string | null } | { picture: Blob | null }
+type NameChange = { name?: string | null; firstName?: string | null; lastName?: string | null }
+export type ProfileChange =
+  | (NameChange &
+      ({ name: string | null } | { firstName: string | null } | { lastName: string | null }))
+  | { picture: Blob | null }
+export type SessionLabels = Record<
+  | 'heading'
+  | 'created'
+  | 'lastUsed'
+  | 'expires'
+  | 'current'
+  | 'loading'
+  | 'empty'
+  | 'more'
+  | 'retry'
+  | 'loadError'
+  | 'logoutAll'
+  | 'confirm'
+  | 'consequences'
+  | 'cancel'
+  | 'loggingOut'
+  | 'logoutError'
+  | 'loggedOut',
+  string
+>
 export type AccountLabels = Record<
   | Exclude<Action, MailAction>
   | Field
@@ -129,6 +163,8 @@ export type AccountLabels = Record<
   >
   accountDeletion?: import('./deletion').AccountDeletionLabels
   editor?: ProfileLabels
+  manageProvider?: string
+  sessions?: SessionLabels
   problems: Record<string, string>
 }
 export type Snapshot = {
@@ -167,7 +203,8 @@ export function commands(
     detail?: string,
     subject?: string,
     issuer?: string,
-  ) => list.push({ action, proof: action, target, detail, subject, issuer })
+    kind?: string,
+  ) => list.push({ action, proof: action, target, detail, subject, issuer, ...(kind && { kind }) })
   const { offered, methods } = s
   if (mail === 'reset' && offered.password_reset) add(mail)
   if (mail === 'confirmEmail' && actions.confirmationMail !== false) add(mail)
@@ -199,7 +236,8 @@ export function commands(
     change('register_passkey')
     for (const key of s.passkeys) change('remove_passkey', key.id, key.id)
   }
-  for (const p of offered.providers) change('link_oidc', p.id, p.display_name)
+  for (const p of offered.providers)
+    change('link_oidc', p.id, p.display_name, undefined, undefined, p.kind)
   for (const identity of methods.identities.items) {
     const p = identity.provider
     if (identity.removable && p)

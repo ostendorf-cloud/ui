@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { matchesProviderReturnPath, prepareProvider } from '../app/accounts/provider.ts'
+import {
+  matchesProviderReturnPath,
+  prepareProvider,
+  providerAccountUrl,
+} from '../app/accounts/provider.ts'
 import deletionEnglish from '../app/accounts/deletion.en-US.json' with { type: 'json' }
 import deletionGerman from '../app/accounts/deletion.de-DE.json' with { type: 'json' }
 import { english, german } from '../.playground/app/accounts/labels.ts'
@@ -72,6 +76,29 @@ export async function checkTransport() {
     await accountClient({ ...browser, fetch: send }).GET(path)
     expect(calls).toHaveLength(2)
     expect(calls[1]?.mode).toBe('same-origin')
+    const logoutAll = '/v1/sessions/logout-all'
+    await expect(accountClient(browser).POST(logoutAll, { params })).rejects.toMatchObject({
+      status: 401,
+    })
+    expect(calls).toHaveLength(2)
+    document.cookie = 'demo=renewed'
+    await accountClient(browser).POST(logoutAll, { params })
+    expect(calls[2]?.headers.get('X-CSRF-Token')).toBe('renewed')
+    expect(calls[2]?.headers.get('Origin')).toBe(params.header.Origin)
+    expect(calls.pop()?.body).toBeNull()
+    expect(providerAccountUrl('https://example.com/account')).toBe('https://example.com/account')
+    for (const value of [
+      undefined,
+      '',
+      '/account',
+      '//example.com/account',
+      'javascript:alert(0)',
+      'http://example.com/account',
+      'https://user@example.com/account',
+      'https://:@example.com/account',
+      'https:///example.com/account',
+    ])
+      expect(providerAccountUrl(value)).toBeUndefined()
     Object.defineProperty(document, 'cookie', {
       get() {
         throw Error('cookie')
@@ -90,6 +117,12 @@ export async function checkTransport() {
       expect(() => accountClient({ ...mobile, mount: invalid })).toThrow()
     expect(() => accountClient({ ...mobile, fetch: undefined! })).toThrow()
     const api = accountClient(mobile)
+    const beforeSessions = calls.length
+    await expect(api.GET('/v1/sessions')).rejects.toMatchObject({ code: 'unsupported' })
+    await expect(api.POST('/v1/sessions/logout-all', { params })).rejects.toMatchObject({
+      code: 'unsupported',
+    })
+    expect(calls).toHaveLength(beforeSessions)
     for (const init of [
       { baseUrl: mount + '2' },
       { baseUrl: 'https://chosen.example:445' },
