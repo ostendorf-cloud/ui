@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { menuLabels } from '../menu'
+import SelectExamples from '../SelectExamples.vue'
 
 import { settingsLabels } from '#ui/settings'
 import { GitBranch } from '@lucide/vue'
@@ -94,6 +95,7 @@ const messages = ['One', 'Two', 'Three']
 <template>
   <div class="space-y-12">
     <h1 class="text-2xl font-semibold">Custom components</h1>
+    <SelectExamples />
     <CustomSettingsAccount
       class="max-w-xl"
       :labels="settingsLabels['en-US']"

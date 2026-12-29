@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { checkAccountKeyboard } from './check_accounts.ts'
+import { checkSelectKeyboard, checkSelectTouch } from './check_select.ts'
 
 // Serves the built playground under the Content-Security-Policy of static-server 0.2.0 and drives the
-// header controls, the chart page, the page /csp and the dialog footer on /custom in Chromium. It
-// checks the series color and the tooltip of the chart and the button order of the footer, and that
-// a color mode is stored only after a choice, at once, and removed by System. It fails on a policy
+// header controls, the chart page, the page /csp, and the dialog footer and selects on /custom in
+// Chromium. It checks the chart series color and tooltip, the footer button order, and that a color
+// mode is stored only after a choice, at once, and removed by System. It fails on a policy
 // violation, a console error, a page error or a failed request. At the end it adds a style element
 // on purpose and must see the violation, so the check cannot pass while it is blind.
 //
@@ -332,6 +333,18 @@ async function checkPictures(theme: 'dark' | 'light') {
 try {
   await checkPictures('dark')
   await checkPictures('light')
+  for (const colorScheme of ['light', 'dark'] as const) {
+    const keyboard = await browser.newPage({ colorScheme })
+    await monitor(keyboard)
+    await keyboard.goto(`${origin}/custom`)
+    await checkSelectKeyboard(keyboard)
+    await keyboard.close()
+  }
+  const touch = await browser.newPage({ viewport: { width: 390, height: 800 }, hasTouch: true })
+  await monitor(touch)
+  await touch.goto(`${origin}/custom`)
+  await checkSelectTouch(touch)
+  await touch.close()
   const page = await browser.newPage()
   await monitor(page)
   page.on('request', (request) => {

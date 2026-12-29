@@ -4,6 +4,17 @@ The own components live in `app/components/custom/` and have the prefix `Custom`
 
 An own component wraps an upstream component. [Components of the library](components.md) says which one replaces which. Where a table below says an attribute passes through, the wrapper has one root component, so every attribute and every event listener you set lands on the upstream component.
 
+## CustomSelect
+
+Bind a string with `v-model` and pass `options` as an array of `{ value, label, group?, disabled? }`.
+Each value is unique. Use the same group label on consecutive entries to display them under a shared heading.
+Lists of up to 10 options use the browser's native select. Larger lists support searching by option label or group.
+Disabled options count toward the threshold. Headings do not.
+
+Pass translated `label`, `searchLabel` (the search placeholder), and `emptyText` (the message when no options match).
+Pass `hint` and `error` for field feedback and `disabled` to disable the whole field.
+See the [playground examples](../.playground/app/SelectExamples.vue).
+
 ## CustomAiSettings
 
 Mount one panel for the current person or organization. Import types from `#ui/ai-settings`. See [language model settings](using-in-an-app.md#language-model-settings) for server responsibilities and the [offline demo](../.playground/app/ai-settings/DemoAiSettings.vue) for both languages.
