@@ -15,8 +15,10 @@ const problem = (status: number, code: string) =>
   )
 const page = (items: unknown[]) => ({ items, next_cursor: '' })
 export function fixture(mode: string, requests: string[]): AccountConfig {
-  const deletion = mode.startsWith('delete') || mode === 'legacyMail'
+  const mobile = mode.startsWith('mobile')
+  const deletion = mobile || mode.startsWith('delete') || mode === 'legacyMail'
 
+  let pageCount = 0
   let reads = 0
   let offline = true
   const redirect = mode === 'redirect'
@@ -24,11 +26,11 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   const scenario = redirect ? sessionStorage.getItem('demo-flow') : null
   let failWithdrawal = mode === 'deleteFactor'
   let waiting = scenario === 'waiting'
-  let signed = deletion || (!!scenario && scenario !== 'login'),
+  let signed = (deletion && mode !== 'mobileLogin') || (!!scenario && scenario !== 'login'),
     totp = mode === 'deleteFactor' || (server && scenario === 'change_password'),
     passkey = deletion || mode === 'mixed',
     failed = false
-  if (deletion) document.cookie = 'demo-csrf=0; SameSite=Strict; Path=/'
+  if (deletion && !mobile) document.cookie = 'demo-csrf=0; SameSite=Strict; Path=/'
   const linked = deletion || (redirect && sessionStorage.getItem('demo-linked') === 'yes')
   const subjects = new Set(mode === 'mixed' ? ['sample', 'second'] : linked ? ['sample'] : [])
   let keys: { id: string; name: string; scope: string }[] = []
@@ -41,8 +43,21 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     display_name: null as string | null,
     picture_version: null as string | null,
   }
+  if (mode === 'mobileLogin') {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 2
+    picture = new Blob(
+      [
+        Uint8Array.from(atob(canvas.toDataURL('image/jpeg').split(',')[1]!), (c) =>
+          c.charCodeAt(0),
+        ),
+      ],
+      { type: 'image/jpeg' },
+    )
+    profile.picture_version = crypto.randomUUID()
+  }
   function saved() {
-    document.cookie = 'demo-csrf=' + ++csrf + '; SameSite=Strict; Path=/'
+    if (!mobile) document.cookie = 'demo-csrf=' + ++csrf + '; SameSite=Strict; Path=/'
     return json(profile)
   }
   let csrf = redirect ? Number(document.cookie.match(/demo-csrf=(\d+)/)?.[1] ?? 0) : 0
@@ -62,13 +77,13 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     signed = true
     if (scenario === 'login' && status === 200) linkProvider()
     if (redirect) sessionStorage.setItem('demo-flow', 'signed')
-    document.cookie = 'demo-csrf=' + ++csrf + '; SameSite=Strict; Path=/'
+    if (!mobile) document.cookie = 'demo-csrf=' + ++csrf + '; SameSite=Strict; Path=/'
     return json(account, status)
   }
   const invitations: Schema['InvitationMetadata'][] = []
   const scoped = mode.startsWith('manageScope')
   const invitationId = () => account.id.slice(0, -2) + String(++nextKey).padStart(2, '0')
-  if (scoped) {
+  if (scoped || mode === 'mobileChangingCursor') {
     const common = {
       scope: 'team-7',
       inviter: 'Alex',
@@ -101,9 +116,32 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   let resume = mode === 'mailResume'
   if (mode.startsWith('manage') || ['inviteSigned', 'inviteMismatch', 'inviteProof'].includes(mode))
     session()
+  const controller = new AbortController()
+  const mount = 'https://chosen.example/demo/auth/'
+  const transport = mobile
+    ? {
+        mount,
+        mobile: {
+          signal: controller.signal,
+          async signIn() {
+            requests.push('Host sign-in')
+            signed = true
+          },
+          async verify() {
+            requests.push('Host verification')
+            return { challenge: challenge.challenge, expiresAt: challenge.expires_at }
+          },
+          async signOut() {
+            controller.abort()
+            signed = false
+            if (mode === 'mobileEraseError') throw new Error('sample-private-value')
+            requests.push(mode === 'mobileOffline' ? 'Offline erase' : 'Revoke and erase')
+          },
+        },
+      }
+    : { mount: '/demo/auth/', csrfCookie: 'demo-csrf' }
   return {
-    mount: '/demo/auth/',
-    csrfCookie: 'demo-csrf',
+    ...transport,
     providerReturnPath: '/provider-return',
     authorize: redirect
       ? undefined
@@ -137,9 +175,38 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
       }
     },
     async fetch(request) {
+      if (mobile) {
+        if (
+          !request.url.startsWith(mount) ||
+          request.credentials !== 'omit' ||
+          request.redirect !== 'error' ||
+          ['cookie', 'authorization', 'origin', 'x-csrf-token'].some((k) => request.headers.has(k))
+        )
+          throw Error()
+        if (mode === 'mobileSlow') {
+          requests.push('Refreshing')
+          await new Promise((resolve) => setTimeout(resolve, 700))
+          if (request.signal.aborted) {
+            requests.push('Refresh canceled')
+            return json(account)
+          }
+        }
+        if (mode === 'mobileLogin' && signed && offline) {
+          offline = false
+          requests.push('Host refresh')
+          await Promise.resolve()
+          request.signal.throwIfAborted()
+        }
+        request.headers.set('Authorization', 'Bearer fixture')
+      }
       const path = new URL(request.url).pathname
       const route = request.method + ' ' + path.slice('/demo/auth/v1/'.length)
       requests.push(route)
+      if (
+        (mode === 'mobileProfileExpired' && waiting && route === 'GET accounts/current/profile') ||
+        (mode === 'mobilePreviewExpired' && route === 'POST invitations/preview')
+      )
+        return problem(401, 'unauthorized')
       if (mode === 'slow') await new Promise((resolve) => setTimeout(resolve, 700))
       request.signal.throwIfAborted()
       if (mode === 'fail' && !failed) {
@@ -217,8 +284,10 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         (request.method !== 'GET' && /^(accounts|sessions)\/current/.test(route.split(' ')[1]!))
       if (
         !path.startsWith('/demo/auth/v1/') ||
-        request.credentials !== 'same-origin' ||
-        request.headers.get('X-CSRF-Token') !== (protectedWrite ? String(csrf) : null)
+        (mobile
+          ? request.headers.get('Authorization') !== 'Bearer fixture'
+          : request.credentials !== 'same-origin' ||
+            request.headers.get('X-CSRF-Token') !== (protectedWrite ? String(csrf) : null))
       )
         return problem(403, 'forbidden')
       if (protectedWrite && mode === 'expired') {
@@ -295,6 +364,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         } else if (query.has('scope') || body.scope !== undefined) return problem(400, 'invalid')
       }
       if (route === 'GET invitations') {
+        if (mode === 'mobileChangingCursor' && ++pageCount <= 101)
+          return json({ items: invitations, next_cursor: 'sample-private-value-' + pageCount })
         if (mode === 'manageSlow') {
           await new Promise((resolve) => setTimeout(resolve, 800))
           return problem(403, 'forbidden')
@@ -438,12 +509,14 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         case 'GET sessions/current':
           return signed ? json(account) : problem(401, 'unauthorized')
         case 'GET accounts/current/sign-in-methods':
+          if (mode === 'mobileRepeatedCursor' && ++pageCount <= 3)
+            return json({ identities: { items: [], next_cursor: 'sample-private-value' } })
           if (failRead) {
             failRead = false
             return problem(500, 'other')
           }
           return json({
-            password_set: true,
+            password_set: mode !== 'mobileNow',
             totp_enabled: totp,
             recovery_codes_remaining: totp ? 2 : 0,
             identities: page(
@@ -539,7 +612,9 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           if (mode === 'deleteMissing') return problem(404, 'missing')
           return json({
             email_confirmation_required:
-              mode !== 'deleteNow' && (mode !== 'deleteChange' || reads++ === 0),
+              mode !== 'mobileNow' &&
+              mode !== 'deleteNow' &&
+              (mode !== 'deleteChange' || reads++ === 0),
             pending: waiting,
           })
         case 'DELETE accounts/current/deletion':
@@ -564,9 +639,16 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             return json({ code: 'deletion_refused', reason: 'last_owner' }, 409)
           return json({ status: 'accepted' }, 202)
         case 'POST accounts/current/deletion':
+          if (mode === 'mobileError')
+            return json({ code: 'deletion_refused', reason: 'sample-private-value' }, 409)
           if (mode === 'deleteRefuse')
             return json({ code: 'deletion_refused', reason: 'last_owner' }, 409)
-          if ((deletion || redirect) && mode !== 'deleteNow' && mode !== 'deleteChange') {
+          if (
+            (deletion || redirect) &&
+            mode !== 'mobileNow' &&
+            mode !== 'deleteNow' &&
+            mode !== 'deleteChange'
+          ) {
             if (!body.current_password && !body.challenge) return problem(400, 'invalid')
             if (redirect) sessionStorage.setItem('demo-flow', 'waiting')
             waiting = true

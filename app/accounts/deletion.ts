@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import { ref, onMounted, onUnmounted, nextTick } from 'vue'
-import { accountClient, AccountError, type AccountConfig } from './client'
+import { accountClient, accountHeader, hostCall, AccountError, type AccountConfig } from './client'
 import type { AccountLabels } from './actions'
 import type { MailLink } from './index'
 import { validProof } from './invitation'
 import english from './deletion.en-US.json'
 import german from './deletion.de-DE.json'
-export type AccountDeletionLabels = typeof english
+export type AccountDeletionLabels = Omit<typeof english, 'cleanupFailed'> & {
+  cleanupFailed?: string
+}
 export const accountDeletionLabels = { 'en-US': english, 'de-DE': german } satisfies Record<
   string,
   AccountDeletionLabels
@@ -24,6 +26,7 @@ export function useDeletionLink(
   const status = ref<HTMLElement>()
   const phase = ref<'pending' | 'ready' | 'invalid' | 'retry' | 'accepted'>('invalid')
   const refusal = ref('')
+  const cleanupFailed = ref(false)
   function forget() {
     controller.abort()
     token = ''
@@ -35,7 +38,7 @@ export function useDeletionLink(
     if (!token || phase.value === 'pending' || (confirm && !email.value)) return
     phase.value = 'pending'
     refusal.value = ''
-    const params = { header: { Origin: location.origin } }
+    const params = { header: accountHeader(config) }
     const body = { token }
     try {
       const api = accountClient(config, controller.signal)
@@ -52,9 +55,16 @@ export function useDeletionLink(
       if (data?.status !== 'accepted') throw new AccountError(0)
       phase.value = 'accepted'
       forget()
+      if (config.mobile) {
+        try {
+          await hostCall(config.mobile.signOut)
+        } catch {
+          cleanupFailed.value = true
+        }
+      }
       await nextTick()
       status.value?.focus()
-      deleted()
+      if (!cleanupFailed.value) deleted()
     } catch (error) {
       if (!token) return
       if (error instanceof AccountError) {
@@ -74,12 +84,14 @@ export function useDeletionLink(
     }
   }
   onMounted(() => {
+    config.mobile?.signal?.addEventListener('abort', forget)
     window.addEventListener('pagehide', forget)
     void request()
   })
   onUnmounted(() => {
+    config.mobile?.signal?.removeEventListener('abort', forget)
     window.removeEventListener('pagehide', forget)
     forget()
   })
-  return { email, status, phase, refusal, request }
+  return { email, status, phase, refusal, cleanupFailed, request }
 }

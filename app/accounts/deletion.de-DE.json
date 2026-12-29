@@ -11,5 +11,6 @@
   "withdrawn": "Du hast die Anfrage zurückgezogen. Dein Konto bleibt bestehen.",
   "question": "Dieses Konto löschen?",
   "confirm": "Konto endgültig löschen",
+  "cleanupFailed": "Die App konnte das Abmelden und Löschen der Daten auf diesem Gerät nicht bestätigen.",
   "invalid": "Dieser Link funktioniert nicht mehr. Wenn dein Konto noch besteht, melde dich an und fordere das Löschen erneut an."
 }

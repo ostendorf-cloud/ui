@@ -65,6 +65,7 @@ export function prepareProvider(
   flow: Intent['flow'],
   account?: string,
 ) {
+  if (config.mobile) throw new AccountError(0, 'unsupported')
   if (config.authorize) return
   const name = key(config)
   const marker = Symbol()
@@ -169,7 +170,13 @@ export async function takeProviderReturn(
   router: Router,
   config: AccountConfig,
 ): Promise<ProviderReturn | undefined> {
-  if (typeof window === 'undefined' || !config.providerReturnPath || config.authorize) return
+  if (
+    config.mobile ||
+    typeof window === 'undefined' ||
+    !config.providerReturnPath ||
+    config.authorize
+  )
+    return
   await router.isReady()
   const path = landing(config)
   if (location.pathname !== path) return

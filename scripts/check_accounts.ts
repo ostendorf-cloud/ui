@@ -3,6 +3,165 @@ import deletionEnglish from '../app/accounts/deletion.en-US.json' with { type: '
 import deletionGerman from '../app/accounts/deletion.de-DE.json' with { type: 'json' }
 import { english, german } from '../.playground/app/accounts/labels.ts'
 import { expect, type Page } from '@playwright/test'
+import {
+  accountHeader,
+  accountClient,
+  AccountError,
+  type MobileConfig,
+} from '../app/accounts/client.ts'
+
+export async function checkTransport() {
+  const mount = 'https://chosen.example:444/team/accounts'
+  const path = '/v1/sessions/current'
+  const params = { header: { Origin: 'https://web.example' } }
+  const calls: Request[] = []
+  const send = async (request: Request) => {
+    calls.push(request)
+    return Response.json({})
+  }
+  const original = globalThis.fetch
+  const browser = { mount: '/auth', csrfCookie: 'demo' }
+  try {
+    Object.assign(globalThis, {
+      location: { origin: params.header.Origin },
+      document: { cookie: 'demo=value' },
+      fetch: send,
+    })
+    expect(() => accountClient({ ...browser, mount })).toThrow()
+    await accountClient(browser).DELETE(path, { params })
+    expect(calls[0]?.credentials).toBe('same-origin')
+    expect(calls[0]?.headers.get('X-CSRF-Token')).toBe('value')
+    document.cookie = ''
+    await expect(accountClient(browser).DELETE(path, { params })).rejects.toMatchObject({
+      status: 401,
+    })
+    await accountClient({ ...browser, fetch: send }).GET(path)
+    expect(calls).toHaveLength(2)
+    expect(calls[1]?.mode).toBe('same-origin')
+    Object.defineProperty(document, 'cookie', {
+      get() {
+        throw Error('cookie')
+      },
+    })
+    const mobile: MobileConfig = { mount, mobile: { async signOut() {} }, fetch: send }
+    for (const invalid of [
+      '/auth',
+      'http://chosen.example',
+      'https://user@chosen.example',
+      'https://@chosen.example',
+      ...['?', '#', '/..', '/./a', '/%2e%2e', '/%252f', '/a%5cb', '//a', '/a\\b', '/a\nb'].map(
+        (s) => mount + s,
+      ),
+    ])
+      expect(() => accountClient({ ...mobile, mount: invalid })).toThrow()
+    expect(() => accountClient({ ...mobile, fetch: undefined! })).toThrow()
+    const api = accountClient(mobile)
+    for (const init of [
+      { baseUrl: mount + '2' },
+      { baseUrl: 'https://chosen.example:445' },
+      { fetch: send },
+      { middleware: [] },
+      { Request },
+      { headers: { Cookie: 'sample' }, params: { header: { Cookie: null } } },
+      { credentials: 'include' },
+      { cache: 'default' },
+      { redirect: 'follow' },
+      { params },
+      ...['Authorization', 'Cookie', 'Origin', 'X-CSRF-Token'].map((k) => ({
+        headers: { [k]: 'sample' },
+      })),
+    ])
+      await expect(api.GET(path, init)).rejects.toBeInstanceOf(AccountError)
+    await expect(api.GET('/v1/../outside' as typeof path)).rejects.toBeInstanceOf(AccountError)
+    expect(calls).toHaveLength(2)
+    await api.GET('/v1/invitations', { params: { query: { status: 'open', cursor: 'a/b' } } })
+    await accountClient({ ...mobile, mount: mount + '/' }).DELETE(path, {
+      params: { header: accountHeader(mobile) },
+    })
+    expect(calls[2]?.url).toBe(mount + '/v1/invitations?status=open&cursor=a%2Fb')
+    expect(calls[3]?.url).toBe(mount + path)
+    for (const request of calls.slice(2)) {
+      expect(request.credentials).toBe('omit')
+      expect(request.redirect).toBe('error')
+      expect(request.cache).toBe('no-store')
+      expect([...request.headers.keys()]).toEqual([])
+    }
+    const echo = 'sample-private-value'
+    for (const status of [401, 403, 409, 500, 302, 0]) {
+      let attempts = 0
+      const client = accountClient({
+        ...mobile,
+        async fetch() {
+          attempts++
+          if (!status) throw Error(echo)
+          if (status === 302) return Response.redirect('https://other.example')
+          return Response.json(
+            { code: status === 409 ? 'deletion_refused' : echo, reason: echo, detail: echo },
+            { status },
+          )
+        },
+      })
+      const error = await client.GET(path).catch((e) => e)
+      expect(error).toBeInstanceOf(AccountError)
+      expect(error.status).toBe(status === 302 ? 0 : status)
+      expect(String(error) + JSON.stringify(error)).not.toContain(echo)
+      expect(attempts).toBe(1)
+    }
+    for (const url of [
+      mount + '2/v1',
+      'https://chosen.example:445/team/accounts/v1',
+      'https://other.example/team/accounts/v1',
+      mount + path,
+    ]) {
+      const response = Response.json({})
+      Object.defineProperties(response, {
+        url: { value: url },
+        redirected: { value: url === mount + path },
+      })
+      await expect(
+        accountClient({ ...mobile, fetch: async () => response }).GET(path),
+      ).rejects.toBeInstanceOf(AccountError)
+    }
+    const controller = new AbortController()
+    const late = accountClient(
+      {
+        ...mobile,
+        async fetch(request) {
+          controller.abort()
+          expect(request.signal.aborted).toBe(true)
+          return Response.json({})
+        },
+      },
+      controller.signal,
+    )
+    await expect(late.GET(path)).rejects.toMatchObject({ name: 'AbortError' })
+    for (const fail of [true, false]) {
+      const session = new AbortController()
+      const delayed = accountClient({
+        ...mobile,
+        mobile: { ...mobile.mobile, signal: session.signal },
+        async fetch() {
+          const response = new Response(null, { status: 401 })
+          response.json = async () => {
+            await Promise.resolve()
+            session.abort('sample-private-value')
+            if (fail) throw new Error('sample-private-value')
+            return { code: 'unauthorized' }
+          }
+          return response
+        },
+      })
+      await expect(delayed.GET(path)).rejects.toMatchObject({
+        name: 'AbortError',
+        message: 'Canceled',
+      })
+    }
+  } finally {
+    globalThis.fetch = original
+    Reflect.deleteProperty(globalThis, 'location')
+    Reflect.deleteProperty(globalThis, 'document')
+  }
+}
 
 export async function checkMailHistory(page: Page) {
   const landing = new URL('/custom?mail=reset', page.url()).href
@@ -27,6 +186,7 @@ export async function checkMailHistory(page: Page) {
 }
 
 export async function checkAccounts(page: Page) {
+  await checkTransport()
   const panel = page.getByRole('region', { name: 'Account', exact: true })
   const mode = page.getByLabel('Account demo')
   const dialog = page.getByRole('dialog')
@@ -1362,6 +1522,32 @@ export async function checkDeletion(page: Page, origin: string) {
   ).toHaveLength(1)
   await page.goBack({ waitUntil: 'networkidle' })
   await expect(page.getByText('linked@example.com')).toHaveCount(0)
+  await page.goto(origin + '/account-deletion?mobile=yes#' + 'a'.repeat(43), {
+    waitUntil: 'networkidle',
+  })
+  await expect(page.getByText('linked@example.com')).toBeVisible()
+  await confirm.press('Enter')
+  await expect(page.getByRole('main').getByRole('status')).toBeFocused()
+  await expect(page.locator('details')).toContainText('Revoke and erase')
+  await expect(page.getByText('linked@example.com')).toHaveCount(0)
+  await expect(page.locator('details')).toContainText('Completed')
+  await page.goto(origin + '/account-deletion?mobile=fail#' + 'a'.repeat(43), {
+    waitUntil: 'networkidle',
+  })
+  await confirm.press('Enter')
+  const statusAfterFailure = page.getByRole('main').getByRole('status')
+  await expect(statusAfterFailure).toBeFocused()
+  await expect(statusAfterFailure).toContainText(english.accepted)
+  await expect(statusAfterFailure).toContainText(deletionEnglish.cleanupFailed)
+  await expect(page.locator('body')).not.toContainText('sample-private-value')
+  await expect(page.locator('details')).not.toContainText('Completed')
+  await expect(page.getByText('linked@example.com')).toHaveCount(0)
+  await expect(confirm).toHaveCount(0)
+  await expect(page.getByRole('button', { name: english.retry })).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  expect(
+    (await page.locator('details').textContent())?.match(/account-deletions\/confirm/g),
+  ).toHaveLength(1)
   await page.setViewportSize(size)
 }
 
@@ -1409,4 +1595,115 @@ export async function checkProviderAddress(
     await expect(page).toHaveURL(home)
   }
   expect(visits, `${origin} to ${address}`).toBe(accepted ? 1 : 0)
+}
+export async function checkMobile(page: Page) {
+  await page.locator('#account-language').selectOption('en-US')
+  const mode = page.getByLabel('Account demo')
+  const panel = page.getByRole('region', { name: 'Account', exact: true })
+  const button = (name: string) => panel.getByRole('button', { name, exact: true })
+  const log = page.locator('details').filter({ hasText: 'Demo requests' })
+  const dialog = page.getByRole('dialog')
+  const leaks: string[] = []
+  const inspect = (message: { text: () => string }) => {
+    if (message.text().includes('sample-private-value')) leaks.push('echo')
+  }
+  page.on('console', inspect)
+  await mode.selectOption('mobileLogin')
+  await button('Sign in').press('Enter')
+  await expect(log).toContainText('Host sign-in')
+  await expect(log).toContainText('Host refresh')
+  await expect(log).toContainText('/pictures/')
+  await button('Delete account').press('Enter')
+  await dialog.getByRole('combobox').selectOption('passkey')
+  await dialog.getByRole('button', { name: 'Send link' }).press('Enter')
+  await button('Withdraw request').press('Enter')
+  await expect(panel).toContainText(deletionEnglish.withdrawn)
+  await button('Profile').press('Enter')
+  await page.getByRole('menuitem', { name: 'Sign out' }).press('Enter')
+  await expect(log).toContainText('Revoke and erase')
+  await expect(button('Profile')).toHaveCount(0)
+  await mode.selectOption('mobileOffline')
+  await button('Profile').press('Enter')
+  await page.getByRole('menuitem', { name: 'Sign out' }).press('Enter')
+  await expect(log).toContainText('Offline erase')
+  await mode.selectOption('mobileError')
+  await button('Delete account').press('Enter')
+  await dialog.getByLabel('Current password').fill('demo-password')
+  await dialog.getByRole('button', { name: 'Send link' }).press('Enter')
+  await expect(dialog.getByRole('status')).toContainText(english.error)
+  await expect(page.locator('body')).not.toContainText('sample-private-value')
+  expect(leaks).toEqual([])
+  page.off('console', inspect)
+  await page.keyboard.press('Escape')
+  await mode.selectOption('mobileNow')
+  await expect(log).toContainText('GET invitations')
+  await button('Delete account').press('Enter')
+  await dialog.getByRole('combobox').selectOption('provider:demo')
+  await dialog.getByRole('button', { name: 'Delete account' }).press('Enter')
+  await expect(log.getByText('Host verification', { exact: true })).toHaveCount(2)
+  await expect(log.getByText('Revoke and erase', { exact: true })).toHaveCount(2)
+  await expect(button('Profile')).toHaveCount(0)
+  for (const scenario of ['mobileProfileExpired', 'mobilePreviewExpired']) {
+    const write = scenario === 'mobileProfileExpired'
+    const route = write ? 'GET accounts/current/profile' : 'POST invitations/preview'
+    const calls = log.getByText(route, { exact: true })
+    const before = await calls.count()
+    const sessions = log.getByText('GET sessions/current', { exact: true })
+    const initial = await sessions.count()
+    await mode.selectOption(scenario)
+    if (write) {
+      await button('Delete account').press('Enter')
+      await dialog.getByLabel('Current password').fill('demo-password')
+      await dialog.getByRole('button', { name: 'Send link' }).press('Enter')
+    }
+    await expect(panel).toContainText(english.problems.unauthorized!)
+    await expect(panel).not.toContainText(english.success)
+    await expect(button('Profile')).toHaveCount(0)
+    await expect(calls).toHaveCount(before + (write ? 3 : 1))
+    await expect(sessions).toHaveCount(initial + (write ? 3 : 1))
+  }
+  for (const [scenario, route, limit] of [
+    ['mobileRepeatedCursor', 'GET accounts/current/sign-in-methods', 2],
+    ['mobileChangingCursor', 'GET invitations', 100],
+  ] as const) {
+    const calls = log.getByText(route, { exact: true })
+    const before = await calls.count()
+    await mode.selectOption(scenario)
+    await expect(panel).toContainText(english.error)
+    await expect(button(english.retry)).toBeEnabled()
+    await expect(calls).toHaveCount(before + limit)
+    await expect(page.locator('body')).not.toContainText('sample-private-value')
+    await expect(panel).not.toContainText('friend@example.com')
+    if (scenario === 'mobileRepeatedCursor') await expect(button('Profile')).toHaveCount(0)
+  }
+  await mode.selectOption('mobileSlow')
+  await expect(log).toContainText('Refreshing')
+  await mode.selectOption('full')
+  await expect(log.getByText('Refresh canceled', { exact: true })).toHaveCount(1)
+  await expect(button('Sign in')).toBeVisible()
+  await mode.selectOption('mobileSlow')
+  await expect(log).toContainText('Refreshing')
+  await page.getByRole('button', { name: 'Offline sign-out' }).press('Enter')
+  await expect(log.getByText('Refresh canceled', { exact: true })).toHaveCount(2)
+  await expect(button('Profile')).toHaveCount(0)
+  await mode.selectOption('full')
+  await expect(button('Sign in')).toBeVisible()
+}
+
+export async function checkMobilePrivacy(page: Page) {
+  const picker = page.getByLabel('Mobile privacy')
+  const paragraphs = page.locator('[data-mobile-privacy]')
+  await expect(paragraphs).toHaveCount(0)
+  await picker.press('ArrowDown')
+  await expect(paragraphs).toHaveCount(2)
+  await expect(paragraphs.first()).toContainText('Mit Face ID')
+  await expect(paragraphs.last()).toContainText('verschlüsselte Kopie')
+  await picker.press('ArrowDown')
+  await expect(paragraphs).toHaveCount(4)
+  await page.locator('main').getByRole('button', { name: 'Language', exact: true }).press('Enter')
+  await page.getByRole('menuitemradio', { name: 'English' }).press('Enter')
+  await expect(paragraphs.first()).toContainText('Apple distributes')
+  await expect(paragraphs.nth(1)).toContainText('APNs')
+  await picker.press('Home')
+  await expect(paragraphs).toHaveCount(0)
 }

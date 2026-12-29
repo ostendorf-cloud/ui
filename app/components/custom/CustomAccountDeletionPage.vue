@@ -9,7 +9,7 @@ const props = defineProps<{
   link?: MailLink
 }>()
 const emit = defineEmits<{ deleted: [] }>()
-const { email, status, phase, refusal, request } = useDeletionLink(
+const { email, status, phase, refusal, cleanupFailed, request } = useDeletionLink(
   props.config,
   props.link,
   () => props.labels,
@@ -31,6 +31,7 @@ const message = computed(
     <h1 class="text-2xl font-semibold">{{ labels.accountDeletion.question }}</h1>
     <p ref="status" tabindex="-1" role="status">
       {{ message }}
+      <span v-if="cleanupFailed">{{ labels.accountDeletion.cleanupFailed ?? labels.error }}</span>
     </p>
     <UiButton v-if="phase === 'retry'" @click="request()">{{ labels.retry }}</UiButton>
     <template v-if="email"

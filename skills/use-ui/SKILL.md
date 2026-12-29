@@ -78,3 +78,10 @@ license: Apache-2.0
 ## Never
 
 - Edit or copy package files.
+
+## Mobile hosts
+
+- Use `{ mount: '/auth', csrfCookie: 'csrf' }` on the web. Fetch injection alone keeps browser behavior.
+- For a phone use `{ mount: chosenHttpsMount, fetch: hostFetch, mobile: { signal, signIn, verify, signOut } }`. Check the exact HTTPS origin and mount path before attaching credentials. Reject escapes, user information, queries and fragments in the mount. Omit cookies and reject redirects before following them.
+- Keep sign-in, fresh proof, bearer storage and refresh in the host. Honor cancellation. Abort and remount on server change. Use `state.signOut()` for the mobile menu. Revoke when reachable and erase local data even offline and after accepted deletion. If mobile sign-out fails after email confirmation, handle cleanup in the host. The page shows a warning and withholds `deleted`.
+- Select `mobilePrivacy['en-US'].cache` or the matching `de-DE` text from `#ui/legal/text` inside CustomLegalPage. Opt into `distribution`, `push` and `unlock` separately. Confirm wording before enabling it. Check the published version and real host flows for My Wishes task 2302.

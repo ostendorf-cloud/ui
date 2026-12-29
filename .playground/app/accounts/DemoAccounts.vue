@@ -19,6 +19,15 @@ const locales = [
   { code: 'de-AT', name: 'Deutsch (Österreich)' },
 ]
 const examples = [
+  'mobileLogin',
+  'mobileNow',
+  'mobileOffline',
+  'mobileError',
+  'mobileProfileExpired',
+  'mobilePreviewExpired',
+  'mobileRepeatedCursor',
+  'mobileChangingCursor',
+  'mobileSlow',
   'mailOnly',
   'mailMixed',
   'mailLogin',
@@ -65,7 +74,7 @@ function role(payload: unknown) {
 }
 const scoped = computed(() => mode.value.startsWith('manageScope'))
 const manager = computed(() =>
-  mode.value.startsWith('manage')
+  mode.value.startsWith('manage') || ['mobileNow', 'mobileChangingCursor'].includes(mode.value)
     ? {
         inviter: 'Alex',
         scope: scoped.value ? 'team-7' : undefined,
@@ -186,6 +195,9 @@ const panel = ref<HTMLElement>()
         {{ item.name }}
       </option></UiNativeSelect
     >
+    <UiButton v-if="mode === 'mobileSlow'" @click="config.mobile?.signOut()"
+      >Offline sign-out</UiButton
+    >
     <CustomAccounts
       v-if="ready"
       :key="mode + revision"
@@ -201,7 +213,12 @@ const panel = ref<HTMLElement>()
       :destination="locale.startsWith('de') ? 'Beispiel' : 'Example'"
       :labels="
         examples.includes(mode)
-          ? labels
+          ? mode.startsWith('mobile')
+            ? {
+                ...labels,
+                accountDeletion: accountDeletionLabels[locale.startsWith('de') ? 'de-DE' : 'en-US'],
+              }
+            : labels
           : {
               ...labels,
               provider: mode === 'legacy' ? 'Sign in with' : labels.provider,

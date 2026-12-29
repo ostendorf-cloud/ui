@@ -25,6 +25,21 @@ def parts(text: str) -> tuple[str, str]:
 
 
 class LegalText(unittest.TestCase):
+    def test_mobile_privacy(self):
+        text = (ROOT / "app/legal/text.ts").read_text().split("export const mobilePrivacy = ")[1]
+        german, english = text.split("'en-US':")
+        self.assertIn("'de-DE':", german)
+        for part in (german, english):
+            rows = re.findall(r"// legal-change: ([a-z-]+)\s+(\w+):\s*'([^']+)'", part)
+            self.assertEqual(len(rows), 4)
+            self.assertEqual(
+                {key for _, key, _ in rows}, {"distribution", "push", "unlock", "cache"}
+            )
+            self.assertEqual(len(re.findall(r"legal-change:", part)), len(rows))
+            for change, key, paragraph in rows:
+                self.assertEqual(change, "mobile-" + key)
+                self.assertTrue(paragraph.strip())
+
     def test_the_components_exist(self):
         self.assertEqual(len(FILES), 10)
 

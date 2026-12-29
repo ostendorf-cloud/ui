@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
   accountClient,
+  accountHeader,
+  hostCall,
   AccountError,
   browserCredential,
   checkResponse,
@@ -29,15 +31,19 @@ export type Result = {
 type Proof = Schema['CredentialProof']
 const loopback = ['localhost', '127.0.0.1', '[::1]']
 
-async function pages<T>(read: (cursor?: string) => Promise<{ items: T[]; next_cursor: string }>) {
-  const items: T[] = []
-  let cursor: string | undefined
-  do {
-    const page = await read(cursor)
-    items.push(...page.items)
-    cursor = page.next_cursor
-  } while (cursor)
-  return items
+const maxMobilePages = 100
+
+export function hostAction(cmd: Command) {
+  return [
+    'login',
+    'provider',
+    'passkey',
+    'mailLogin',
+    'mailRequest',
+    'signup',
+    'link_oidc',
+    'complete',
+  ].includes(cmd.action)
 }
 
 export function operations(
@@ -47,11 +53,33 @@ export function operations(
   withDeletion = () => false,
 ) {
   const api = accountClient(config, signal)
-  const header = { Origin: location.origin }
+  const header = accountHeader(config)
   const params = { header }
-  const credential = config.credential ?? browserCredential
+  const credential: typeof browserCredential = config.mobile
+    ? (options) => {
+        const create = config.credential
+        return hostCall(create && (() => create(options)), signal)
+      }
+    : (config.credential ?? browserCredential)
   const profilePath = '/v1/accounts/current/profile'
   const picturePath = '/v1/accounts/current/profile/picture'
+  async function pages<T>(read: (cursor?: string) => Promise<{ items: T[]; next_cursor: string }>) {
+    const items: T[] = []
+    const seen = config.mobile ? new Set<string>() : undefined
+    let cursor: string | undefined
+    do {
+      const page = await read(cursor)
+      cursor = page.next_cursor
+      if (seen && cursor) {
+        if (typeof cursor !== 'string' || seen.has(cursor) || seen.size >= maxMobilePages - 1)
+          throw new AccountError(0)
+        seen.add(cursor)
+      }
+      items.push(...page.items)
+    } while (cursor)
+    return items
+  }
+
   async function identity(profile: Schema['Profile']): Promise<ProfileAccount> {
     const { account_id: id, email, display_name, picture_version: version } = profile
     const account: ProfileAccount = {
@@ -119,6 +147,7 @@ export function operations(
   }
   async function load(
     actions: AccountActions,
+    allowAnonymous = false,
     onAccount?: (account: Schema['Account']) => void,
   ): Promise<Snapshot> {
     const offered = (await api.GET('/v1/sign-in-methods')).data!
@@ -154,7 +183,11 @@ export function operations(
       if (withDeletion() && actions.deletion !== false) snapshot.deletion = await deletionStatus()
       return snapshot
     } catch (error) {
-      if (error instanceof AccountError && error.status === 401)
+      if (
+        error instanceof AccountError &&
+        error.status === 401 &&
+        (!config.mobile || (allowAnonymous && !snapshot.account))
+      )
         return { offered, keys: [], passkeys: [] }
       throw error
     }
@@ -189,6 +222,12 @@ export function operations(
     account: string | undefined,
     provider?: string,
   ): Promise<Result> {
+    if (config.mobile) {
+      const verify = config.mobile.verify
+      const result = await hostCall(verify && (() => verify(cmd, provider, signal)), signal)
+      if (!result?.challenge) throw new AccountError(0)
+      return { challenge: result.challenge, expiresAt: result.expiresAt }
+    }
     const operation = cmd.proof!
     const deleting = operation === 'deletion'
     if (provider) {
@@ -226,6 +265,19 @@ export function operations(
     const id = cmd.target!
     const email = v.email!
     const password = v.password ?? v.newPassword!
+    if (config.mobile) {
+      if (cmd.action === 'logout') {
+        await hostCall(config.mobile.signOut)
+        return {}
+      }
+      if (hostAction(cmd)) {
+        const signIn = config.mobile.signIn
+        await hostCall(signIn && (() => signIn(cmd, signal)), signal)
+        return {}
+      }
+      if (cmd.action === 'register_passkey' && !config.credential)
+        throw new AccountError(0, 'unsupported')
+    }
     switch (cmd.action) {
       case 'mailRequest':
         await api.POST('/v1/email-sign-ins', { params, body: { email, invited_signup } })

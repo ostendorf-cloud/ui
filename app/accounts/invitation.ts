@@ -8,7 +8,7 @@ type Preview = Schema['InvitationPreview']
 type Api = ReturnType<typeof operations>
 export const validProof = (value: string) => /^[A-Za-z0-9_-]{43}$/.test(value)
 
-export function useInvitation(link: MailLink | undefined, enabled: () => boolean) {
+export function useInvitation(link: MailLink | undefined, enabled: () => boolean, mobile: boolean) {
   let token = link?.action === 'invitation' ? link.token : undefined
   let confirmation: string | undefined
   const preview = shallowRef<Preview>()
@@ -66,10 +66,9 @@ export function useInvitation(link: MailLink | undefined, enabled: () => boolean
       if (proof && data.status === 'open') confirmation = proof
       show(data)
     } catch (error) {
-      if (
-        !current() ||
-        (!direct && error instanceof AccountError && [400, 401, 403, 404].includes(error.status))
-      )
+      if (!current()) return
+      if (mobile && error instanceof AccountError && error.status === 401) throw error
+      if (!direct && error instanceof AccountError && [400, 401, 403, 404].includes(error.status))
         return
       if (!refusal(error)) failed.value = true
     }
