@@ -212,6 +212,22 @@ Both flags default to true and only hide controls. The server checks each action
 
 ### Provider redirects
 
+Use [CustomSignIn](custom-components.md#customsignin) on a dedicated page or pass `signIn` to `CustomAccounts`. Share one `useAccounts` state. The app supplies the logo slot, localized heading, divider, account labels, legal links and one language switch.
+
+Configure a canonical path without a final slash except for `/`. In guards, compare the external pathname including the router base before any session redirect. A directory server can append one slash. Root matches only root.
+
+```ts
+import { matchesProviderReturnPath } from '#ui/accounts'
+
+export default defineNuxtRouteMiddleware((to) => {
+  const pathname = new URL(useRouter().resolve(to).href, useRequestURL()).pathname
+  if (matchesProviderReturnPath(pathname, '/account/return')) return
+  return checkSession(to)
+})
+```
+
+Inbox Agent, Cashflut and Wishlist need to replace their exact guard comparisons when adopting this version. Keep the configured path unchanged. During redemption show a localized waiting message. Pass the result once, wait for the account and destination, and start fresh on failure. Never replay a challenge or a completed write.
+
 Keep the registered callback at `https://example.com/auth/v1/oidc/{provider}/callback`. The accounts-go handler receives GET or Apple's form POST. Enable `WithOIDCReturn("/account/return")` after `WithOIDC` with a store that implements `OIDCReturnStore`. Serve the app at that fixed path, including any external base prefix. Exempt it from session redirects so a signed-out person can finish signing in. Keep provider parameters out of app routes and logs.
 
 The `authorization_url` must use HTTPS. HTTP is accepted only when the page and the provider are both on `localhost`, `127.0.0.1` or `[::1]`, for example with a local provider stub. This also applies before `config.authorize` is called.

@@ -15,7 +15,7 @@ import {
 import { hostCall, AccountError, type AccountConfig, type Schema } from './client'
 import { hostAction, operations, type Result, type Values } from './operations'
 export { accountDeletionLabels, type AccountDeletionLabels } from './deletion'
-export { takeProviderReturn, type ProviderReturn } from './provider'
+export { matchesProviderReturnPath, takeProviderReturn, type ProviderReturn } from './provider'
 
 export type { AccountConfig, MobileConfig, Schema } from './client'
 export { accountClient, accountHeader } from './client'
@@ -75,18 +75,34 @@ export function useAccounts(
   let finish: (() => Promise<void>) | undefined
   // Retry only the account read, never the challenge or the verified write.
   let completed: { account?: string; linkedProvider?: string } | undefined
-  const returning = ref(false)
+  let rejectedChallenge: { account?: string } | undefined
+  const returning = ref(!!incoming)
+  const loginReturn = ref(!!incoming)
   const verified = ref(false)
   let expires = 0
-  function leave() {
+  async function leave() {
     completed = undefined
     const navigate = finish
     finish = undefined
-    returning.value = false
     const version = generation
-    void navigate?.().catch((error) => {
-      if (version === generation) problem.value = error
-    })
+    if (navigate) {
+      pending.value = true
+      try {
+        await navigate()
+      } catch {
+        if (version !== generation) return
+        finish = navigate
+        problem.value = new AccountError(0)
+        notice.value = undefined
+        return
+      } finally {
+        if (version === generation) pending.value = false
+      }
+    }
+    if (version === generation) {
+      returning.value = false
+      loginReturn.value = false
+    }
   }
   const invitation = useInvitation(
     link,
@@ -315,6 +331,7 @@ export function useAccounts(
       controller = new AbortController()
       const resumed = handoff?.consume(config)
       if (resumed) {
+        loginReturn.value = !resumed.intent || resumed.intent.flow === 'login'
         finish = resumed.finish
         returning.value = true
       }
@@ -333,14 +350,7 @@ export function useAccounts(
       )
       const next = await api.load(actions(), true)
       if (version !== generation) return
-      snapshot.value = next
-      if (!resumed?.challenge) {
-        await invitation.read(api, !!next.account, () => version === generation)
-        if (version !== generation) return
-      }
-      if (invalidLogin) accessNotice.value = 'invalidMail'
       const done = completed
-      completed = undefined
       if (resumed?.error) throw resumed.error
       if (done) {
         if (!done.account || next.account?.id !== done.account)
@@ -350,14 +360,32 @@ export function useAccounts(
           !next.methods?.identities.items.some((i) => i.provider?.id === done.linkedProvider)
         )
           throw new AccountError(0)
-        notice.value = 'success'
-        leave()
+      }
+      const expected = rejectedChallenge ?? (resumed?.challenge ? intent : undefined)
+      if (expected && next.account?.id !== expected.account) {
+        finish = undefined
+        rejectedChallenge = { account: expected.account }
+        throw new AccountError(410, 'oidc_stale')
+      }
+      if (rejectedChallenge) {
+        rejectedChallenge = undefined
+        returning.value = false
+        loginReturn.value = false
+      }
+      snapshot.value = next
+      if (!resumed?.challenge) {
+        await invitation.read(api, !!next.account, () => version === generation)
+        if (version !== generation) return
+      }
+      if (invalidLogin) accessNotice.value = 'invalidMail'
+      if (done) {
+        if (!loginReturn.value) notice.value = 'success'
+        await leave()
         return
       }
       if (!returning.value) return
       const pendingChallenge = resumed?.challenge
-      if (!intent || !pendingChallenge || next.account?.id !== intent.account)
-        throw new AccountError(410, 'oidc_stale')
+      if (!intent || !pendingChallenge) throw new AccountError(410, 'oidc_stale')
       expires = Date.parse(pendingChallenge.expires_at)
       if (expires <= Date.now()) throw new AccountError(410, 'oidc_stale')
       if (intent.flow === 'login') selected.value = { action: 'complete' }
@@ -395,6 +423,15 @@ export function useAccounts(
       if (version === generation) pending.value = false
     }
   }
+  function login(values: Values) {
+    const cmd = choices.value.find((c) => c.action === 'login')
+    if (!cmd || config.mobile || selected.value) return
+    choose(cmd)
+    if (selected.value === cmd) {
+      void submit(values)
+      if (!pending.value) selected.value = undefined
+    }
+  }
   function choose(cmd: Command) {
     if (
       pending.value ||
@@ -417,18 +454,26 @@ export function useAccounts(
       }
     }
     selected.value = toRaw(cmd)
-    if (cmd.action === 'logout' || cmd.action === 'mailLogin') void submit({})
+    if (['logout', 'mailLogin', 'provider', 'passkey', 'link_oidc'].includes(cmd.action))
+      void submit({})
   }
   function dismiss() {
     if (result.value.secret || result.value.codes) {
       result.value = {}
-      leave()
+      void leave()
       return
     }
     if (pending.value) return
     if (selected.value && selected.value.action === mail.value?.action) mail.value = undefined
     clear()
-    leave()
+    void leave()
+  }
+  async function retryReturn() {
+    if (pending.value || !returning.value) return
+    if (completed || rejectedChallenge) return reload()
+    clear()
+    await leave()
+    if (!returning.value && !snapshot.value) await reload()
   }
   async function withdrawDeletion() {
     const s = snapshot.value
@@ -517,7 +562,7 @@ export function useAccounts(
           method === 'passkey' ? undefined : method.slice(9),
         )
         if (version !== generation) return
-        if (toProvider && (fields(cmd.action).length || factor)) {
+        if (toProvider) {
           // A direct authorize callback stays on the page. Wait for the same final fields as a redirect.
           challenge = verifiedProof.challenge!
           expires = Date.parse(verifiedProof.expiresAt ?? '')
@@ -621,6 +666,8 @@ export function useAccounts(
           if (version === generation && account.id !== s.account?.id) result.value = {}
         })
         if (version !== generation) return
+        if (completed && (!completed.account || completed.account !== next.account?.id))
+          throw new AccountError(410, 'oidc_stale')
         completed = undefined
         snapshot.value = next
         if (!next.account) result.value = {}
@@ -634,8 +681,12 @@ export function useAccounts(
         }
       }
       if (version !== generation) return
-      notice.value = cmd.action === 'deletion' && !response.mailSent ? 'accepted' : 'success'
-      if (!response.secret && !response.codes) leave()
+      if (
+        !loginReturn.value &&
+        !['login', 'provider', 'passkey', 'complete', 'mailLogin'].includes(cmd.action)
+      )
+        notice.value = cmd.action === 'deletion' && !response.mailSent ? 'accepted' : 'success'
+      if (!response.secret && !response.codes) await leave()
     } catch (error) {
       if (version !== generation) return
       if (config.mobile && error instanceof AccountError && error.status === 401) {
@@ -672,7 +723,8 @@ export function useAccounts(
         await refreshSession(s.account.id, version)
         if (version !== generation) return
       }
-      if (cmd.action === 'logout') selected.value = undefined
+      if (['logout', 'login', 'provider', 'passkey'].includes(cmd.action))
+        selected.value = undefined
       problem.value = error
     } finally {
       if (version === generation) pending.value = false
@@ -731,6 +783,11 @@ export function useAccounts(
     closed,
     lost: () => (config.mobile ? invalidate() : reload()),
     returning,
+    mobile: !!config.mobile,
+    loginReturn,
+    retryReturn,
+    login,
+    failed: computed(() => !!problem.value || notice.value === 'invalidInput'),
     verified,
     choices,
     selected,

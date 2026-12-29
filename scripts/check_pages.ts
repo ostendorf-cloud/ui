@@ -179,6 +179,23 @@ try {
       // The error page answers with 200 and replaces the app, and main with it.
       const headings = await page.locator('main h1').count()
       if (headings !== 1) report(`expected one h1 inside main, found ${headings}`)
+      if (path === '/sign-in') {
+        await expect(page.getByRole('combobox')).toHaveCount(1)
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to Example')
+        await page.getByRole('combobox').selectOption('de-DE')
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bei Beispiel anmelden')
+        await expect(page.getByRole('link', { name: 'Datenschutz' })).toBeVisible()
+        await page.getByRole('combobox').selectOption('en-US')
+        await page.getByRole('button', { name: 'Use passkey' }).click()
+        const signedIn = async () => {
+          await expect(page.getByRole('heading', { level: 1 })).toHaveText('Profile')
+          await expect(page.getByRole('region', { name: 'Account' })).toHaveCount(0)
+        }
+        await signedIn()
+        await page.goto(origin + path + '?signed=1')
+        await signedIn()
+      }
       if (path === '/legal') await checkMobilePrivacy(page)
       if (path === '/settings') await checkSettings(page, origin)
       if (path === '/page-frames') await checkPageFrames(page, origin)

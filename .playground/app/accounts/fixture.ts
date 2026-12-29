@@ -2,6 +2,11 @@
 import { decodePicture, drawCrop } from '#ui/accounts/picture'
 import { displayName } from '#ui/accounts/actions'
 import { type Schema, AccountError, type AccountConfig } from '#ui/accounts/client'
+const brands = ['Google', 'GitHub', 'Microsoft'].map((name) => ({
+  id: name.toLowerCase(),
+  display_name: name,
+  kind: name.toLowerCase(),
+}))
 const provider = { id: 'demo', display_name: 'Example ID' }
 const issuer = 'https://login.microsoftonline.com/01945000-1234-7001-8000-012345678901/v2.0'
 const account = { id: '01945000-1234-7001-8000-012345678901', email: 'reader@example.com' }
@@ -15,6 +20,7 @@ const problem = (status: number, code: string) =>
   )
 const page = (items: unknown[]) => ({ items, next_cursor: '' })
 export function fixture(mode: string, requests: string[]): AccountConfig {
+  const alternate = { id: 'alternate', display_name: 'Alternate ID' }
   const mobile = mode.startsWith('mobile')
   const deletion = mobile || mode.startsWith('delete') || mode === 'legacyMail'
 
@@ -32,7 +38,15 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     failed = false
   if (deletion && !mobile) document.cookie = 'demo-csrf=0; SameSite=Strict; Path=/'
   const linked = deletion || (redirect && sessionStorage.getItem('demo-linked') === 'yes')
-  const subjects = new Set(mode === 'mixed' ? ['sample', 'second'] : linked ? ['sample'] : [])
+  const subjects = new Set(
+    mode === 'mixed'
+      ? ['sample', 'second']
+      : mode === 'deleteFactor'
+        ? ['alternate', 'sample']
+        : linked
+          ? ['sample']
+          : [],
+  )
   let keys: { id: string; name: string; scope: string }[] = []
   let picture: Blob | undefined
   let invitationFailures = 0
@@ -104,7 +118,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
       { ...common, id: invitationId(), delivery: 'link', payload: { role: 'member' } },
     )
   }
-  const only = mode === 'mailOnly'
+  const sparse = ['providerOnly', 'passkeyOnly', 'empty'].includes(mode)
+  const only = sparse || mode === 'mailOnly'
   const invited = mode.startsWith('invite')
   const policy =
     mode === 'closed' || mode === 'inviteClosed'
@@ -498,13 +513,19 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
               mode.startsWith('mail') || invited || mode === 'closed' || mode === 'invitationOnly',
             signup: !limited && policy === 'open',
             password_reset: !only && !limited,
-            passkey: !only && !limited,
+            passkey: mode === 'passkeyOnly' || (!only && !limited),
             providers:
-              only || limited || mode === 'mixed'
-                ? []
-                : mode === 'kinds'
-                  ? [{ ...provider, display_name: 'Google', kind: 'google' }]
-                  : [provider],
+              mode === 'providerOnly'
+                ? [{ ...provider, display_name: 'Google', kind: 'google' }]
+                : mode === 'branded'
+                  ? brands
+                  : only || limited || mode === 'mixed'
+                    ? []
+                    : mode === 'kinds'
+                      ? [{ ...provider, display_name: 'Google', kind: 'google' }]
+                      : mode === 'deleteFactor'
+                        ? [alternate, provider]
+                        : [provider],
           })
         case 'GET sessions/current':
           return signed ? json(account) : problem(401, 'unauthorized')
@@ -521,7 +542,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             recovery_codes_remaining: totp ? 2 : 0,
             identities: page(
               Array.from(subjects, (subject) => ({
-                provider,
+                provider: subject === 'alternate' ? alternate : provider,
                 subject,
                 issuer: redirect || subject === 'second' ? issuer : undefined,
                 email: account.email,
@@ -533,6 +554,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         case 'POST accounts':
           return body.email && body.password ? session(201) : problem(400, 'invalid')
         case 'POST sessions':
+          if (body.password === 'invalid') return problem(401, 'unauthorized')
           return body.email && body.password ? json(challenge, 202) : problem(400, 'invalid')
         case 'POST sessions/complete':
           failed = failAfterWrite
@@ -667,7 +689,12 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
       if (route.endsWith('/passkeys/begin') || route.endsWith('/registration/begin'))
         return json({ publicKey: { challenge: 'AQID' } })
       if (route.endsWith('/passkeys/finish')) return json(challenge, 202)
-      if (route.endsWith('/oidc/start') && body.provider === provider.id)
+      if (
+        route.endsWith('/oidc/start') &&
+        (mode === 'branded'
+          ? brands.some((p) => p.id === body.provider)
+          : body.provider === provider.id)
+      )
         return json({
           authorization_url:
             'https://example.com/' +

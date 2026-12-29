@@ -736,6 +736,30 @@ try {
   if (viewport) await page.setViewportSize(viewport)
   await page.keyboard.press('Escape')
   await footer.waitFor({ state: 'detached' })
+  const account = page.getByRole('region', { name: 'Account', exact: true })
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await account.getByLabel('Email', { exact: true }).focus()
+    for (const name of [
+      'Request password reset',
+      'Password',
+      'Sign in',
+      'Use passkey',
+      'Sign in with Example ID',
+      'Create account',
+    ]) {
+      await page.keyboard.press('Tab')
+      await expect(
+        name === 'Password'
+          ? account.getByLabel(name, { exact: true })
+          : account.getByRole('button', { name, exact: true }),
+      ).toBeFocused()
+    }
+    await account.getByLabel('Password', { exact: true }).press('Enter')
+    await expect(account.getByRole('status')).toHaveText('Check the required fields.')
+    await expect(account.getByLabel('Email', { exact: true })).toBeFocused()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
   await checkAccountKeyboard(page)
   const demo = page.getByLabel('Account demo')
   const retry = page.getByRole('button', { name: 'Try again', exact: true })
@@ -774,7 +798,8 @@ try {
   await demo.selectOption('mailLogin')
   await page.getByRole('button', { name: 'Sign in with this link' }).focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByText('Request succeeded.', { exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Profile', exact: true })).toBeVisible()
+  await expect(page.getByText('Request succeeded.', { exact: true })).toHaveCount(0)
   await demo.selectOption('manage')
   const manager = page.getByRole('region', { name: 'Open invitations' })
   await manager.getByLabel('Expires').fill('2035-01-02T10:00')
@@ -792,7 +817,11 @@ try {
   const request = page.getByRole('button', { name: 'Email me a sign-in link' })
   await request.focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('dialog').getByLabel('Email', { exact: true })).toBeFocused()
+  await expect(
+    page
+      .getByRole('form', { name: 'Email me a sign-in link' })
+      .getByLabel('Email', { exact: true }),
+  ).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(request).toBeFocused()
 

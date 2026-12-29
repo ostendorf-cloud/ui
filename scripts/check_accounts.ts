@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { matchesProviderReturnPath, prepareProvider } from '../app/accounts/provider.ts'
 import deletionEnglish from '../app/accounts/deletion.en-US.json' with { type: 'json' }
 import deletionGerman from '../app/accounts/deletion.de-DE.json' with { type: 'json' }
 import { english, german } from '../.playground/app/accounts/labels.ts'
@@ -23,10 +24,43 @@ export async function checkTransport() {
   const browser = { mount: '/auth', csrfCookie: 'demo' }
   try {
     Object.assign(globalThis, {
-      location: { origin: params.header.Origin },
+      location: { origin: params.header.Origin, pathname: '/sign-in' },
       document: { cookie: 'demo=value' },
       fetch: send,
     })
+    const landing = '/account/return'
+    expect(matchesProviderReturnPath('/', '/')).toBe(true)
+    expect(matchesProviderReturnPath('//', '/')).toBe(false)
+    for (const pathname of [landing, landing + '/'])
+      expect(matchesProviderReturnPath(pathname, landing)).toBe(true)
+    for (const pathname of [
+      landing + '//',
+      landing + '/more',
+      landing + 's',
+      '/other' + landing,
+      '/Account/return',
+      '/account/%72eturn',
+      landing + '%2F',
+    ])
+      expect(matchesProviderReturnPath(pathname, landing)).toBe(false)
+    Object.assign(globalThis, { sessionStorage: { removeItem: () => undefined } })
+    const prepare = (providerReturnPath: string) =>
+      prepareProvider(
+        { ...browser, providerReturnPath },
+        new AbortController().signal,
+        { action: 'provider' },
+        'login',
+      )
+    expect(prepare(landing)).toBeInstanceOf(Function)
+    for (const providerReturnPath of [
+      landing + '/',
+      landing + '//',
+      '/v1/oidc/demo/callback',
+      '/account/../return',
+    ])
+      expect(() => prepare(providerReturnPath)).toThrow(
+        expect.objectContaining({ status: 0, code: 'unsupported' }),
+      )
     expect(() => accountClient({ ...browser, mount })).toThrow()
     await accountClient(browser).DELETE(path, { params })
     expect(calls[0]?.credentials).toBe('same-origin')
@@ -160,6 +194,7 @@ export async function checkTransport() {
     globalThis.fetch = original
     Reflect.deleteProperty(globalThis, 'location')
     Reflect.deleteProperty(globalThis, 'document')
+    Reflect.deleteProperty(globalThis, 'sessionStorage')
   }
 }
 
@@ -189,7 +224,12 @@ export async function checkAccounts(page: Page) {
   await checkTransport()
   const panel = page.getByRole('region', { name: 'Account', exact: true })
   const mode = page.getByLabel('Account demo')
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('dialog').or(
+    page
+      .getByRole('region', { name: 'Account', exact: true })
+      .getByRole('form')
+      .filter({ hasNot: page.locator('[name=password]') }),
+  )
   const button = (name: string) => panel.getByRole('button', { name, exact: true })
   const open = async (name: string) => {
     await button(name).click()
@@ -223,15 +263,36 @@ export async function checkAccounts(page: Page) {
     await expect(button('Sign in')).toBeVisible()
   }
   await expect(button('Sign in')).toBeVisible()
+  await mode.selectOption('branded')
+  const methods = panel.getByRole('button', { name: /^(Sign in|Use passkey)/ })
+  await expect(methods).toHaveText([
+    'Sign in',
+    'Use passkey',
+    'Sign in with Google',
+    'Sign in with GitHub',
+    'Sign in with Microsoft',
+  ])
+  const sizes = await methods.evaluateAll((items) =>
+    items.map((item) => {
+      const { width, height } = item.getBoundingClientRect()
+      return { width, height }
+    }),
+  )
+  for (const size of sizes) expect(size).toEqual(sizes[0])
   await mode.selectOption('kinds')
   await expect(button('Sign in with Google').locator('img').first()).toBeAttached()
   await page.locator('#account-language').selectOption('de-DE')
   await expect(page.getByRole('button', { name: 'Mit Google anmelden' })).toBeVisible()
   await page.locator('#account-language').selectOption('en-US')
   await mode.selectOption('legacy')
-  await open('Sign in with Example ID')
-  await expect(dialog.getByRole('heading')).toHaveText('Sign in with')
-  await close()
+  await expect(button('Sign in with Example ID')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  for (const kind of ['providerOnly', 'passkeyOnly', 'empty']) {
+    await mode.selectOption(kind)
+    await expect(panel.getByRole('button')).toHaveCount(kind === 'empty' ? 0 : 1)
+    await expect(panel.getByText('or', { exact: true })).toHaveCount(0)
+    await expect(panel.getByRole('form')).toHaveCount(0)
+  }
   await mode.selectOption('slow')
   await expect(panel.getByRole('status')).toHaveText('Please wait…')
   await expect(button('Sign in')).toHaveCount(0)
@@ -242,11 +303,25 @@ export async function checkAccounts(page: Page) {
   await mode.selectOption('restricted')
   await expect(button('Create account')).toHaveCount(0)
   await expect(button('Sign in with Example ID')).toHaveCount(0)
-  await open('Sign in')
-  await email()
-  await dialog.getByLabel('Password').fill('demo-password')
-  await submit('Sign in')
-  await expect(dialog.getByRole('heading')).toHaveText('Finish sign-in')
+  const username = panel.getByLabel('Email', { exact: true })
+  const secret = panel.getByLabel('Password', { exact: true })
+  await expect(username).toHaveAttribute('autocomplete', 'username')
+  await expect(secret).toHaveAttribute('autocomplete', 'current-password')
+  await username.fill('reader@example.com')
+  await secret.press('Enter')
+  await expect(username).toHaveValue('reader@example.com')
+  await expect(panel.getByRole('status')).toHaveText('Check the required fields.')
+  await expect(secret).toBeFocused()
+  await secret.fill('invalid')
+  await secret.press('Enter')
+  await expect(panel.getByRole('status')).toHaveText('Check your credentials and try again.')
+  await expect(username).toHaveValue('reader@example.com')
+  await expect(secret).toBeFocused()
+  await expect(secret).toHaveValue('')
+  await secret.fill('demo-password')
+  await secret.press('Enter')
+  await expect(panel.getByRole('heading')).toHaveText('Finish sign-in')
+  await expect(dialog.getByRole('textbox').first()).toBeFocused()
   await expect(page.getByText('Profile', { exact: true })).toHaveCount(0)
   await pin('000000')
   await submit('Finish sign-in')
@@ -272,11 +347,11 @@ export async function checkAccounts(page: Page) {
     await expect(button(name)).toHaveCount(0)
   const requests = page.locator('details').filter({ hasText: 'Demo requests' })
   await expect(requests.getByText('POST accounts', { exact: true })).toHaveCount(0)
-  await run('Use passkey')
+  await button('Use passkey').click()
   const unlink = 'Unlink provider Example ID · reader@example.com'
   await open(unlink + ' · second')
   await expect(dialog).toContainText('Example ID · reader@example.com · second')
-  await expect(dialog.getByRole('option', { name: 'Example ID' })).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: 'Example ID' })).toHaveCount(0)
   await dialog.getByRole('combobox').selectOption('passkey')
   await submit('Unlink provider')
   await expect(dialog).toHaveCount(0)
@@ -290,6 +365,19 @@ export async function checkAccounts(page: Page) {
   await submit('Change password')
   await expect(button('Use passkey')).toBeVisible()
   await expect(requests).toContainText('POST accounts/current/password')
+  await mode.selectOption('branded')
+  const starts = requests.getByText('POST sessions/oidc/start', { exact: true })
+  const passwords = requests.getByText('POST sessions', { exact: true })
+  const beforeStart = await starts.count()
+  const beforePassword = await passwords.count()
+  await button('Sign in with Google').evaluate((element) => {
+    const button = element as HTMLButtonElement
+    button.click()
+    button.click()
+  })
+  await expect(panel.getByRole('heading')).toHaveText('Finish sign-in')
+  await expect(starts).toHaveCount(beforeStart + 1)
+  await expect(passwords).toHaveCount(beforePassword)
   await mode.selectOption('legacy')
   await signup()
   await expect(panel.getByLabel('Display name')).toHaveCount(0)
@@ -358,17 +446,17 @@ export async function checkAccounts(page: Page) {
   await open('Remove passkey AQID')
   await dialog.getByRole('combobox').selectOption('passkey')
   await submit('Remove passkey')
-  await run('Link provider Example ID', 'Link provider')
+  await button('Link provider Example ID').click()
   await open(unlink + ' · sample')
-  await dialog.getByRole('combobox').selectOption('provider:demo')
+  await dialog.getByRole('button', { name: 'Example ID', exact: true }).click()
   await submit('Unlink provider')
   await open('Change password')
   await password()
   await submit('Change password')
   await expect(button('Sign in')).toBeVisible()
-  await run('Use passkey')
+  await button('Use passkey').click()
   await logout()
-  await run('Sign in with Example ID', 'Sign in with Example ID')
+  await button('Sign in with Example ID').click()
   await submit('Recovery code')
   await dialog.getByLabel('Recovery code').fill('abcde-23456')
   await submit('Finish sign-in')
@@ -392,9 +480,9 @@ export async function checkAccounts(page: Page) {
   await submit('Delete account')
   await expect(panel.getByRole('status')).toHaveText('Account disabled. Cleanup is pending.')
   await signup()
-  await run('Link provider Example ID', 'Link provider')
+  await button('Link provider Example ID').click()
   await open('Delete account')
-  await dialog.getByRole('combobox').selectOption('provider:demo')
+  await dialog.getByRole('button', { name: 'Example ID', exact: true }).click()
   await submit('Delete account')
   await expect(panel.getByRole('status')).toHaveText('Account disabled. Cleanup is pending.')
   await mode.selectOption('confirmEmail')
@@ -424,8 +512,8 @@ export async function checkAccounts(page: Page) {
   }
   for (const scenario of ['cancel', 'unsupported']) {
     await mode.selectOption(scenario)
-    await run('Use passkey')
-    await expect(dialog.getByRole('status')).toHaveText(
+    await button('Use passkey').click()
+    await expect(panel.getByRole('status')).toHaveText(
       scenario === 'cancel'
         ? 'You canceled the request.'
         : 'This method is unavailable in your browser.',
@@ -433,8 +521,8 @@ export async function checkAccounts(page: Page) {
     await close()
   }
   await mode.selectOption('cancel')
-  await run('Sign in with Example ID', 'Sign in with Example ID')
-  await expect(dialog.getByRole('status')).toHaveText('You canceled the request.')
+  await button('Sign in with Example ID').click()
+  await expect(panel.getByRole('status')).toHaveText('You canceled the request.')
   await close()
   await mode.selectOption('expired')
   await signup()
@@ -534,8 +622,7 @@ export async function checkAccounts(page: Page) {
   })
   await page.reload({ waitUntil: 'networkidle' })
   await expect(button('Sign in')).toBeVisible()
-  await button('Account language').click()
-  await page.getByRole('menuitemradio', { name: 'Deutsch', exact: true }).click()
+  await page.locator('#account-language').selectOption('de-DE')
   await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible()
 }
 
@@ -545,7 +632,7 @@ export async function checkAccountKeyboard(page: Page) {
   const key = (value: string) => page.keyboard.press(value)
   await button('Create account').focus()
   await key('Enter')
-  await expect(dialog.getByLabel('Email')).toBeFocused()
+  await expect(page.getByRole('form', { name: 'Create account' }).getByLabel('Email')).toBeFocused()
   await page.keyboard.type('reader@example.com')
   await key('Tab')
   await page.keyboard.type('demo-password')
@@ -710,14 +797,13 @@ export async function checkProvider(page: Page, origin: string) {
   let reads = 0
   let rejectedLinks = 0
   let attempt = ''
-  let operation = ''
+  let operation: string | undefined
   let apple = false
   const methods: string[] = []
   const failures: string[] = []
   await page.goto(home)
   await page.getByLabel('Account demo').selectOption('redirect')
   await page.getByRole('button', { name: 'Sign in with Example ID' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Sign in with Example ID' }).click()
   await page.getByRole('button', { name: 'Decline' }).click({ timeout: 8000 })
   await expect(page.getByText('You canceled the request.')).toBeVisible()
   await page.context().addCookies([{ url: origin, name: 'demo-server', value: 'yes' }])
@@ -739,6 +825,12 @@ export async function checkProvider(page: Page, origin: string) {
     }
     const body = request.postDataJSON()
     if (request.url().endsWith('/start')) {
+      if (
+        ['failedChain', 'chained'].includes(scenario) &&
+        request.url().endsWith('/current/oidc/start') &&
+        !body.challenge
+      )
+        return route.fulfill({ status: 403, json: { code: 'fresh_authentication_required' } })
       if (scenario === 'failedChain' && request.url().endsWith('/current/oidc/start')) {
         rejectedLinks++
         if (body.challenge !== secret) failures.push('missing proof')
@@ -779,12 +871,18 @@ export async function checkProvider(page: Page, origin: string) {
       ? { 'Demo-Fail-Read': 'once' }
       : {}
     if (scenario.startsWith('after')) responseHeaders['Demo-Fail-Read'] = 'after-write'
-    if (['signup', 'direct', 'retry'].includes(scenario))
+    if (['signup', 'direct', 'retry', 'otherAccount'].includes(scenario))
       return route.fulfill({
         headers: responseHeaders,
-        json: { id: '01945000-1234-7001-8000-012345678901', email: 'reader@example.com' },
+        json: {
+          id: scenario === 'otherAccount' ? 'other' : '01945000-1234-7001-8000-012345678901',
+          email: 'reader@example.com',
+        },
       })
-    if (['link', 'retryLink'].includes(scenario) || (scenario === 'chained' && !operation))
+    if (
+      ['link', 'retryLink', 'missingIdentity'].includes(scenario) ||
+      (scenario === 'chained' && !operation)
+    )
       return route.fulfill({ status: 204, headers: responseHeaders })
     return route.fulfill({
       status: 202,
@@ -802,7 +900,9 @@ export async function checkProvider(page: Page, origin: string) {
     })
   })
   const panel = page.getByRole('region', { name: 'Account', exact: true })
-  const dialog = page.getByRole('dialog')
+  const dialog = page
+    .getByRole('dialog')
+    .or(panel.getByRole('form', { name: /Create account|Finish sign-in/ }))
   const button = (name: string) => panel.getByRole('button', { name, exact: true })
   const submit = (name: string) => dialog.getByRole('button', { name, exact: true }).click()
   const approve = async () => {
@@ -831,7 +931,6 @@ export async function checkProvider(page: Page, origin: string) {
     await page.goto(home)
     await page.getByLabel('Account demo').selectOption('redirect')
     await button('Sign in with Example ID').click()
-    await submit('Sign in with Example ID')
   }
   for (const [flow, message] of [
     ['refused', 'You canceled the request.'],
@@ -843,7 +942,7 @@ export async function checkProvider(page: Page, origin: string) {
     await approve()
     await expect(panel.getByRole('status')).toHaveText(message)
     await clean()
-    await button('Close').click()
+    await button('Try again').click()
     await expect(page).toHaveURL(home)
   }
   await page.getByLabel('Account demo').selectOption('redirect')
@@ -857,11 +956,10 @@ export async function checkProvider(page: Page, origin: string) {
   for (const flow of ['refused', 'link']) {
     scenario = flow
     await button('Link provider Example ID').click()
-    await submit('Link provider')
     await approve()
     if (flow === 'refused') {
       await expect(panel.getByRole('status')).toHaveText('You canceled the request.')
-      await button('Close').click()
+      await button('Try again').click()
     }
     await expect(page).toHaveURL(home)
     await expect(button('Profile')).toBeVisible()
@@ -898,7 +996,7 @@ export async function checkProvider(page: Page, origin: string) {
   ]) {
     await seed({ ...context, destination })
     await expect(panel.getByRole('status')).toHaveText('Request failed. Try again.')
-    await button('Close').click()
+    await button('Try again').click()
     await expect(page).toHaveURL(landing)
     await clean()
   }
@@ -907,6 +1005,47 @@ export async function checkProvider(page: Page, origin: string) {
   await clean()
   expect(reads).toBe(starts)
   await page.evaluate(() => sessionStorage.clear())
+  const mismatches = [
+    { flow: 'otherAccount', record: context },
+    {
+      flow: 'missingIdentity',
+      record: {
+        ...context,
+        flow: 'link',
+        action: 'link_oidc',
+        account: '01945000-1234-7001-8000-012345678901',
+      },
+    },
+    { flow: 'login', record: context },
+    {
+      flow: 'credential',
+      record: { ...context, flow: 'verify', action: 'change_password', account: 'other' },
+    },
+  ]
+  for (const { flow, record } of mismatches) {
+    scenario = flow
+    attempt = context.attempt
+    const before = reads
+    const previousStarts = starts
+    operation = record.flow === 'verify' ? record.action : undefined
+    await seed({ ...record, destination: '/custom' }, 'active')
+    const requests = page.locator('details').filter({ hasText: 'Demo requests' })
+    for (const count of [1, 2]) {
+      await expect(panel.getByRole('status')).toHaveText(
+        flow === 'missingIdentity'
+          ? 'Request failed. Try again.'
+          : 'This request expired. Start again.',
+      )
+      await expect(requests.getByText('GET sessions/current', { exact: true })).toHaveCount(count)
+      await expect(requests).toContainText('Sessions 0')
+      await expect(requests.getByText(/^POST /)).toHaveCount(1)
+      await expect(page).toHaveURL(landing)
+      expect(reads).toBe(before + 1)
+      expect(starts).toBe(previousStarts)
+      if (count === 1) await button('Try again').click()
+    }
+    await clean()
+  }
   scenario = 'direct'
   attempt = context.attempt
   const beforeDirect = reads
@@ -921,7 +1060,7 @@ export async function checkProvider(page: Page, origin: string) {
   await seed(context, 'direct')
   await expect(page.locator('main output')).toHaveText([
     'false',
-    'Request succeeded.',
+    '',
     'This request expired. Start again.',
   ])
   expect(reads).toBe(beforeDirect + 1)
@@ -930,10 +1069,9 @@ export async function checkProvider(page: Page, origin: string) {
   scenario = 'retryChallenge'
   await start()
   await approve()
+  await expect(panel.getByRole('button')).toHaveCount(1)
   await button('Try again').click()
-  await expect(panel.getByRole('status')).toHaveText('This request expired. Start again.')
   await expect(dialog).toHaveCount(0)
-  await button('Close').click()
   await expect(page).toHaveURL(home)
   scenario = 'superseded'
   await start()
@@ -973,13 +1111,8 @@ export async function checkProvider(page: Page, origin: string) {
           ? 'Delete account'
           : 'Link provider'
     await button(action === 'Link provider' ? action + ' Example ID' : action).click()
-    if (flow !== 'link') await dialog.getByRole('combobox').selectOption('provider:demo')
-    if (flow === 'credential') {
-      await expect(dialog.getByLabel('New password')).toHaveCount(0)
-      await expect(dialog.getByRole('textbox', { name: 'Authenticator code' })).toHaveCount(0)
-      await expect(dialog.getByRole('button', { name: 'Recovery code' })).toHaveCount(0)
-    }
-    await submit(action)
+    if (flow !== 'link')
+      await dialog.getByRole('button', { name: 'Example ID', exact: true }).click()
     await approve()
     if (flow !== 'link') {
       await expect(dialog.getByRole('heading')).toHaveText(action)
@@ -1006,7 +1139,7 @@ export async function checkProvider(page: Page, origin: string) {
         if (flow === 'failedChain') {
           await expect(panel.getByRole('status')).toHaveText('Request failed. Try again.')
           expect(rejectedLinks).toBe(1)
-          await button('Close').click()
+          await button('Try again').click()
         }
       }
     }
@@ -1031,10 +1164,13 @@ export async function checkProvider(page: Page, origin: string) {
     await expect(panel.getByRole('status')).toHaveText('This request expired. Start again.')
     await expect(dialog).toHaveCount(0)
     const displayName = panel.getByLabel('Display name', { exact: true })
-    await expect(button('Profile')).toBeVisible()
+    await expect(button('Profile')).toHaveCount(0)
     await expect(displayName).toHaveCount(0)
-    await button('Close').click()
-    await expect(displayName).toBeVisible()
+    await button('Try again').click()
+    if (account === 'other') {
+      await expect(panel.getByRole('status')).toHaveText('This request expired. Start again.')
+      await expect(displayName).toHaveCount(0)
+    } else await expect(displayName).toBeVisible()
     await clean()
   }
   await page.evaluate(() => {
@@ -1054,7 +1190,6 @@ export async function checkProvider(page: Page, origin: string) {
   await retryRefresh()
   scenario = 'retryLink'
   await button('Link provider Example ID').click()
-  await submit('Link provider')
   await approve()
   await retryRefresh()
   await page.evaluate(() => sessionStorage.removeItem('demo-flow'))
@@ -1072,10 +1207,9 @@ export async function checkProvider(page: Page, origin: string) {
     await submit('Create API key')
   }
   await button('Create API key').click()
-  await dialog.getByRole('combobox').selectOption('provider:demo')
+  await dialog.getByRole('button', { name: 'Example ID', exact: true }).click()
   await expect(dialog.getByLabel('Key name')).toHaveCount(0)
   await expect(dialog.getByLabel('Scope')).toHaveCount(0)
-  await submit('Create API key')
   await approve()
   await fillKey()
   await expect(page.getByText('Request failed. Try again.', { exact: true })).toHaveCount(1)
@@ -1087,8 +1221,7 @@ export async function checkProvider(page: Page, origin: string) {
   await clean()
   scenario = 'afterUnlink'
   await unlink.click()
-  await dialog.getByRole('combobox').selectOption('provider:demo')
-  await submit('Unlink provider')
+  await dialog.getByRole('button', { name: 'Example ID', exact: true }).click()
   await approve()
   await submit('Unlink provider')
   await retryRefresh()
@@ -1108,7 +1241,7 @@ export async function checkProvider(page: Page, origin: string) {
   await expect(dialog).toHaveCount(0)
   expect(methods).toContain('POST')
   expect(methods).toContain('GET')
-  expect(reads).toBe(starts + 1 + staleIdentities.length)
+  expect(reads).toBe(starts + 1 + staleIdentities.length + mismatches.length)
   expect(log.filter((entry) => entry.startsWith('exception '))).toEqual([])
   await clean()
 }
@@ -1116,7 +1249,9 @@ export async function checkProvider(page: Page, origin: string) {
 export async function checkInvitations(page: Page) {
   const mode = page.getByLabel('Account demo')
   const language = page.getByLabel('English / Deutsch', { exact: true })
-  const dialog = page.getByRole('dialog')
+  const dialog = page
+    .getByRole('dialog')
+    .or(page.getByRole('region', { name: /^(Account|Konto)$/ }).getByRole('form'))
   const requests = (route: string) => page.getByText(route, { exact: true })
   for (const labels of [english, german]) {
     await language.selectOption(labels === english ? 'en-US' : 'de-DE')
@@ -1156,7 +1291,7 @@ export async function checkInvitations(page: Page) {
         await submit(labels.recovery)
         await dialog.getByLabel(labels.recovery).fill('abcde-23456')
       } else {
-        await dialog.getByRole('textbox').first().focus()
+        await dialog.getByRole('textbox', { name: labels.otp }).first().focus()
         await page.keyboard.type('123456')
       }
       await submit(labels.complete)
@@ -1205,7 +1340,6 @@ export async function checkInvitations(page: Page) {
     await mode.selectOption('inviteOpen')
     await expect(text(l.open)).toBeVisible()
     await button(labels.provider.replace('{provider}', 'Example ID')).click()
-    await submit(labels.provider.replace('{provider}', 'Example ID'))
     await submit(labels.recovery)
     await dialog.getByLabel(labels.recovery).fill('abcde-23456')
     await submit(labels.complete)
@@ -1219,7 +1353,6 @@ export async function checkInvitations(page: Page) {
       await expect(text(a.inbox)).toBeVisible()
       await expect(text(l.open)).toBeVisible()
     }
-    await button(labels.login).click()
     await dialog.getByLabel(labels.email).fill('reader@example.com')
     await dialog.getByLabel(labels.password).fill('demo-password')
     await submit(labels.login)
@@ -1231,7 +1364,6 @@ export async function checkInvitations(page: Page) {
     await mode.selectOption('inviteProviderNew')
     await expect(text(l.open)).toBeVisible()
     await button(labels.provider.replace('{provider}', 'Example ID')).click()
-    await submit(labels.provider.replace('{provider}', 'Example ID'))
     await expect(text(l.accepted)).toBeVisible()
     await expect(button(l.accept)).toHaveCount(0)
     await mode.selectOption('mailResume')
@@ -1401,10 +1533,19 @@ export async function checkDeletion(page: Page, origin: string) {
   await demo.selectOption('deleteFactor')
   await button('Change password').click()
   await dialog.getByLabel('New password').fill('discard-this-password')
-  await dialog.getByRole('combobox').selectOption('provider:demo')
-  await expect(dialog.locator('input')).toHaveCount(0)
-  await dialog.getByRole('button', { name: 'Change password' }).click()
+  const history = page.locator('details').filter({ hasText: 'Demo requests' })
+  const starts = history.getByText('POST accounts/current/credential-changes/oidc/start', {
+    exact: true,
+  })
+  await dialog.getByRole('combobox').press('Tab')
+  await expect(button('Alternate ID')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(button('Example ID')).toBeFocused()
+  await expect(starts).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(starts).toHaveCount(1)
   await expect(dialog.getByLabel('New password')).toHaveValue('')
+  await expect(history.getByText(/^POST /)).toHaveCount(1)
   await expect(dialog.getByRole('button', { name: 'Recovery code' })).toBeVisible()
   await page.keyboard.press('Escape')
   expect(Object.keys(deletionGerman).sort()).toEqual(Object.keys(deletionEnglish).sort())
@@ -1587,8 +1728,7 @@ export async function checkProviderAddress(
   await page.goto(home)
   await page.getByLabel('Account demo').selectOption('redirect')
   await page.getByRole('button', { name: 'Sign in with Example ID' }).click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Sign in with Example ID' }).click()
+  const dialog = page.getByRole('region', { name: 'Account', exact: true })
   if (accepted) await expect(page).toHaveURL(address)
   else {
     await expect(dialog.getByRole('status')).toHaveText('Request failed. Try again.')
@@ -1638,7 +1778,7 @@ export async function checkMobile(page: Page) {
   await mode.selectOption('mobileNow')
   await expect(log).toContainText('GET invitations')
   await button('Delete account').press('Enter')
-  await dialog.getByRole('combobox').selectOption('provider:demo')
+  await dialog.getByRole('button', { name: 'Example ID', exact: true }).click()
   await dialog.getByRole('button', { name: 'Delete account' }).press('Enter')
   await expect(log.getByText('Host verification', { exact: true })).toHaveCount(2)
   await expect(log.getByText('Revoke and erase', { exact: true })).toHaveCount(2)

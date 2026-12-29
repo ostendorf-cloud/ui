@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Router } from 'vue-router'
-import { accountClient, AccountError, type AccountConfig, type Schema } from './client'
+import { accountClient, AccountError, type AccountConfig, type Schema } from './client.ts'
 import type { Command } from './actions'
 
 type Intent = Pick<Command, 'action' | 'target' | 'subject' | 'issuer'> & {
@@ -22,6 +22,12 @@ const attemptPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-
 const key = (config: AccountConfig) =>
   'accounts:provider:' + new URL(config.mount, location.origin).pathname.replace(/\/+$/, '')
 const attempts = new Map<string, symbol>()
+
+export function matchesProviderReturnPath(pathname: string, configuredPath: string) {
+  return (
+    pathname === configuredPath || (configuredPath !== '/' && pathname === configuredPath + '/')
+  )
+}
 
 function landing(config: AccountConfig) {
   const path = config.providerReturnPath
@@ -73,7 +79,7 @@ export function prepareProvider(
   sessionStorage.removeItem(name)
   const path = landing(config)
   const destination =
-    config.returnTo === undefined && location.pathname === path
+    config.returnTo === undefined && matchesProviderReturnPath(location.pathname, path)
       ? undefined
       : local(config.returnTo ?? location.pathname, path)
   const expires = Date.now() + 300000
@@ -179,7 +185,7 @@ export async function takeProviderReturn(
     return
   await router.isReady()
   const path = landing(config)
-  if (location.pathname !== path) return
+  if (!matchesProviderReturnPath(location.pathname, path)) return
   const name = key(config)
   let marker: symbol | undefined
   let handoff: Handoff | undefined = {}
@@ -192,7 +198,7 @@ export async function takeProviderReturn(
         (marker && attempts.get(name) !== marker) ||
         key(current) !== name ||
         current.providerReturnPath !== path ||
-        location.pathname !== path
+        !matchesProviderReturnPath(location.pathname, path)
       )
         throw new AccountError(410, 'oidc_stale')
       return value
@@ -204,7 +210,7 @@ export async function takeProviderReturn(
     if (location.search || location.hash || route.fullPath !== route.path) {
       if (
         (await router.replace({ path: route.path, query: {}, hash: '' })) ||
-        location.pathname !== path ||
+        !matchesProviderReturnPath(location.pathname, path) ||
         location.search ||
         location.hash
       )
@@ -221,7 +227,7 @@ export async function takeProviderReturn(
     if (intent.destination !== undefined) {
       const destination = local(intent.destination, path)
       handoff.finish = async () => {
-        if (location.pathname !== path) return
+        if (!matchesProviderReturnPath(location.pathname, path)) return
         const base = router.options.history.base.replace(/\/$/, '')
         const target = local(destination, path).slice(base.length)
         if (

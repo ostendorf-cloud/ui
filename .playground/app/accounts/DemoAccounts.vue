@@ -19,6 +19,10 @@ const locales = [
   { code: 'de-AT', name: 'Deutsch (Österreich)' },
 ]
 const examples = [
+  'providerOnly',
+  'passkeyOnly',
+  'empty',
+  'branded',
   'mobileLogin',
   'mobileNow',
   'mobileOffline',
@@ -201,6 +205,10 @@ const panel = ref<HTMLElement>()
     <CustomAccounts
       v-if="ready"
       :key="mode + revision"
+      :sign-in="{
+        divider: locale.startsWith('de') ? 'oder' : 'or',
+        heading: locale.startsWith('de') ? 'Bei Beispiel anmelden' : 'Sign in to Example',
+      }"
       :provider-return="providerReturn"
       :config="config"
       :deletion="{

@@ -134,6 +134,7 @@ const messages = ['One', 'Two', 'Three']
       email="robin@example.com"
       ><NuxtLink class="underline" to="/settings">Explore settings</NuxtLink></CustomSettingsAccount
     >
+    <NuxtLink to="/sign-in" class="underline">Standalone sign-in</NuxtLink>
     <div class="max-w-xl"><DemoAccounts /></div>
     <div class="grid min-w-0 gap-2">
       <CustomAvatar account-id="one" identity="李 明" picture-url="data:image/jpeg;base64,AAAA" />
