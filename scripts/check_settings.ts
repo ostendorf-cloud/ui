@@ -212,6 +212,11 @@ export async function checkSettings(page: Page, origin: string) {
   for (const tab of ['general', 'workspace', 'ai', 'data']) {
     await open('?groups=10&lang=de-DE&tab=' + tab)
     await expect(links).toHaveCount(10)
+    expect(
+      await links.evaluateAll(
+        (items) => new Set(items.map((item) => item.getBoundingClientRect().top)).size,
+      ),
+    ).toBe(1)
     await page.addScriptTag({ content: axe.source })
     for (const theme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: theme })

@@ -12,6 +12,7 @@ import { Monitor, Moon, Sun } from '@lucide/vue'
 const props = defineProps<{
   /** The accessible name and the title of the button, for example "Theme". */
   label: string
+  showName?: boolean
   /** The name of the light choice. */
   lightLabel: string
   /** The name of the dark choice. */
@@ -37,10 +38,23 @@ function choose(value: unknown) {
 <template>
   <UiDropdownMenu>
     <UiDropdownMenuTrigger as-child>
-      <UiButton variant="ghost" size="icon" :aria-label="label" :title="label">
+      <UiButton
+        variant="ghost"
+        :size="showName ? 'default' : 'icon'"
+        :aria-label="label"
+        :title="label"
+      >
         <Sun class="theme-icon theme-icon-light" />
         <Moon class="theme-icon theme-icon-dark" />
         <Monitor class="theme-icon theme-icon-system" />
+        <template v-if="showName"
+          ><span
+            v-for="option in options"
+            :key="option.value"
+            :class="'theme-icon theme-icon-' + option.value"
+            >{{ option.label }}</span
+          ></template
+        >
       </UiButton>
     </UiDropdownMenuTrigger>
     <UiDropdownMenuContent align="end" class="min-w-40">

@@ -11,19 +11,21 @@ const active = inject(
 </script>
 <template>
   <CustomSettingsCard :title="labels.appearance">
-    <div v-if="active" class="divide-y [&_button]:size-11">
-      <div class="flex items-center justify-between gap-2">
+    <div v-if="active" class="divide-y [&_button]:min-h-11">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         {{ labels.language }}
         <CustomLanguageSwitch
+          show-name
           :model-value="locale"
           :locales="locales"
           :label="labels.language"
           @update:model-value="$emit('update:locale', $event)"
         />
       </div>
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         {{ labels.theme }}
         <CustomThemeSwitch
+          show-name
           :label="labels.theme"
           :light-label="labels.light"
           :dark-label="labels.dark"
