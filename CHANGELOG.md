@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.16.0](https://github.com/ostendorf-cloud/ui/compare/v0.15.0...v0.16.0) (2026-12-29)
+
+### Features
+
+- **accounts:** show sign-in inline and handle directory returns ([#86](https://github.com/ostendorf-cloud/ui/pull/86))
+- **ui:** add responsive page frames ([#85](https://github.com/ostendorf-cloud/ui/pull/85))
+- **accounts:** support mobile sessions and privacy text ([#82](https://github.com/ostendorf-cloud/ui/pull/82))
+- **i18n:** ship the shared translation checker ([#79](https://github.com/ostendorf-cloud/ui/pull/79))
+
+### Bug Fixes
+
+- **ui:** fix sign-in and pagination in embedded layouts ([#81](https://github.com/ostendorf-cloud/ui/pull/81))
+
 ## [v0.15.0](https://github.com/ostendorf-cloud/ui/compare/v0.14.0...v0.15.0) (2026-12-29)
 
 ### Features
