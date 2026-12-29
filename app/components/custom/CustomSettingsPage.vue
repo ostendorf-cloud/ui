@@ -27,6 +27,7 @@ const frame = ref<HTMLElement>()
 const groups = computed(() => orderedGroups(props.groups))
 const selection = computed(() => resolveSettings(groups.value, route.hash, route.query.tab))
 const active = computed(() => (props.loading || props.error ? undefined : selection.value.group))
+const showNavigation = computed(() => !!active.value && groups.value.length > 1)
 // Forget withdrawn groups so restoring access does not eagerly mount them.
 const visited = reactive(new Set<string>())
 watch(
@@ -48,7 +49,7 @@ onMounted(() => {
       // Scroll only the tab row. A label or permission change can happen far down the page.
       const row = frame.value?.querySelector('nav ul')
       const link = row?.querySelector('[aria-current]')
-      if (!row || !link) return
+      if (!row || !link || row.scrollWidth <= row.clientWidth) return
       const tab = link.getBoundingClientRect()
       const strip = row.getBoundingClientRect()
       row.scrollLeft += tab.left - strip.left + (tab.width - strip.width) / 2
@@ -102,67 +103,78 @@ onMounted(() => {
 })
 </script>
 <template>
-  <div ref="frame" class="max-w-3xl space-y-6 [overflow-wrap:anywhere]">
-    <h1 tabindex="-1" class="text-2xl font-semibold">{{ labels.title }}</h1>
-    <div v-if="loading" role="status">
-      <span class="sr-only">{{ labels.loading }}</span><UiSkeleton
-        class="h-48 w-full motion-reduce:animate-none"
-      />
-    </div>
-    <div v-else-if="error" class="space-y-3">
-      <p role="alert">{{ error }}</p>
-      <UiButton type="button" class="min-h-11" @click="$emit('retry')">{{ labels.retry }}</UiButton>
-    </div>
-    <div v-else-if="!groups.length" class="space-y-3">
-      <slot name="empty"
-        ><p>{{ labels.empty }}</p>
+  <div ref="frame" class="min-w-0">
+    <CustomPageFrame kind="settings">
+      <template #header>
+        <h1 tabindex="-1" class="text-2xl font-semibold">{{ labels.title }}</h1>
+      </template>
+      <template v-if="showNavigation" #aside>
+        <nav
+          :aria-label="labels.navigation"
+          class="border-b pb-2 @3xl/page-frame:border-0 @3xl/page-frame:pb-0"
+        >
+          <ul class="flex gap-1 overflow-x-auto p-1 @3xl/page-frame:flex-col">
+            <li v-for="group in groups" :key="group.id" class="shrink-0">
+              <NuxtLink v-slot="{ href, navigate }" custom :to="settingsLink(route, group.id)">
+                <UiButton
+                  as-child
+                  :variant="active === group.id ? 'secondary' : 'ghost'"
+                  class="h-auto min-h-11 whitespace-nowrap sm:min-h-9 @3xl/page-frame:w-full @3xl/page-frame:justify-start @3xl/page-frame:whitespace-normal"
+                >
+                  <a
+                    :href="href ?? undefined"
+                    :aria-current="active === group.id ? 'page' : undefined"
+                    @click="navigate"
+                    >{{ group.label }}</a
+                  >
+                </UiButton>
+              </NuxtLink>
+            </li>
+          </ul>
+        </nav>
+      </template>
+      <div v-if="loading" role="status">
+        <span class="sr-only">{{ labels.loading }}</span><UiSkeleton
+          class="h-48 w-full motion-reduce:animate-none"
+        />
+      </div>
+      <div v-else-if="error" class="space-y-3">
+        <p role="alert">{{ error }}</p>
         <UiButton type="button" class="min-h-11" @click="$emit('retry')">{{
           labels.retry
-        }}</UiButton></slot
-      >
-    </div>
-    <nav v-else-if="groups.length > 1" :aria-label="labels.navigation" class="border-b pb-2">
-      <ul class="flex gap-1 overflow-x-auto p-1">
-        <li v-for="group in groups" :key="group.id" class="shrink-0">
-          <NuxtLink v-slot="{ href, navigate }" custom :to="settingsLink(route, group.id)">
+        }}</UiButton>
+      </div>
+      <div v-else-if="!groups.length" class="space-y-3">
+        <slot name="empty"
+          ><p>{{ labels.empty }}</p>
+          <UiButton type="button" class="min-h-11" @click="$emit('retry')">{{
+            labels.retry
+          }}</UiButton></slot
+        >
+      </div>
+      <CustomSettingsPanel v-for="group in panels" :key="group.id" :active="group.id === active">
+        <div
+          v-for="card in group.cards"
+          :id="card"
+          :key="card"
+          tabindex="-1"
+          class="relative scroll-mt-24 rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <slot :name="card" :active="group.id === active" />
+          <NuxtLink v-slot="{ href, navigate }" custom :to="settingsLink(route, group.id, card)">
             <UiButton
               as-child
-              :variant="active === group.id ? 'secondary' : 'ghost'"
-              class="h-auto min-h-11 whitespace-nowrap sm:min-h-9"
+              variant="ghost"
+              size="icon"
+              class="absolute top-2 right-2 size-11 text-muted-foreground"
             >
-              <a
-                :href="href ?? undefined"
-                :aria-current="active === group.id ? 'page' : undefined"
-                @click="navigate"
-                >{{ group.label }}</a
-              >
+              <a :aria-label="permalink(card)" :href="href ?? undefined" @click="navigate"
+                ><Link2 aria-hidden="true"
+              /></a>
             </UiButton>
           </NuxtLink>
-        </li>
-      </ul>
-    </nav>
-    <CustomSettingsPanel v-for="group in panels" :key="group.id" :active="group.id === active">
-      <div
-        v-for="card in group.cards"
-        :id="card"
-        :key="card"
-        tabindex="-1"
-        class="relative scroll-mt-24 rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <slot :name="card" :active="group.id === active" />
-        <NuxtLink v-slot="{ href, navigate }" custom :to="settingsLink(route, group.id, card)">
-          <UiButton
-            as-child
-            variant="ghost"
-            size="icon"
-            class="absolute top-2 right-2 size-11 text-muted-foreground"
-          >
-            <a :aria-label="permalink(card)" :href="href ?? undefined" @click="navigate"
-              ><Link2 aria-hidden="true"
-            /></a>
-          </UiButton>
-        </NuxtLink>
-      </div>
-    </CustomSettingsPanel>
+        </div>
+      </CustomSettingsPanel>
+    </CustomPageFrame>
   </div>
 </template>

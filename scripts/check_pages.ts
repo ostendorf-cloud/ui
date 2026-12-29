@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { checkUserMenu } from './check_user_menu.ts'
+import { checkCustomPageFrames, checkPageFrames } from './check_page_frames.ts'
 import { checkSettings } from './check_settings.ts'
 import { checkAiSettings } from './check_ai_settings.ts'
 import {
@@ -180,7 +181,9 @@ try {
       if (headings !== 1) report(`expected one h1 inside main, found ${headings}`)
       if (path === '/legal') await checkMobilePrivacy(page)
       if (path === '/settings') await checkSettings(page, origin)
+      if (path === '/page-frames') await checkPageFrames(page, origin)
       if (path === '/custom') {
+        await checkCustomPageFrames(page)
         await checkUserMenu(page)
         await checkPagination(page)
         await checkVersions(page)

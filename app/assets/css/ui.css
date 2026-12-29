@@ -71,6 +71,15 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+    scrollbar-color: var(--muted-foreground) var(--background);
+  }
+
+  :root.dark {
+    color-scheme: dark;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }

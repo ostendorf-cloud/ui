@@ -50,7 +50,10 @@ const locales = [
           />
         </div>
       </header>
-      <main class="mx-auto max-w-6xl px-4 py-10">
+      <main
+        class="mx-auto px-4 py-10"
+        :class="{ 'max-w-6xl': !['/settings', '/page-frames'].includes($route.path) }"
+      >
         <NuxtPage />
       </main>
     </div>
