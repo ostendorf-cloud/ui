@@ -3,7 +3,7 @@
 // its front matter, and a translation keeps the structure of its source.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
-import { maskHtmlCode } from './copy.mjs'
+import { maskCode } from './copy.mjs'
 /** The front matter every page has. */
 export const pageFields = ['title', 'description', 'icon']
 /** The front matter of the file of a folder. */
@@ -126,7 +126,7 @@ function readPage(root, file, problems, checkCopy) {
       else if (!fence) return line
       return ''
     })
-    const copyLines = maskHtmlCode(unfenced.join('\n')).split('\n')
+    const copyLines = maskCode(unfenced.join('\n')).split('\n')
     for (const [index, copy] of copyLines.entries()) {
       if (copy.trim()) report(`line ${firstLine + index}`, lines[index], copy)
     }

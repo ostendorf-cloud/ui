@@ -17,21 +17,19 @@ const names = [
 ]
 
 // Keep visible link labels. Mask destinations and code before looking for names.
-const code = /(`+)[^\n]*?\1/g
-const htmlCode = /<code(?=[\s>])[^>]*>[\s\S]*?<\/code\s*>/gi
+const code = /(`+)[^\n]*?\1|<code(?=[\s>])[^>]*>[\s\S]*?<\/code\s*>/gi
 const url = /\b[a-z][a-z\d+.-]*:\/\/[^\s<>"'`]+/gi
 const domain = /\b(?:[\w.+-]+@)?(?:[\w-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#][^\s<>"'`]*)?/gi
 const path = /(?:(?:[\w.@~%-]+\/|\/)[\w.@~%/-]+|\/(?=[?#]))(?:[?#][^\s<>"'`]*)?/g
 const command = /\bhelm install\s+[\w-]+|--namespace[=\s]+[\w-]+|\bsolobill-push-subscription\b/g
 
-export function maskHtmlCode(text) {
+export function maskCode(text) {
   // Keep the line breaks so Markdown findings can refer to the original lines.
-  return text.replace(htmlCode, (match) => match.replace(/[^\n]+/g, ' '))
+  return text.replace(code, (match) => match.replace(/[^\n]+/g, ' '))
 }
 
 function prose(text) {
-  return maskHtmlCode(text)
-    .replace(code, ' ')
+  return maskCode(text)
     .replace(/\]\([^\n)]*\)/g, '] ')
     .replace(/<[^<>]+>/g, ' ')
     .replace(url, ' ')

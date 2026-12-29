@@ -237,6 +237,17 @@ test('docs mode masks multiline HTML code and root URLs', async (t) => {
       )
     })
   }
+  await t.test('literal code tags leave surrounding prose checkable', (t) => {
+    const { write, run } = workspace(t)
+    const opening = 'Use `<code>`.\n'
+    const closing = 'Close with `</code>`.\n'
+    write('check.mjs', "export default { docsDir: 'docs' }")
+    write('docs/de/start.md', header.replace('Help', 'Hilfe'))
+    write('docs/start.md', header + opening + 'Open calbridge.\n' + closing)
+    const failure = run('check.mjs')
+    assert.equal(failure.status, 1)
+    assert.equal(failure.stderr.trim(), 'docs/start.md: line 7: "Open calbridge.". Use Calbridge.')
+  })
 })
 
 test('consumer settings keep exceptions exact and preserve landing and app title rules', () => {
