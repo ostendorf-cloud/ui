@@ -10,6 +10,10 @@ From npmjs.com, add the package. The install needs no token and no `.npmrc`. Eac
 pnpm add @ostendorf-cloud/ui
 ```
 
+If pnpm stops because it ignored the esbuild build script, run `pnpm approve-builds esbuild`. Then run `pnpm add @ostendorf-cloud/ui` again.
+
+**Deutsch.** Wenn pnpm die Installation abbricht, weil es das Build-Skript von esbuild ignoriert hat, gib das Skript mit `pnpm approve-builds esbuild` frei. Führe danach `pnpm add @ostendorf-cloud/ui` erneut aus.
+
 The rest of this section is for GitHub Packages, which asks for a token on every install. The app maps the scope to the registry in its own `.npmrc`. The file holds no credential:
 
 ```ini

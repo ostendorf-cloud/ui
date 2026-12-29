@@ -99,6 +99,36 @@ async function checkVersions(page: Page) {
   await page.setViewportSize(size)
 }
 
+async function checkPagination(page: Page) {
+  const size = page.viewportSize()!
+  await page.setViewportSize({ width: 320, height: 720 })
+  const navigation = page.getByRole('navigation', { name: 'Seitennavigation' })
+  const current = navigation.getByRole('button', { name: 'Seite 500000000' })
+  await expect(current).toHaveAttribute('aria-current', 'page')
+  expect(
+    await navigation.getByRole('button').evaluateAll((buttons) =>
+      buttons.every((button) => {
+        const bounds = button.getBoundingClientRect()
+        const text = document.createRange()
+        text.selectNodeContents(button)
+        return (
+          bounds.left >= 0 &&
+          bounds.right <= innerWidth &&
+          text.getBoundingClientRect().width <= bounds.width
+        )
+      }),
+    ),
+  ).toBe(true)
+  const next = navigation.getByRole('button', { name: 'Weiter' })
+  await next.focus()
+  await page.keyboard.press('Enter')
+  await expect(navigation.getByRole('button', { name: 'Seite 500000001' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await page.setViewportSize(size)
+}
+
 const problems: string[] = []
 // No server: every request is answered from the build directory.
 async function serve(page: Page, origin: string) {
@@ -149,6 +179,7 @@ try {
       if (path === '/settings') await checkSettings(page, origin)
       if (path === '/custom') {
         await checkUserMenu(page)
+        await checkPagination(page)
         await checkVersions(page)
         await checkAiSettings(page)
         await checkInvitations(page)
