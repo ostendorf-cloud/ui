@@ -186,6 +186,13 @@ export async function checkSettings(page: Page, origin: string) {
   await expect(current).toHaveText('General')
   await expect(menu).toHaveCount(0)
 
+  await page.setViewportSize({ width: 390, height: 800 })
+  await open('?deletion=general&groups=10')
+  const profile = button('Profile')
+  await expect(profile).toBeVisible()
+  const bounds = (await profile.boundingBox())!
+  const link = (await page.locator('#account > a').boundingBox())!
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(link.x)
   await open('?deletion=general#delete')
   await expect(current).toHaveText('General')
   await expect(page.locator('#notes ~ #delete')).toHaveCount(1)

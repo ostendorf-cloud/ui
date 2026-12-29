@@ -39,10 +39,8 @@ const emit = defineEmits<{
 }>()
 // In a hidden settings group the menu closes. The dialog returns with the group:
 // its fields are empty then, a one-time code or key is still there.
-const active = inject(
-  settingsActive,
-  computed(() => true),
-)
+const settings = inject(settingsActive, undefined)
+const active = settings ?? computed(() => true)
 const state =
   props.state ??
   useAccounts(
@@ -121,7 +119,7 @@ function logout() {
     class="grid min-w-0 max-w-xl gap-4 rounded-lg border p-4"
     :aria-label="labels.account"
   >
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2" :class="{ 'pr-12': settings }">
       <h2 class="text-lg font-medium">{{ labels.account }}</h2>
       <CustomAccountProfile
         :key="String(active)"
