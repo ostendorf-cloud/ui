@@ -193,6 +193,33 @@ export async function checkSettings(page: Page, origin: string) {
   const bounds = (await profile.boundingBox())!
   const link = (await page.locator('#account > a').boundingBox())!
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(link.x)
+  const language = button('Language English')
+  await language.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const row = nav.locator('ul')
+  const hideTab = () => row.evaluate((el) => (el.scrollLeft = el.scrollWidth))
+  const position = () => page.evaluate(() => scrollY)
+  const checkPosition = async (before: number) => {
+    expect(Math.abs((await position()) - before)).toBeLessThan(50)
+    const tab = (await current.boundingBox())!
+    const strip = (await row.boundingBox())!
+    expect(tab.x).toBeGreaterThanOrEqual(strip.x)
+    expect(tab.x + tab.width).toBeLessThanOrEqual(strip.x + strip.width)
+  }
+  await expect(row).not.toBeInViewport()
+  await hideTab()
+  const beforeLanguage = await position()
+  await language.press('Enter')
+  await page.getByRole('menuitemradio', { name: 'Deutsch' }).press('Enter')
+  await expect(main.locator('h1')).toHaveText(german.title)
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await checkPosition(beforeLanguage)
+
+  await hideTab()
+  const beforePermission = await position()
+  await page.getByLabel('Allow data').evaluate((el) => (el as HTMLInputElement).click())
+  await expect(links).toHaveCount(9)
+  await checkPosition(beforePermission)
+
   await open('?deletion=general#delete')
   await expect(current).toHaveText('General')
   await expect(page.locator('#notes ~ #delete')).toHaveCount(1)

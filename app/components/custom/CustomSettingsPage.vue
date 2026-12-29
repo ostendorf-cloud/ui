@@ -45,8 +45,13 @@ onMounted(() => {
   watch(
     [active, groups],
     () => {
-      const link = frame.value?.querySelector<HTMLElement>('nav [aria-current]')
-      if (link) link.scrollIntoView({ block: 'nearest', inline: 'center' })
+      // Scroll only the tab row. A label or permission change can happen far down the page.
+      const row = frame.value?.querySelector('nav ul')
+      const link = row?.querySelector('[aria-current]')
+      if (!row || !link) return
+      const tab = link.getBoundingClientRect()
+      const strip = row.getBoundingClientRect()
+      row.scrollLeft += tab.left - strip.left + (tab.width - strip.width) / 2
     },
     { immediate: true, flush: 'post' },
   )
