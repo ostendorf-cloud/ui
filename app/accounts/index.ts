@@ -146,6 +146,7 @@ export function useAccounts(
   const notice = ref<'success' | 'accepted' | 'invalidInput'>()
   const fresh = ref(false)
   const hasAccessLabels = computed(() => !!labels().access)
+  const hasDeletionLabels = computed(() => !!labels().accountDeletion)
   const choices = computed(() =>
     snapshot.value
       ? commands(
@@ -154,7 +155,7 @@ export function useAccounts(
           mail.value?.action,
           hasAccessLabels.value,
           combined.value,
-          !!labels().accountDeletion,
+          hasDeletionLabels.value,
         )
       : [],
   )
@@ -286,7 +287,7 @@ export function useAccounts(
         intent ? { ...config, returnTo: intent.destination } : config,
         controller.signal,
         !!labels().editor,
-        () => !!labels().accountDeletion,
+        () => hasDeletionLabels.value,
       )
       const next = await api.load(actions())
       if (version !== generation) return

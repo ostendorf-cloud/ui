@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import deletionEnglish from '../app/accounts/deletion.en-US.json' with { type: 'json' }
+import deletionGerman from '../app/accounts/deletion.de-DE.json' with { type: 'json' }
 import { english, german } from '../.playground/app/accounts/labels.ts'
 import { expect, type Page } from '@playwright/test'
 
@@ -1233,6 +1235,13 @@ export async function checkDeletion(page: Page, origin: string) {
   await expect(dialog.getByLabel('New password')).toHaveValue('')
   await expect(dialog.getByRole('button', { name: 'Recovery code' })).toBeVisible()
   await page.keyboard.press('Escape')
+  expect(Object.keys(deletionGerman).sort()).toEqual(Object.keys(deletionEnglish).sort())
+  await page.locator('#account-language').selectOption('de-DE')
+  await button(german.deletion).click()
+  await expect(dialog).toContainText(deletionGerman.byMail)
+  await expect(button(deletionGerman.request)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.locator('#account-language').selectOption('en-US')
   await demo.selectOption('deleteMissing')
   await expect(button('Profile')).toBeVisible()
   await expect(remove).toHaveCount(0)
