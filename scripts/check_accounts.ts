@@ -24,7 +24,7 @@ export async function checkTransport() {
   const browser = { mount: '/auth', csrfCookie: 'demo' }
   try {
     Object.assign(globalThis, {
-      location: { origin: params.header.Origin },
+      location: { origin: params.header.Origin, pathname: '/sign-in' },
       document: { cookie: 'demo=value' },
       fetch: send,
     })
@@ -44,20 +44,23 @@ export async function checkTransport() {
     ])
       expect(matchesProviderReturnPath(pathname, landing)).toBe(false)
     Object.assign(globalThis, { sessionStorage: { removeItem: () => undefined } })
+    const prepare = (providerReturnPath: string) =>
+      prepareProvider(
+        { ...browser, providerReturnPath },
+        new AbortController().signal,
+        { action: 'provider' },
+        'login',
+      )
+    expect(prepare(landing)).toBeInstanceOf(Function)
     for (const providerReturnPath of [
       landing + '/',
       landing + '//',
       '/v1/oidc/demo/callback',
       '/account/../return',
     ])
-      expect(() =>
-        prepareProvider(
-          { ...browser, providerReturnPath },
-          new AbortController().signal,
-          { action: 'provider' },
-          'login',
-        ),
-      ).toThrow()
+      expect(() => prepare(providerReturnPath)).toThrow(
+        expect.objectContaining({ status: 0, code: 'unsupported' }),
+      )
     expect(() => accountClient({ ...browser, mount })).toThrow()
     await accountClient(browser).DELETE(path, { params })
     expect(calls[0]?.credentials).toBe('same-origin')
@@ -868,12 +871,18 @@ export async function checkProvider(page: Page, origin: string) {
       ? { 'Demo-Fail-Read': 'once' }
       : {}
     if (scenario.startsWith('after')) responseHeaders['Demo-Fail-Read'] = 'after-write'
-    if (['signup', 'direct', 'retry'].includes(scenario))
+    if (['signup', 'direct', 'retry', 'otherAccount'].includes(scenario))
       return route.fulfill({
         headers: responseHeaders,
-        json: { id: '01945000-1234-7001-8000-012345678901', email: 'reader@example.com' },
+        json: {
+          id: scenario === 'otherAccount' ? 'other' : '01945000-1234-7001-8000-012345678901',
+          email: 'reader@example.com',
+        },
       })
-    if (['link', 'retryLink'].includes(scenario) || (scenario === 'chained' && !operation))
+    if (
+      ['link', 'retryLink', 'missingIdentity'].includes(scenario) ||
+      (scenario === 'chained' && !operation)
+    )
       return route.fulfill({ status: 204, headers: responseHeaders })
     return route.fulfill({
       status: 202,
@@ -996,6 +1005,39 @@ export async function checkProvider(page: Page, origin: string) {
   await clean()
   expect(reads).toBe(starts)
   await page.evaluate(() => sessionStorage.clear())
+  const mismatches = ['otherAccount', 'missingIdentity']
+  for (const flow of mismatches) {
+    scenario = flow
+    attempt = context.attempt
+    const before = reads
+    const previousStarts = starts
+    const record =
+      flow === 'otherAccount'
+        ? context
+        : {
+            ...context,
+            flow: 'link',
+            action: 'link_oidc',
+            account: '01945000-1234-7001-8000-012345678901',
+          }
+    await seed({ ...record, destination: '/custom' }, 'active')
+    const requests = page.locator('details').filter({ hasText: 'Demo requests' })
+    for (const count of [1, 2]) {
+      await expect(panel.getByRole('status')).toHaveText(
+        flow === 'otherAccount'
+          ? 'This request expired. Start again.'
+          : 'Request failed. Try again.',
+      )
+      await expect(requests.getByText('GET sessions/current', { exact: true })).toHaveCount(count)
+      await expect(requests).toContainText('Sessions 0')
+      await expect(requests.getByText(/^POST /)).toHaveCount(1)
+      await expect(page).toHaveURL(landing)
+      expect(reads).toBe(before + 1)
+      expect(starts).toBe(previousStarts)
+      if (count === 1) await button('Try again').click()
+    }
+    await clean()
+  }
   scenario = 'direct'
   attempt = context.attempt
   const beforeDirect = reads
@@ -1187,7 +1229,7 @@ export async function checkProvider(page: Page, origin: string) {
   await expect(dialog).toHaveCount(0)
   expect(methods).toContain('POST')
   expect(methods).toContain('GET')
-  expect(reads).toBe(starts + 1 + staleIdentities.length)
+  expect(reads).toBe(starts + 1 + staleIdentities.length + mismatches.length)
   expect(log.filter((entry) => entry.startsWith('exception '))).toEqual([])
   await clean()
 }

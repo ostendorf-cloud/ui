@@ -349,14 +349,7 @@ export function useAccounts(
       )
       const next = await api.load(actions(), true)
       if (version !== generation) return
-      snapshot.value = next
-      if (!resumed?.challenge) {
-        await invitation.read(api, !!next.account, () => version === generation)
-        if (version !== generation) return
-      }
-      if (invalidLogin) accessNotice.value = 'invalidMail'
       const done = completed
-      completed = undefined
       if (resumed?.error) throw resumed.error
       if (done) {
         if (!done.account || next.account?.id !== done.account)
@@ -366,14 +359,23 @@ export function useAccounts(
           !next.methods?.identities.items.some((i) => i.provider?.id === done.linkedProvider)
         )
           throw new AccountError(0)
+      }
+      if (resumed?.challenge && next.account?.id !== intent?.account)
+        throw new AccountError(410, 'oidc_stale')
+      snapshot.value = next
+      if (!resumed?.challenge) {
+        await invitation.read(api, !!next.account, () => version === generation)
+        if (version !== generation) return
+      }
+      if (invalidLogin) accessNotice.value = 'invalidMail'
+      if (done) {
         if (!loginReturn.value) notice.value = 'success'
         await leave()
         return
       }
       if (!returning.value) return
       const pendingChallenge = resumed?.challenge
-      if (!intent || !pendingChallenge || next.account?.id !== intent.account)
-        throw new AccountError(410, 'oidc_stale')
+      if (!intent || !pendingChallenge) throw new AccountError(410, 'oidc_stale')
       expires = Date.parse(pendingChallenge.expires_at)
       if (expires <= Date.now()) throw new AccountError(410, 'oidc_stale')
       if (intent.flow === 'login') selected.value = { action: 'complete' }
@@ -654,10 +656,8 @@ export function useAccounts(
           if (version === generation && account.id !== s.account?.id) result.value = {}
         })
         if (version !== generation) return
-        if (completed && (!completed.account || completed.account !== next.account?.id)) {
-          completed = undefined
+        if (completed && (!completed.account || completed.account !== next.account?.id))
           throw new AccountError(410, 'oidc_stale')
-        }
         completed = undefined
         snapshot.value = next
         if (!next.account) result.value = {}
