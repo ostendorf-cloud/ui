@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 const theme = 'Use CustomUserMenu, CustomThemeSwitch or CustomHeaderControls to choose a theme.'
+const preferenceAssignment = {
+  selector: 'AssignmentExpression[left.type="MemberExpression"][left.property.name="preference"]',
+  message: theme,
+}
 export default {
   rules: {
-    'no-restricted-syntax': [
-      'error',
-      {
-        selector:
-          'AssignmentExpression[left.type="MemberExpression"][left.property.name="preference"]',
-        message: theme,
-      },
-    ],
+    'no-restricted-syntax': ['error', preferenceAssignment],
   },
 }
 export const templates = {
@@ -17,6 +14,7 @@ export const templates = {
   rules: {
     'vue/no-restricted-syntax': [
       'error',
+      preferenceAssignment,
       {
         selector: 'VElement[rawName=/LocaleFlag$/]',
         message:
