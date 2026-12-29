@@ -35,6 +35,7 @@ const locales = [
             </UiButton>
           </nav>
           <CustomHeaderControls
+            v-if="$route.path !== '/csp'"
             v-model="locale"
             :locales="locales"
             language-label="Language"

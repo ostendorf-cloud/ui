@@ -398,16 +398,31 @@ try {
   await expectIcon('system', 'after System')
 
   // Something other than the switch sets the preference, as a settings page does: the icon follows.
-  await page.evaluate(() => {
-    type Nuxt = { payload: { state: Record<string, { preference: string }> } }
-    const root = document.querySelector('#__nuxt') as unknown as {
-      __vue_app__: { config: { globalProperties: { $nuxt: Nuxt } } }
-    }
-    root.__vue_app__.config.globalProperties.$nuxt.payload.state['$scolor-mode'].preference =
-      'light'
-  })
+  const setPreference = (preference: 'light' | 'dark') =>
+    page.evaluate((value) => {
+      type Nuxt = { payload: { state: Record<string, { preference: string }> } }
+      const root = document.querySelector('#__nuxt') as unknown as {
+        __vue_app__: { config: { globalProperties: { $nuxt: Nuxt } } }
+      }
+      root.__vue_app__.config.globalProperties.$nuxt.payload.state['$scolor-mode'].preference =
+        value
+    }, preference)
+  await setPreference('light')
   await page.waitForFunction(() => document.documentElement.dataset.themePreference === 'light')
   await expectIcon('light', 'after the preference was set from outside')
+
+  // The switch must also pick up changes made while it was absent.
+  await page.getByRole('banner').getByRole('link', { name: 'Content policy', exact: true }).click()
+  await expect(theme).toHaveCount(0)
+  const originalDocument = await page.evaluateHandle(() => document)
+  await setPreference('dark')
+  await page.waitForFunction((key) => localStorage.getItem(key) === 'dark', colorModeKey)
+  await page.getByRole('link', { name: 'UI library', exact: true }).click()
+  await expect(theme).toBeVisible()
+  expect(await originalDocument.evaluate((original) => original === document)).toBe(true)
+  await originalDocument.dispose()
+  await expectPreference('dark', 'after returning home')
+  await expectIcon('dark', 'after returning home')
 
   // A choice is stored at once. On this page the idle callbacks wait until the check runs them, as in
   // a browser that has no idle time before the reload.
