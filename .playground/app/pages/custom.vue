@@ -101,39 +101,6 @@ const messages = ['One', 'Two', 'Three']
       email="robin@example.com"
       ><NuxtLink class="underline" to="/settings">Explore settings</NuxtLink></CustomSettingsAccount
     >
-    <div id="user-demo" class="max-w-xs">
-      <UiSidebarProvider class="min-h-0"
-        ><CustomUserMenu
-          v-model="locale"
-          name="Example Reader with a very long display name"
-          :labels="menuLabels"
-          :locales="locales"
-          account-id="reader"
-          settings-to="/settings"
-          @sign-out="signedOut = true"
-          ><UiDropdownMenuItem>Extra</UiDropdownMenuItem></CustomUserMenu
-        ></UiSidebarProvider
-      >
-      <CustomUserMenu
-        v-model="locale"
-        variant="button"
-        picture-url="/footer-light-preview.png"
-        name="Reader"
-        :labels="menuLabels"
-        :locales="locales.slice(1)"
-        account-id="two"
-        @sign-out="signedOut = true"
-      />
-      <span v-if="signedOut">Signed out</span>
-      <CustomSignInButtons
-        v-for="disabled in [false, true]"
-        :key="String(disabled)"
-        :disabled="disabled"
-        :providers="providers"
-        label="Continue with {provider}"
-        passkey-label="Continue with passkey"
-      />
-    </div>
     <div class="max-w-xl"><DemoAccounts /></div>
     <div class="grid min-w-0 gap-2">
       <CustomAvatar account-id="one" identity="李 明" picture-url="data:image/jpeg;base64,AAAA" />
@@ -291,6 +258,39 @@ const messages = ['One', 'Two', 'Three']
       </div>
     </section>
 
+    <div id="user-demo" class="max-w-xs">
+      <UiSidebarProvider class="min-h-0"
+        ><CustomUserMenu
+          v-model="locale"
+          name="Example Reader with a very long display name"
+          :labels="menuLabels"
+          :locales="locales"
+          account-id="reader"
+          settings-to="/settings"
+          @sign-out="signedOut = true"
+          ><UiDropdownMenuItem>Extra</UiDropdownMenuItem></CustomUserMenu
+        ></UiSidebarProvider
+      >
+      <CustomUserMenu
+        v-model="locale"
+        variant="button"
+        :picture-url="$config.app.baseURL + 'avatar.svg'"
+        name="Reader"
+        :labels="menuLabels"
+        :locales="locales.slice(1)"
+        account-id="two"
+        @sign-out="signedOut = true"
+      />
+      <span v-if="signedOut">Signed out</span>
+      <CustomSignInButtons
+        v-for="disabled in [false, true]"
+        :key="String(disabled)"
+        :disabled="disabled"
+        :providers="providers"
+        label="Continue with {provider}"
+        passkey-label="Continue with passkey"
+      />
+    </div>
     <section class="space-y-4">
       <h2 class="text-lg font-medium">Structured site footer</h2>
       <div
