@@ -18,6 +18,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   const mobile = mode.startsWith('mobile')
   const deletion = mobile || mode.startsWith('delete') || mode === 'legacyMail'
 
+  let pageCount = 0
   let reads = 0
   let offline = true
   const redirect = mode === 'redirect'
@@ -82,7 +83,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   const invitations: Schema['InvitationMetadata'][] = []
   const scoped = mode.startsWith('manageScope')
   const invitationId = () => account.id.slice(0, -2) + String(++nextKey).padStart(2, '0')
-  if (scoped) {
+  if (scoped || mode === 'mobileChangingCursor') {
     const common = {
       scope: 'team-7',
       inviter: 'Alex',
@@ -363,6 +364,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         } else if (query.has('scope') || body.scope !== undefined) return problem(400, 'invalid')
       }
       if (route === 'GET invitations') {
+        if (mode === 'mobileChangingCursor' && ++pageCount <= 101)
+          return json({ items: invitations, next_cursor: 'sample-private-value-' + pageCount })
         if (mode === 'manageSlow') {
           await new Promise((resolve) => setTimeout(resolve, 800))
           return problem(403, 'forbidden')
@@ -506,6 +509,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         case 'GET sessions/current':
           return signed ? json(account) : problem(401, 'unauthorized')
         case 'GET accounts/current/sign-in-methods':
+          if (mode === 'mobileRepeatedCursor' && ++pageCount <= 3)
+            return json({ identities: { items: [], next_cursor: 'sample-private-value' } })
           if (failRead) {
             failRead = false
             return problem(500, 'other')

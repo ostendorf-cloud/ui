@@ -25,6 +25,8 @@ const examples = [
   'mobileError',
   'mobileProfileExpired',
   'mobilePreviewExpired',
+  'mobileRepeatedCursor',
+  'mobileChangingCursor',
   'mobileSlow',
   'mailOnly',
   'mailMixed',
@@ -72,7 +74,7 @@ function role(payload: unknown) {
 }
 const scoped = computed(() => mode.value.startsWith('manageScope'))
 const manager = computed(() =>
-  mode.value.startsWith('manage') || mode.value === 'mobileNow'
+  mode.value.startsWith('manage') || ['mobileNow', 'mobileChangingCursor'].includes(mode.value)
     ? {
         inviter: 'Alex',
         scope: scoped.value ? 'team-7' : undefined,

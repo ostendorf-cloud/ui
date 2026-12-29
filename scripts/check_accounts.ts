@@ -1662,6 +1662,20 @@ export async function checkMobile(page: Page) {
     await expect(calls).toHaveCount(before + (write ? 3 : 1))
     await expect(sessions).toHaveCount(initial + (write ? 3 : 1))
   }
+  for (const [scenario, route, limit] of [
+    ['mobileRepeatedCursor', 'GET accounts/current/sign-in-methods', 2],
+    ['mobileChangingCursor', 'GET invitations', 100],
+  ] as const) {
+    const calls = log.getByText(route, { exact: true })
+    const before = await calls.count()
+    await mode.selectOption(scenario)
+    await expect(panel).toContainText(english.error)
+    await expect(button(english.retry)).toBeEnabled()
+    await expect(calls).toHaveCount(before + limit)
+    await expect(page.locator('body')).not.toContainText('sample-private-value')
+    await expect(panel).not.toContainText('friend@example.com')
+    if (scenario === 'mobileRepeatedCursor') await expect(button('Profile')).toHaveCount(0)
+  }
   await mode.selectOption('mobileSlow')
   await expect(log).toContainText('Refreshing')
   await mode.selectOption('full')

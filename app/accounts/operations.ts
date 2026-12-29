@@ -31,16 +31,7 @@ export type Result = {
 type Proof = Schema['CredentialProof']
 const loopback = ['localhost', '127.0.0.1', '[::1]']
 
-async function pages<T>(read: (cursor?: string) => Promise<{ items: T[]; next_cursor: string }>) {
-  const items: T[] = []
-  let cursor: string | undefined
-  do {
-    const page = await read(cursor)
-    items.push(...page.items)
-    cursor = page.next_cursor
-  } while (cursor)
-  return items
-}
+const maxMobilePages = 100
 
 export function hostAction(cmd: Command) {
   return [
@@ -72,6 +63,23 @@ export function operations(
     : (config.credential ?? browserCredential)
   const profilePath = '/v1/accounts/current/profile'
   const picturePath = '/v1/accounts/current/profile/picture'
+  async function pages<T>(read: (cursor?: string) => Promise<{ items: T[]; next_cursor: string }>) {
+    const items: T[] = []
+    const seen = config.mobile ? new Set<string>() : undefined
+    let cursor: string | undefined
+    do {
+      const page = await read(cursor)
+      cursor = page.next_cursor
+      if (seen && cursor) {
+        if (typeof cursor !== 'string' || seen.has(cursor) || seen.size >= maxMobilePages - 1)
+          throw new AccountError(0)
+        seen.add(cursor)
+      }
+      items.push(...page.items)
+    } while (cursor)
+    return items
+  }
+
   async function identity(profile: Schema['Profile']): Promise<ProfileAccount> {
     const { account_id: id, email, display_name, picture_version: version } = profile
     const account: ProfileAccount = {
