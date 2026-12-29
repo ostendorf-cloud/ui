@@ -420,7 +420,12 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             signup: !limited && policy === 'open',
             password_reset: !only && !limited,
             passkey: !only && !limited,
-            providers: only || limited || mode === 'mixed' ? [] : [provider],
+            providers:
+              only || limited || mode === 'mixed'
+                ? []
+                : mode === 'kinds'
+                  ? [{ ...provider, display_name: 'Google', kind: 'google' }]
+                  : [provider],
           })
         case 'GET sessions/current':
           return signed ? json(account) : problem(401, 'unauthorized')

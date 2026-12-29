@@ -32,12 +32,7 @@ const modelValue = defineModel<string>({ required: true })
       </UiButton>
     </UiDropdownMenuTrigger>
     <UiDropdownMenuContent align="end" class="min-w-40">
-      <UiDropdownMenuRadioGroup v-model="modelValue">
-        <UiDropdownMenuRadioItem v-for="locale in locales" :key="locale.code" :value="locale.code">
-          <CustomLocaleFlag :code="locale.code" />
-          <span :lang="locale.code">{{ locale.name }}</span>
-        </UiDropdownMenuRadioItem>
-      </UiDropdownMenuRadioGroup>
+      <CustomLanguageOptions v-model="modelValue" :locales="locales" />
     </UiDropdownMenuContent>
   </UiDropdownMenu>
 </template>

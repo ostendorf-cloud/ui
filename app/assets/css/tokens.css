@@ -8,6 +8,14 @@
  */
 
 :root {
+  /* Fixed provider brand colors. Apps must not override these. */
+  --sign-in-google: oklch(1 0 0);
+  --sign-in-google-foreground: oklch(0.2393 0 0);
+  --border-sign-in-google: oklch(0.566 0.0047 157);
+  --sign-in-microsoft: oklch(1 0 0);
+  --sign-in-microsoft-foreground: oklch(0.4819 0 0);
+  --border-sign-in-microsoft: oklch(0.6401 0 0);
+
   --radius: 0.5rem;
 
   --ui-font-sans:
@@ -67,6 +75,14 @@
 }
 
 .dark {
+  /* Fixed provider brand colors. Apps must not override these. */
+  --sign-in-google: oklch(0.1872 0.002 286);
+  --sign-in-google-foreground: oklch(0.9158 0 0);
+  --border-sign-in-google: oklch(0.6535 0.0046 157);
+  --sign-in-microsoft: oklch(0.3052 0 0);
+  --sign-in-microsoft-foreground: oklch(1 0 0);
+  --border-sign-in-microsoft: oklch(0.3052 0 0);
+
   --background: oklch(0.17 0.006 260);
   --foreground: oklch(0.96 0.003 260);
   --overlay: rgb(0 0 0 / 80%);

@@ -141,6 +141,7 @@ const panel = ref<HTMLElement>()
       <option
         v-for="option in [
           'full',
+          'kinds',
           ...examples,
           'profileRetry',
           'profileSlow',

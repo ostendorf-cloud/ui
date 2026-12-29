@@ -44,6 +44,10 @@ FAIL = "  --severity-high: oklch(0.5 0 0);\n  --severity-high-foreground: oklch(
 
 
 class CheckTest(unittest.TestCase):
+    def test_sign_in(self) -> None:
+        _, failures = check_contrast.check(snippet(PASS, FAIL).replace("severity-high", "sign-in-demo"))
+        self.assertTrue(failures)
+
     def test_passing_pairs(self) -> None:
         lines, failures = check_contrast.check(snippet(PASS, PASS))
         self.assertEqual(failures, [])

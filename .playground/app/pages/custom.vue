@@ -1,15 +1,32 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { menuLabels } from '../menu'
+
 import { settingsLabels } from '#ui/settings'
 import { GitBranch } from '@lucide/vue'
 import DemoAiSettings from '../ai-settings/DemoAiSettings.vue'
 import DemoAccounts from '../accounts/DemoAccounts.vue'
+const signedOut = ref(false)
 
 const locale = ref('de-DE')
 const locales = [
   { code: 'en-US', name: 'English' },
   { code: 'de-DE', name: 'Deutsch' },
 ]
+const providers = [
+  'google',
+  'microsoft',
+  'github',
+  'keycloak',
+  'apple',
+  'oidc',
+  'other',
+  undefined,
+].map((kind, i) => ({
+  kind,
+  name: kind ?? 'Example provider with a very long name to wrap across lines',
+  id: String(i),
+}))
 const page = ref(3)
 const commandOpen = ref(false)
 const footerLinks = {
@@ -84,6 +101,39 @@ const messages = ['One', 'Two', 'Three']
       email="robin@example.com"
       ><NuxtLink class="underline" to="/settings">Explore settings</NuxtLink></CustomSettingsAccount
     >
+    <div id="user-demo" class="max-w-xs">
+      <UiSidebarProvider class="min-h-0"
+        ><CustomUserMenu
+          v-model="locale"
+          name="Example Reader with a very long display name"
+          :labels="menuLabels"
+          :locales="locales"
+          account-id="reader"
+          settings-to="/settings"
+          @sign-out="signedOut = true"
+          ><UiDropdownMenuItem>Extra</UiDropdownMenuItem></CustomUserMenu
+        ></UiSidebarProvider
+      >
+      <CustomUserMenu
+        v-model="locale"
+        variant="button"
+        picture-url="/footer-light-preview.png"
+        name="Reader"
+        :labels="menuLabels"
+        :locales="locales.slice(1)"
+        account-id="two"
+        @sign-out="signedOut = true"
+      />
+      <span v-if="signedOut">Signed out</span>
+      <CustomSignInButtons
+        v-for="disabled in [false, true]"
+        :key="String(disabled)"
+        :disabled="disabled"
+        :providers="providers"
+        label="Continue with {provider}"
+        passkey-label="Continue with passkey"
+      />
+    </div>
     <div class="max-w-xl"><DemoAccounts /></div>
     <div class="grid min-w-0 gap-2">
       <CustomAvatar account-id="one" identity="李 明" picture-url="data:image/jpeg;base64,AAAA" />

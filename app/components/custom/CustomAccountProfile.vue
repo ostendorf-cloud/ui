@@ -42,6 +42,7 @@ function choose(code: string) {
       </UiDropdownMenuContent>
     </UiDropdownMenu>
     <CustomLanguageSwitch
+      v-if="locales.length > 1"
       :model-value="locale"
       :locales="locales"
       :label="labels.language"

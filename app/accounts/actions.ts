@@ -29,6 +29,7 @@ export interface Command {
   target?: string
   subject?: string
   detail?: string
+  kind?: string
   proof?: Operation
 }
 export type Field =
@@ -140,6 +141,12 @@ export function commandLabel(labels: AccountLabels, action: Action) {
     ? labels.access![action]
     : labels[action]
 }
+export function commandText(labels: AccountLabels, command: Command) {
+  const text = commandLabel(labels, command.action)
+  return command.action === 'provider'
+    ? text.replace('{provider}', () => command.detail ?? '')
+    : text
+}
 export function commands(
   s: Snapshot,
   actions: AccountActions,
@@ -167,7 +174,8 @@ export function commands(
       add('signup')
     if (offered.password_reset) add('resetRequest')
     if (offered.passkey) add('passkey')
-    for (const p of offered.providers) add('provider', p.id, p.display_name)
+    for (const p of offered.providers as (Schema['SignInProvider'] & { kind?: string })[])
+      list.push({ action: 'provider', target: p.id, detail: p.display_name, kind: p.kind })
     return list.map((c) => Object.freeze(c))
   }
   add('logout')

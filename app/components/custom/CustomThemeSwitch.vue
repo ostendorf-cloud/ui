@@ -21,18 +21,11 @@ const props = defineProps<{
   systemLabel: string
 }>()
 
-const colorMode = useColorMode()
-
 const options = computed(() => [
   { value: 'light', label: props.lightLabel, icon: Sun },
   { value: 'dark', label: props.darkLabel, icon: Moon },
   { value: 'system', label: props.systemLabel, icon: Monitor },
 ])
-
-function choose(value: unknown) {
-  if (typeof value !== 'string' || value === '') return
-  colorMode.preference = value
-}
 </script>
 
 <template>
@@ -58,16 +51,11 @@ function choose(value: unknown) {
       </UiButton>
     </UiDropdownMenuTrigger>
     <UiDropdownMenuContent align="end" class="min-w-40">
-      <UiDropdownMenuRadioGroup :model-value="colorMode.preference" @update:model-value="choose">
-        <UiDropdownMenuRadioItem
-          v-for="option in options"
-          :key="option.value"
-          :value="option.value"
-        >
-          <component :is="option.icon" />
-          {{ option.label }}
-        </UiDropdownMenuRadioItem>
-      </UiDropdownMenuRadioGroup>
+      <CustomThemeOptions
+        :light-label="lightLabel"
+        :dark-label="darkLabel"
+        :system-label="systemLabel"
+      />
     </UiDropdownMenuContent>
   </UiDropdownMenu>
 </template>

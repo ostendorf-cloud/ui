@@ -758,3 +758,35 @@ npx skills add ostendorf-cloud/ui --skill use-ui -a claude-code -a codex -a anti
 - [Components of the library](components.md) lists the upstream groups and which own component replaces which.
 - [Own components](custom-components.md) has the props of every `Custom` component.
 - [Composables](composables.md) has the hooks such as `useSidebar`.
+
+## Language and theme
+
+Replace the app's UserMenu and preference handlers with the shared menu. Keep the route change and storeLocale call in the locale handler. Use CustomHeaderControls on signed-out pages and CustomSettingsAppearance in General. For a sidebar footer use
+
+```vue
+<CustomUserMenu
+  v-model="locale"
+  :locales="locales"
+  :labels="menuLabels"
+  :account-id="account.id"
+  :name="account.email"
+  settings-to="/settings"
+  @sign-out="logout"
+/>
+```
+
+For a header without a sidebar use
+
+```vue
+<CustomUserMenu
+  variant="button"
+  v-model="locale"
+  :locales="locales"
+  :labels="menuLabels"
+  :account-id="account.id"
+  :name="account.email"
+  @sign-out="logout"
+/>
+```
+
+Import the default export and `templates` from the layer's `app/eslint.mjs` and pass both to `withNuxt(shared, templates)`. The rules catch assignments and models on preference and custom LocaleFlag menus. A language select without a flag escapes detection. Merge existing no-restricted-syntax lists because the last rule replaces previous entries.

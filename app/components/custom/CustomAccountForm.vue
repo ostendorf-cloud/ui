@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import { commandLabel, fields } from '#ui/accounts/actions'
+import { commandText, fields } from '#ui/accounts/actions'
 import type { AccountLabels, AccountState, Command } from '#ui/accounts'
 import type { Values } from '#ui/accounts/operations'
 const props = defineProps<{ state: AccountState; command: Command; labels: AccountLabels }>()
@@ -61,7 +61,7 @@ function submit() {
 <template>
   <form ref="form" class="grid min-w-0 gap-4" novalidate @submit.prevent="submit">
     <UiDialogHeader>
-      <UiDialogTitle>{{ commandLabel(labels, command.action) }}</UiDialogTitle>
+      <UiDialogTitle>{{ commandText(labels, command) }}</UiDialogTitle>
       <UiDialogDescription class="break-all">{{ description }}</UiDialogDescription>
     </UiDialogHeader>
     <fieldset class="grid min-w-0 gap-4" :disabled="state.pending">
@@ -124,7 +124,7 @@ function submit() {
         :disabled="state.pending"
         type="submit"
         :variant="command.action === 'deletion' ? 'destructive' : 'default'"
-        >{{ commandLabel(labels, command.action) }}</UiButton
+        >{{ commandText(labels, command) }}</UiButton
       >
     </CustomDialogFooter>
   </form>

@@ -11,6 +11,11 @@ license: Apache-2.0
 
 ## Components
 
+- Use CustomUserMenu in the sidebar or its button variant in a header.
+- Offer language and theme in the user menu, signed-out header controls and General.
+- Use CustomSignInButtons with a {provider} placeholder for provider sign-in.
+- Add both configs from app/eslint.mjs to the Nuxt lint config.
+
 - Use auto-imported `Ui<File>` and `Custom<File>` components.
 - Prefer the [listed replacements](https://github.com/ostendorf-cloud/ui/blob/main/docs/components.md) for fixed English text.
 - Pass translated [labels](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md) as props. Use the default slot for `CustomSeverityBadge`.

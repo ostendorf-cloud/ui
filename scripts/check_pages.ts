@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import {checkUserMenu} from './check_user_menu.ts'
 import { checkSettings } from './check_settings.ts'
 import { checkAiSettings } from './check_ai_settings.ts'
 import {
@@ -131,6 +132,7 @@ try {
       if (headings !== 1) report(`expected one h1 inside main, found ${headings}`)
       if (path === '/settings') await checkSettings(page, origin)
       if (path === '/custom') {
+        await checkUserMenu(page)
         await checkVersions(page)
         await checkAiSettings(page)
         await checkInvitations(page)
