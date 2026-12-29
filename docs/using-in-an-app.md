@@ -923,7 +923,7 @@ Before attaching a bearer credential, check the exact HTTPS origin including the
 
 The host handles sign-in, registration, mail sign-in and provider linking. Handle incoming sign-in links in the host. For fresh proof, return `{ challenge, expiresAt }` with the server expiry in ISO format. An absent provider means passkey verification. Supply `credential` for passkey registration. Missing capabilities show the caller's unsupported message. Password verification uses the typed client. Skip browser provider returns on the phone.
 
-Use `state.signOut()` for the phone menu, including during a pending load. Host sign-out must abort the session, revoke when reachable and erase local credentials, registrations, web storage, cache and queued data even offline. Prevent a late refresh from saving credentials. Accepted deletion also calls sign-out. A pending email request can still be withdrawn.
+Use `state.signOut()` for the phone menu, including during a pending load. Host sign-out must abort the session, revoke when reachable and erase local credentials, registrations, web storage, cache and queued data even offline. Prevent a late refresh from saving credentials. Accepted deletion also calls sign-out. The email confirmation page emits `deleted` only after mobile sign-out succeeds. If sign-out fails, the page shows the acceptance and a cleanup warning. The host must handle any remaining local cleanup without repeating the deletion. A pending email request can still be withdrawn.
 
 ### Optional iPhone privacy paragraphs
 

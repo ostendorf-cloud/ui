@@ -9,8 +9,9 @@ const labels = {
   accountDeletion: accountDeletionLabels[de ? 'de-DE' : 'en-US'],
 }
 const requests = ref<string[]>([])
+const mobile = useRoute().query.mobile
 const config = fixture(
-  useRoute().query.mobile === 'yes' ? 'mobileMail' : 'deleteMail',
+  mobile === 'fail' ? 'mobileEraseError' : mobile === 'yes' ? 'mobileMail' : 'deleteMail',
   requests.value,
 )
 const router = useRouter()
@@ -31,6 +32,7 @@ onMounted(async () => {
       :config="config"
       :link="link"
       :consequences="de ? 'Alle Notizen werden gelöscht.' : 'All notes will be deleted.'"
+      @deleted="requests.push('Completed')"
     />
     <p>Demo fragment: 43 lowercase a characters.</p>
     <details>

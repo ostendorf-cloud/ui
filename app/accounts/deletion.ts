@@ -6,7 +6,9 @@ import type { MailLink } from './index'
 import { validProof } from './invitation'
 import english from './deletion.en-US.json'
 import german from './deletion.de-DE.json'
-export type AccountDeletionLabels = typeof english
+export type AccountDeletionLabels = Omit<typeof english, 'cleanupFailed'> & {
+  cleanupFailed?: string
+}
 export const accountDeletionLabels = { 'en-US': english, 'de-DE': german } satisfies Record<
   string,
   AccountDeletionLabels
@@ -24,6 +26,7 @@ export function useDeletionLink(
   const status = ref<HTMLElement>()
   const phase = ref<'pending' | 'ready' | 'invalid' | 'retry' | 'accepted'>('invalid')
   const refusal = ref('')
+  const cleanupFailed = ref(false)
   function forget() {
     controller.abort()
     token = ''
@@ -52,10 +55,16 @@ export function useDeletionLink(
       if (data?.status !== 'accepted') throw new AccountError(0)
       phase.value = 'accepted'
       forget()
-      if (config.mobile) await hostCall(config.mobile.signOut).catch(() => undefined)
+      if (config.mobile) {
+        try {
+          await hostCall(config.mobile.signOut)
+        } catch {
+          cleanupFailed.value = true
+        }
+      }
       await nextTick()
       status.value?.focus()
-      deleted()
+      if (!cleanupFailed.value) deleted()
     } catch (error) {
       if (!token) return
       if (error instanceof AccountError) {
@@ -84,5 +93,5 @@ export function useDeletionLink(
     window.removeEventListener('pagehide', forget)
     forget()
   })
-  return { email, status, phase, refusal, request }
+  return { email, status, phase, refusal, cleanupFailed, request }
 }

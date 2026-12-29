@@ -88,7 +88,11 @@ export function useAccounts(
       if (version === generation) problem.value = error
     })
   }
-  const invitation = useInvitation(link, () => !!labels().invitations && !!labels().access)
+  const invitation = useInvitation(
+    link,
+    () => !!labels().invitations && !!labels().access,
+    !!config.mobile,
+  )
   const invalidLogin = link?.action === 'mailLogin' && !validProof(link.token)
   const mail = shallowRef(
     link?.action === 'invitation' || link?.action === 'deletion' || invalidLogin ? undefined : link,
@@ -327,7 +331,7 @@ export function useAccounts(
         !!labels().editor,
         () => hasDeletionLabels.value,
       )
-      const next = await api.load(actions())
+      const next = await api.load(actions(), true)
       if (version !== generation) return
       snapshot.value = next
       if (!resumed?.challenge) {
@@ -372,7 +376,9 @@ export function useAccounts(
       }
       challenge = pendingChallenge.challenge
     } catch (error) {
-      if (version === generation) problem.value = error
+      if (version !== generation) return
+      if (config.mobile && error instanceof AccountError && error.status === 401) invalidate()
+      problem.value = error
     } finally {
       if (version === generation) pending.value = false
     }
@@ -611,7 +617,7 @@ export function useAccounts(
         if (response.secret || response.codes) result.value = response
         if (returning.value)
           completed = { account: cmd.action === 'complete' ? response.accountId : s.account?.id }
-        const next = await api.load(actions(), (account) => {
+        const next = await api.load(actions(), false, (account) => {
           if (version === generation && account.id !== s.account?.id) result.value = {}
         })
         if (version !== generation) return
@@ -632,6 +638,11 @@ export function useAccounts(
       if (!response.secret && !response.codes) leave()
     } catch (error) {
       if (version !== generation) return
+      if (config.mobile && error instanceof AccountError && error.status === 401) {
+        invalidate()
+        problem.value = error
+        return
+      }
       if (cmd.action === 'mailLogin' && selected.value) {
         selected.value = undefined
         if (error instanceof AccountError && [400, 404, 410].includes(error.status)) {

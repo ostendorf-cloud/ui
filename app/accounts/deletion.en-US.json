@@ -11,5 +11,6 @@
   "withdrawn": "You withdrew the request. Your account stays.",
   "question": "Delete this account?",
   "confirm": "Delete account for good",
+  "cleanupFailed": "The app could not confirm that you were signed out and your data was erased from this device.",
   "invalid": "This link no longer works. If your account still exists, sign in and request the deletion again."
 }

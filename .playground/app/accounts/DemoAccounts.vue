@@ -23,6 +23,8 @@ const examples = [
   'mobileNow',
   'mobileOffline',
   'mobileError',
+  'mobileProfileExpired',
+  'mobilePreviewExpired',
   'mobileSlow',
   'mailOnly',
   'mailMixed',

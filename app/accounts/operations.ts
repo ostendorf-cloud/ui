@@ -139,6 +139,7 @@ export function operations(
   }
   async function load(
     actions: AccountActions,
+    allowAnonymous = false,
     onAccount?: (account: Schema['Account']) => void,
   ): Promise<Snapshot> {
     const offered = (await api.GET('/v1/sign-in-methods')).data!
@@ -174,7 +175,11 @@ export function operations(
       if (withDeletion() && actions.deletion !== false) snapshot.deletion = await deletionStatus()
       return snapshot
     } catch (error) {
-      if (error instanceof AccountError && error.status === 401)
+      if (
+        error instanceof AccountError &&
+        error.status === 401 &&
+        (!config.mobile || (allowAnonymous && !snapshot.account))
+      )
         return { offered, keys: [], passkeys: [] }
       throw error
     }

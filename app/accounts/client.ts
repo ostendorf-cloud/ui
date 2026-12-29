@@ -214,10 +214,11 @@ function mobileClient(config: MobileConfig, signal?: AbortSignal) {
         return result
       } catch (error) {
         if (
-          error instanceof AccountError ||
+          (init.signal as AbortSignal | undefined)?.aborted ||
           (error instanceof DOMException && error.name === 'AbortError')
         )
-          throw error
+          throw new DOMException('Canceled', 'AbortError')
+        if (error instanceof AccountError) throw error
         throw new AccountError(0)
       }
     }

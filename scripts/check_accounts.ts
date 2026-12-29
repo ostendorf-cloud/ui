@@ -135,6 +135,27 @@ export async function checkTransport() {
       controller.signal,
     )
     await expect(late.GET(path)).rejects.toMatchObject({ name: 'AbortError' })
+    for (const fail of [true, false]) {
+      const session = new AbortController()
+      const delayed = accountClient({
+        ...mobile,
+        mobile: { ...mobile.mobile, signal: session.signal },
+        async fetch() {
+          const response = new Response(null, { status: 401 })
+          response.json = async () => {
+            await Promise.resolve()
+            session.abort('sample-private-value')
+            if (fail) throw new Error('sample-private-value')
+            return { code: 'unauthorized' }
+          }
+          return response
+        },
+      })
+      await expect(delayed.GET(path)).rejects.toMatchObject({
+        name: 'AbortError',
+        message: 'Canceled',
+      })
+    }
   } finally {
     globalThis.fetch = original
     Reflect.deleteProperty(globalThis, 'location')
@@ -1509,6 +1530,24 @@ export async function checkDeletion(page: Page, origin: string) {
   await expect(page.getByRole('main').getByRole('status')).toBeFocused()
   await expect(page.locator('details')).toContainText('Revoke and erase')
   await expect(page.getByText('linked@example.com')).toHaveCount(0)
+  await expect(page.locator('details')).toContainText('Completed')
+  await page.goto(origin + '/account-deletion?mobile=fail#' + 'a'.repeat(43), {
+    waitUntil: 'networkidle',
+  })
+  await confirm.press('Enter')
+  const statusAfterFailure = page.getByRole('main').getByRole('status')
+  await expect(statusAfterFailure).toBeFocused()
+  await expect(statusAfterFailure).toContainText(english.accepted)
+  await expect(statusAfterFailure).toContainText(deletionEnglish.cleanupFailed)
+  await expect(page.locator('body')).not.toContainText('sample-private-value')
+  await expect(page.locator('details')).not.toContainText('Completed')
+  await expect(page.getByText('linked@example.com')).toHaveCount(0)
+  await expect(confirm).toHaveCount(0)
+  await expect(page.getByRole('button', { name: english.retry })).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  expect(
+    (await page.locator('details').textContent())?.match(/account-deletions\/confirm/g),
+  ).toHaveLength(1)
   await page.setViewportSize(size)
 }
 
@@ -1604,6 +1643,25 @@ export async function checkMobile(page: Page) {
   await expect(log.getByText('Host verification', { exact: true })).toHaveCount(2)
   await expect(log.getByText('Revoke and erase', { exact: true })).toHaveCount(2)
   await expect(button('Profile')).toHaveCount(0)
+  for (const scenario of ['mobileProfileExpired', 'mobilePreviewExpired']) {
+    const write = scenario === 'mobileProfileExpired'
+    const route = write ? 'GET accounts/current/profile' : 'POST invitations/preview'
+    const calls = log.getByText(route, { exact: true })
+    const before = await calls.count()
+    const sessions = log.getByText('GET sessions/current', { exact: true })
+    const initial = await sessions.count()
+    await mode.selectOption(scenario)
+    if (write) {
+      await button('Delete account').press('Enter')
+      await dialog.getByLabel('Current password').fill('demo-password')
+      await dialog.getByRole('button', { name: 'Send link' }).press('Enter')
+    }
+    await expect(panel).toContainText(english.problems.unauthorized!)
+    await expect(panel).not.toContainText(english.success)
+    await expect(button('Profile')).toHaveCount(0)
+    await expect(calls).toHaveCount(before + (write ? 3 : 1))
+    await expect(sessions).toHaveCount(initial + (write ? 3 : 1))
+  }
   await mode.selectOption('mobileSlow')
   await expect(log).toContainText('Refreshing')
   await mode.selectOption('full')

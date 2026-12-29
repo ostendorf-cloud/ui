@@ -590,7 +590,7 @@ With `labels.accountDeletion`, CustomAccounts displays CustomAccountDeletion. Su
 
 Passing a shared `state` to CustomAccounts leaves the deletion card and dialog to the caller. Place CustomAccountDeletion in the `delete` slot with the same state, labels, locale, consequences and optional blocked reason. Its `export` slot accepts the app's export buttons. General places delete after all app cards. Data retains export and delete in that order.
 
-CustomAccountDeletionPage takes config, labels with accountDeletion, consequences and an optional link. It previews the account before enabling confirmation and emits `deleted` on acceptance. See [account deletion](using-in-an-app.md#account-deletion).
+CustomAccountDeletionPage takes config, labels with accountDeletion, consequences and an optional link. It previews the account before enabling confirmation and emits `deleted` on acceptance. On mobile it waits for host sign-out to succeed. If sign-out fails, the page keeps the acceptance visible and shows `accountDeletion.cleanupFailed` or the generic error. See [account deletion](using-in-an-app.md#account-deletion).
 
 ## Mobile accounts and legal text
 

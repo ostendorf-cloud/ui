@@ -133,6 +133,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           async signOut() {
             controller.abort()
             signed = false
+            if (mode === 'mobileEraseError') throw new Error('sample-private-value')
             requests.push(mode === 'mobileOffline' ? 'Offline erase' : 'Revoke and erase')
           },
         },
@@ -200,6 +201,11 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
       const path = new URL(request.url).pathname
       const route = request.method + ' ' + path.slice('/demo/auth/v1/'.length)
       requests.push(route)
+      if (
+        (mode === 'mobileProfileExpired' && waiting && route === 'GET accounts/current/profile') ||
+        (mode === 'mobilePreviewExpired' && route === 'POST invitations/preview')
+      )
+        return problem(401, 'unauthorized')
       if (mode === 'slow') await new Promise((resolve) => setTimeout(resolve, 700))
       request.signal.throwIfAborted()
       if (mode === 'fail' && !failed) {
