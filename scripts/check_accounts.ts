@@ -1113,6 +1113,55 @@ export async function checkInvitations(page: Page) {
     await mode.selectOption('manage')
     await expect(text(l.empty)).toBeVisible()
     await expect(button(l.create)).toBeEnabled()
+    const list = panel.getByRole('region', { name: l.manage })
+    const rows = list.getByRole('listitem')
+    const revoke = list.getByRole('button', { name: new RegExp('^' + l.revoke) })
+    const member = labels === english ? 'Member' : 'Mitglied'
+    const linkId = '01945000-1234-7001-8000-012345678903'
+    const friend = 'friend@example.com'
+    for (const example of ['manageScope', 'manageScopeRevoke', 'manageScopeRead']) {
+      await mode.selectOption(example)
+      await expect(rows).toHaveCount(2)
+      await expect(rows.first()).toContainText(friend)
+      await expect(rows.first().getByText('Admin', { exact: true })).toBeVisible()
+      await expect(rows.last()).toContainText(linkId)
+      await expect(rows.last().getByText(member, { exact: true })).toBeVisible()
+      if (example !== 'manageScope') await expect(list.locator('form')).toHaveCount(0)
+      if (example === 'manageScopeRead') {
+        await expect(revoke).toHaveCount(0)
+        continue
+      }
+      await expect(revoke).toHaveCount(2)
+      await expect(revoke.first()).toHaveAccessibleName(l.revoke + ' Team 7 ' + friend)
+      if (example === 'manageScopeRevoke') {
+        await revoke.first().press('Enter')
+        await expect(rows).toHaveCount(1)
+        await expect(rows).toContainText(linkId)
+        await expect(list.getByRole('status')).toBeFocused()
+        continue
+      }
+      await list.getByLabel(l.delivery).selectOption('mail')
+      await list.getByLabel(labels.email).fill('guest@example.com')
+      await list.getByLabel(l.purpose).selectOption('1')
+      await expires.fill('2035-01-02T10:00')
+      await button(l.mail).click()
+      await expect(rows).toHaveCount(3)
+      await expect(rows.last()).toContainText('guest@example.com')
+      await expect(rows.last().getByText('Admin', { exact: true })).toBeVisible()
+      await revoke.last().click()
+      await expect(rows).toHaveCount(2)
+      await expect(rows.first()).toContainText(friend)
+      await expect(rows.last()).toContainText(linkId)
+    }
+    await mode.selectOption('manage')
+    await list.getByLabel(l.delivery).selectOption('mail')
+    await list.getByLabel(labels.email).fill(friend)
+    await expires.fill('2035-01-02T10:00')
+    await button(l.mail).click()
+    await expect(rows).toContainText('01945000-1234-7001-8000-012345678902')
+    await expect(rows).not.toContainText(friend)
+    await expect(rows).not.toContainText(member)
+    await expect(rows).not.toContainText('Admin')
     await mode.selectOption('closed')
     await expect(button(labels.login)).toBeVisible()
   }

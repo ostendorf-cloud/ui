@@ -88,13 +88,15 @@ Use one panel per app shell. It shows sign-in when signed out and the profile me
 | `providerReturn` | `ProviderReturn`                 | absent      | Single-use result from [provider redirects](using-in-an-app.md#provider-redirects). Pass it on mount.                                                      |
 | `mail`           | `MailLink`                       | absent      | Email confirmation, reset, sign-in, invitation or independent confirmation proof for this mount.                                                           |
 | `destination`    | `string`                         | absent      | Localized destination for an invitation.                                                                                                                   |
-| `manager`        | `InvitationManager`              | absent      | Public inviter name and permitted purpose and payload choices for the signed-in issuer.                                                                    |
+| `manager`        | `InvitationManager`              | absent      | Public inviter name, choices and optional `scope` (string). Set `create` or `revoke` to false to hide the form or revoke buttons. Both default to true.    |
 
 Supply `labels.access` for email sign-in and the open, invitation-only and closed registration messages. Supply both `labels.access` and `labels.invitations` for [invitation links and management](using-in-an-app.md#invitations-and-email-sign-in). Both groups are optional. Older servers can still use the boolean `signup` flag.
 
 `CustomAccountInvitation` uses the panel's `state`, `labels` and optional `destination`. It emits `switchAccount` to sign out. A preview shows the public inviter and purpose, the current account and any need to confirm an address. An invalid, expired, used or revoked invitation shows only its status. An existing account needs a separate acceptance click.
 
-`CustomAccountInvitations` takes `config`, `manager`, `labels` and `locale`. The panel reloads the session on `lost`. The list shows open invitations and local expiry times. You can retry failed reads. A permission denial clears the list and the link. Copy a new link before leaving or making another change. If copying fails, select the link and copy it manually.
+`CustomAccountInvitations` takes `config`, `manager`, `labels` and `locale`. The panel reloads the session on `lost`. Each row shows the purpose, email address when available or ID otherwise, and local expiry time. You can retry failed reads. A permission denial clears the list and the link. Copy a new link before leaving or making another change. If copying fails, select the link and copy it manually.
+
+For [scoped invitations](using-in-an-app.md#invitations-for-a-scope), `CustomAccounts` and `CustomAccountInvitations` expose the `invitation` slot with the prop `invitation` of type `Schema['InvitationMetadata']`. The slot adds content before the expiry time. Personal lists omit the slot.
 
 The panel emits `account` with the current account when its ID changes and with undefined on sign-out. It emits `navigate` for the account menu item and `locale` with the chosen code. The app supplies both routes.
 

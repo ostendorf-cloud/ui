@@ -4,6 +4,7 @@ import {
   useAccounts,
   type AccountConfig,
   type InvitationManager,
+  type Schema,
   type AccountActions,
   type AccountLabels,
   type Command,
@@ -11,6 +12,9 @@ import {
   type MailLink,
   type ProviderReturn,
 } from '#ui/accounts'
+defineSlots<{
+  invitation?(props: { invitation: Schema['InvitationMetadata'] }): unknown
+}>()
 const props = defineProps<{
   config: AccountConfig
   actions?: AccountActions
@@ -146,7 +150,11 @@ function logout() {
           :manager="manager"
           :locale="locale"
           @lost="state.reload"
-        />
+        >
+          <template #invitation="{ invitation }">
+            <slot name="invitation" :invitation="invitation" />
+          </template>
+        </CustomAccountInvitations>
         <template v-if="labels.editor && state.snapshot.account && !state.returning">
           <h3 class="font-medium">{{ labels.profile }}</h3>
           <CustomProfileEditor
