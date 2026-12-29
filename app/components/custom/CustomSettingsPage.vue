@@ -46,7 +46,7 @@ onMounted(() => {
     [active, groups],
     () => {
       const link = frame.value?.querySelector<HTMLElement>('nav [aria-current]')
-      if (link) link.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      if (link) link.scrollIntoView({ block: 'nearest', inline: 'center' })
     },
     { immediate: true, flush: 'post' },
   )

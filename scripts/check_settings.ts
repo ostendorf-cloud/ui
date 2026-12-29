@@ -224,6 +224,7 @@ export async function checkSettings(page: Page, origin: string) {
         (items) => new Set(items.map((item) => item.getBoundingClientRect().top)).size,
       ),
     ).toBe(1)
+    await expect(current).toBeInViewport({ ratio: 1 })
     await page.addScriptTag({ content: axe.source })
     for (const theme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: theme })

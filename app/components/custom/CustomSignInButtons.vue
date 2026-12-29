@@ -33,11 +33,11 @@ const buttons = computed(() =>
 )
 </script>
 <template>
-  <div class="grid w-full min-w-0 gap-2">
+  <div class="grid w-full min-w-0 auto-rows-fr gap-2">
     <UiButton
       v-if="passkeyLabel"
       variant="outline"
-      class="h-auto min-h-10 justify-start gap-2.5 px-3 whitespace-normal"
+      class="h-full min-h-10 justify-start gap-2.5 px-3 whitespace-normal"
       :disabled="disabled"
       @click="$emit('passkey')"
       ><Fingerprint class="size-5" />{{ passkeyLabel }}</UiButton
@@ -47,7 +47,7 @@ const buttons = computed(() =>
       :key="p.id"
       :disabled="disabled"
       :variant="p.kind === 'google' || p.kind === 'microsoft' ? 'ghost' : 'outline'"
-      class="h-auto min-h-10 w-full min-w-0 justify-start gap-2.5 px-3 text-left whitespace-normal"
+      class="h-full min-h-10 w-full min-w-0 justify-start gap-2.5 px-3 text-left whitespace-normal"
       :class="{
         'border border-border-sign-in-google bg-sign-in-google text-sign-in-google-foreground hover:bg-sign-in-google hover:text-sign-in-google-foreground hover:shadow-md dark:hover:bg-sign-in-google':
           p.kind === 'google',

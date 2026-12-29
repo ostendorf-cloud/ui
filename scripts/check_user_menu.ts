@@ -18,6 +18,7 @@ export async function checkUserMenu(page: Page) {
   await key('Home')
   await key('Enter')
   await expect(trigger).toBeFocused()
+  await expect(page.getByText('Chosen: en-US')).toBeVisible()
   const other = demo.getByRole('button', { name: 'User menu Reader' })
   await other.focus()
   await key('Enter')
@@ -30,6 +31,10 @@ export async function checkUserMenu(page: Page) {
   await key('Enter')
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'dark')
   expect(await page.evaluate(() => localStorage.getItem('ui-color-mode'))).toBe('dark')
+  const controls = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Header controls', exact: true }) })
+  await expect(controls.locator('.theme-icon-dark')).toBeVisible()
   await expect(other).toBeFocused()
   await key('Enter')
   await key('End')
@@ -42,13 +47,17 @@ export async function checkUserMenu(page: Page) {
     }
     const choices = demo.locator('button:enabled').filter({ hasText: 'Continue with' })
     await expect(choices).toHaveCount(9)
+    const heights = await choices.evaluateAll((buttons) =>
+      buttons.map((el) => el.getBoundingClientRect().height),
+    )
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(40)
     for (const button of await choices.all()) {
       await expect(button).toHaveAccessibleName(await button.innerText())
-      expect(await button.evaluate((el) => el.clientHeight)).toBeGreaterThanOrEqual(38)
     }
     expect(
       await demo
-        .locator('img:visible')
+        .locator('button:enabled:has-text("Continue with") img:visible')
         .evaluateAll(
           (images) =>
             images.filter(
@@ -59,7 +68,7 @@ export async function checkUserMenu(page: Page) {
                 ),
             ).length,
         ),
-    ).toBeGreaterThanOrEqual(8)
+    ).toBe(4)
     await expect(demo.locator('button:enabled .lucide-key-round')).toHaveCount(4)
   }
   await page.setViewportSize(size)
