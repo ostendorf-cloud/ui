@@ -75,6 +75,7 @@ export function useAccounts(
   let finish: (() => Promise<void>) | undefined
   // Retry only the account read, never the challenge or the verified write.
   let completed: { account?: string; linkedProvider?: string } | undefined
+  let rejectedChallenge: { account?: string } | undefined
   const returning = ref(!!incoming)
   const loginReturn = ref(!!incoming)
   const verified = ref(false)
@@ -360,8 +361,17 @@ export function useAccounts(
         )
           throw new AccountError(0)
       }
-      if (resumed?.challenge && next.account?.id !== intent?.account)
+      const expected = rejectedChallenge ?? (resumed?.challenge ? intent : undefined)
+      if (expected && next.account?.id !== expected.account) {
+        finish = undefined
+        rejectedChallenge = { account: expected.account }
         throw new AccountError(410, 'oidc_stale')
+      }
+      if (rejectedChallenge) {
+        rejectedChallenge = undefined
+        returning.value = false
+        loginReturn.value = false
+      }
       snapshot.value = next
       if (!resumed?.challenge) {
         await invitation.read(api, !!next.account, () => version === generation)
@@ -460,7 +470,7 @@ export function useAccounts(
   }
   async function retryReturn() {
     if (pending.value || !returning.value) return
-    if (completed) return reload()
+    if (completed || rejectedChallenge) return reload()
     clear()
     await leave()
     if (!returning.value && !snapshot.value) await reload()

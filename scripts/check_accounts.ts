@@ -797,7 +797,7 @@ export async function checkProvider(page: Page, origin: string) {
   let reads = 0
   let rejectedLinks = 0
   let attempt = ''
-  let operation = ''
+  let operation: string | undefined
   let apple = false
   const methods: string[] = []
   const failures: string[] = []
@@ -1005,28 +1005,36 @@ export async function checkProvider(page: Page, origin: string) {
   await clean()
   expect(reads).toBe(starts)
   await page.evaluate(() => sessionStorage.clear())
-  const mismatches = ['otherAccount', 'missingIdentity']
-  for (const flow of mismatches) {
+  const mismatches = [
+    { flow: 'otherAccount', record: context },
+    {
+      flow: 'missingIdentity',
+      record: {
+        ...context,
+        flow: 'link',
+        action: 'link_oidc',
+        account: '01945000-1234-7001-8000-012345678901',
+      },
+    },
+    { flow: 'login', record: context },
+    {
+      flow: 'credential',
+      record: { ...context, flow: 'verify', action: 'change_password', account: 'other' },
+    },
+  ]
+  for (const { flow, record } of mismatches) {
     scenario = flow
     attempt = context.attempt
     const before = reads
     const previousStarts = starts
-    const record =
-      flow === 'otherAccount'
-        ? context
-        : {
-            ...context,
-            flow: 'link',
-            action: 'link_oidc',
-            account: '01945000-1234-7001-8000-012345678901',
-          }
+    operation = record.flow === 'verify' ? record.action : undefined
     await seed({ ...record, destination: '/custom' }, 'active')
     const requests = page.locator('details').filter({ hasText: 'Demo requests' })
     for (const count of [1, 2]) {
       await expect(panel.getByRole('status')).toHaveText(
-        flow === 'otherAccount'
-          ? 'This request expired. Start again.'
-          : 'Request failed. Try again.',
+        flow === 'missingIdentity'
+          ? 'Request failed. Try again.'
+          : 'This request expired. Start again.',
       )
       await expect(requests.getByText('GET sessions/current', { exact: true })).toHaveCount(count)
       await expect(requests).toContainText('Sessions 0')
@@ -1159,7 +1167,10 @@ export async function checkProvider(page: Page, origin: string) {
     await expect(button('Profile')).toHaveCount(0)
     await expect(displayName).toHaveCount(0)
     await button('Try again').click()
-    await expect(displayName).toBeVisible()
+    if (account === 'other') {
+      await expect(panel.getByRole('status')).toHaveText('This request expired. Start again.')
+      await expect(displayName).toHaveCount(0)
+    } else await expect(displayName).toBeVisible()
     await clean()
   }
   await page.evaluate(() => {
