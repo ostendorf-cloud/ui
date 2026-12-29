@@ -142,7 +142,7 @@ export function useAccounts(
   const selected = shallowRef<Command>()
   const result = shallowRef<Result>({})
   const problem = shallowRef<unknown>()
-  const deletionNotice = ref<'changed' | 'withdrawn'>()
+  const deletionNotice = ref<'changed' | 'withdrawn' | 'withdrawFailed'>()
   const notice = ref<'success' | 'accepted' | 'invalidInput'>()
   const fresh = ref(false)
   const hasAccessLabels = computed(() => !!labels().access)
@@ -178,7 +178,8 @@ export function useAccounts(
   const message = computed(() => {
     const l = labels()
     if (pending.value) return l.pending
-    if (deletionNotice.value && l.accountDeletion) return l.accountDeletion[deletionNotice.value]
+    if (deletionNotice.value && deletionNotice.value !== 'withdrawFailed' && l.accountDeletion)
+      return l.accountDeletion[deletionNotice.value]
     if (accessNotice.value && l.access) return l.access[accessNotice.value]
     if (profileIssue.value && l.editor) return l.editor[profileIssue.value]
     const e = problem.value
@@ -386,7 +387,10 @@ export function useAccounts(
       if (version !== generation) return
       if (error instanceof AccountError && error.status === 401)
         await refreshSession(s.account.id, version)
-      if (version === generation) problem.value = error
+      if (version === generation) {
+        if (snapshot.value?.account?.id === s.account.id) deletionNotice.value = 'withdrawFailed'
+        problem.value = error
+      }
     } finally {
       if (version === generation) pending.value = false
     }
@@ -652,6 +656,11 @@ export function useAccounts(
     selected,
     verification,
     message,
+    deletionMessage: computed(() =>
+      deletionNotice.value && !selected.value && !pending.value && snapshot.value?.deletion
+        ? message.value
+        : '',
+    ),
     profileIssue,
     pending,
     result,

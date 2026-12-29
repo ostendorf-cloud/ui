@@ -36,7 +36,7 @@ function restore(event: Event) {
 const message = computed(() =>
   waiting.value
     ? text.value?.sent.replace('{email}', () => props.state.snapshot?.account?.email ?? '')
-    : props.blocked || props.state.message,
+    : props.blocked,
 )
 </script>
 <template>
@@ -45,9 +45,7 @@ const message = computed(() =>
     :title="labels.deletion"
     :description="text.hint"
   >
-    <p ref="status" tabindex="-1" role="status">
-      {{ message }}
-    </p>
+    <p ref="status" tabindex="-1" role="status">{{ message }} {{ state.deletionMessage }}</p>
     <UiButton v-if="waiting" :disabled="state.pending" @click="state.withdrawDeletion()">{{
       text.withdraw
     }}</UiButton>

@@ -1251,6 +1251,10 @@ export async function checkDeletion(page: Page, origin: string) {
   await demo.selectOption('deleteBlocked')
   await expect(page.getByText('Transfer ownership first.', { exact: true })).toBeVisible()
   await expect(remove).toHaveCount(0)
+  await demo.selectOption('deleteMail')
+  await button('Send confirmation email').click()
+  await dialog.getByRole('button', { name: 'Send confirmation email' }).click()
+  await expect(page.getByText(english.success, { exact: true })).toHaveCount(1)
   for (const mode of [
     'deleteRefuse',
     'deleteChange',
@@ -1294,6 +1298,8 @@ export async function checkDeletion(page: Page, origin: string) {
     }
     await expect(dialog).toHaveCount(0)
     if (now) {
+      if (mode === 'legacyMail')
+        await expect(page.getByText(english.success, { exact: true })).toBeVisible()
       await expect(button(mode === 'deleteNow' ? 'Sign in' : 'Profile')).toBeVisible()
       continue
     }
@@ -1303,7 +1309,12 @@ export async function checkDeletion(page: Page, origin: string) {
     await expect(waiting).toBeFocused()
     await button('Reload profile').click()
     await expect(waiting).toBeVisible()
+    if (mode === 'deleteFactor') {
+      await button('Withdraw request').press('Enter')
+      await expect(waiting).toContainText(english.error)
+    }
     await button('Withdraw request').press('Enter')
+    await expect(page.getByText(deletionEnglish.withdrawn, { exact: true })).toHaveCount(1)
     await expect(remove).toBeVisible()
   }
   await expect(page.locator('details').filter({ hasText: 'Demo requests' })).not.toContainText(

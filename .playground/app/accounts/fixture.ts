@@ -22,6 +22,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   const redirect = mode === 'redirect'
   const server = redirect && document.cookie.includes('demo-server=yes')
   const scenario = redirect ? sessionStorage.getItem('demo-flow') : null
+  let failWithdrawal = mode === 'deleteFactor'
   let waiting = scenario === 'waiting'
   let signed = deletion || (!!scenario && scenario !== 'login'),
     totp = mode === 'deleteFactor' || (server && scenario === 'change_password'),
@@ -542,6 +543,10 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             pending: waiting,
           })
         case 'DELETE accounts/current/deletion':
+          if (failWithdrawal) {
+            failWithdrawal = false
+            return problem(500, 'other')
+          }
           if (redirect) sessionStorage.setItem('demo-flow', 'signed')
           waiting = false
           return empty()

@@ -138,7 +138,7 @@ function logout() {
         @logout="logout"
       />
     </div>
-    <p ref="status" role="status" tabindex="-1">{{ state.message }}</p>
+    <p ref="status" role="status" tabindex="-1">{{ state.deletionMessage ? '' : state.message }}</p>
     <UiButton
       v-if="state.returning && !state.pending && !state.selected && !oneTimeValue"
       @click="state.dismiss"
