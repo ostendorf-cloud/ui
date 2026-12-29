@@ -141,6 +141,7 @@ export function useManagement(
 export function useSessionPages(
   accountId: () => string | undefined,
   read: (cursor?: string) => Promise<Schema['SessionPage']>,
+  lost: () => void,
 ) {
   const items = shallowRef<Schema['SessionInfo'][]>()
   const pending = ref(false)
@@ -161,7 +162,6 @@ export function useSessionPages(
     if (!accountId() || pending.value || (items.value && !cursor.value)) return
     const version = generation
     pending.value = true
-    failed.value = false
     try {
       const page = await read(cursor.value || undefined)
       if (version !== generation) return
@@ -170,8 +170,11 @@ export function useSessionPages(
       if (page.next_cursor) seen.add(page.next_cursor)
       items.value = [...(items.value ?? []), ...page.items]
       cursor.value = page.next_cursor
-    } catch {
-      if (version === generation) failed.value = true
+      failed.value = false
+    } catch (error) {
+      if (version !== generation) return
+      if (error instanceof AccountError && error.status === 401) lost()
+      else failed.value = true
     } finally {
       if (version === generation) pending.value = false
     }

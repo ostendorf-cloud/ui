@@ -74,8 +74,9 @@ export type ProfileAccount = Schema['Account'] & {
   pictureUrl?: string
   pictureVersion?: string
 }
+export type ProfileChange = { name: string | null } | { picture: Blob | null }
 type NameChange = { name?: string | null; firstName?: string | null; lastName?: string | null }
-export type ProfileChange =
+export type ProfileSaveInput =
   | (NameChange &
       ({ name: string | null } | { firstName: string | null } | { lastName: string | null }))
   | { picture: Blob | null }

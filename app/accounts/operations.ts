@@ -16,7 +16,7 @@ import type {
   Field,
   Snapshot,
   ProfileAccount,
-  ProfileChange,
+  ProfileSaveInput,
 } from './actions'
 
 export type Values = Partial<Record<Field, string>>
@@ -117,7 +117,7 @@ export function operations(
     }
     return account
   }
-  async function saveProfile(change: ProfileChange) {
+  async function saveProfile(change: ProfileSaveInput) {
     if (!('picture' in change)) {
       const body = {
         display_name: change.name,

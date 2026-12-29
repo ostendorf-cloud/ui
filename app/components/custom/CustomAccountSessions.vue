@@ -5,6 +5,7 @@ const props = defineProps<{ state: AccountState; labels: SessionLabels; locale: 
 const id = useId()
 const confirm = ref(false)
 const heading = ref<HTMLElement>()
+const pageButton = ref<{ $el: HTMLElement }>()
 const confirmButton = ref<{ $el: HTMLElement }>()
 const failed = ref(false)
 const loggingOut = ref(false)
@@ -31,10 +32,12 @@ onMounted(() => {
   const sessions = props.state.sessions
   if (!sessions?.items && !sessions?.failed) void sessions?.load()
 })
-async function loadMore() {
-  const sessions = props.state.sessions
-  await sessions?.load()
-  if (sessions && !sessions.more && !sessions.failed) heading.value?.focus()
+const canLoad = computed(() => props.state.sessions?.more || props.state.sessions?.failed)
+watch(canLoad, (visible) => {
+  if (!visible && pageButton.value?.$el === document.activeElement) heading.value?.focus()
+})
+function loadMore() {
+  if (!busy.value) void props.state.sessions?.load()
 }
 function open(value: boolean) {
   if (loggingOut.value) return
@@ -76,9 +79,11 @@ async function logout() {
     </ul>
     <div class="flex flex-wrap gap-2">
       <UiButton
-        v-if="state.sessions.more || state.sessions.failed"
+        v-if="canLoad"
+        ref="pageButton"
         variant="outline"
-        :disabled="busy || state.sessions.pending"
+        :disabled="busy"
+        :aria-disabled="state.sessions.pending"
         @click="loadMore"
         >{{ state.sessions.failed ? labels.retry : labels.more }}</UiButton
       >

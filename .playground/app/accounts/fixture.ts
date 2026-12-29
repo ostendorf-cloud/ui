@@ -551,10 +551,20 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           await new Promise((resolve) => setTimeout(resolve, 250))
           if (mode === 'sessionsEmpty') return json(page([]))
           const cursor = new URL(request.url).searchParams.get('cursor')
-          if (cursor && cursor !== 'a'.repeat(64)) return problem(400, 'invalid')
-          if (mode === 'sessionsRetry' && cursor && ++sessionReads === 1)
+          const second = 'a'.repeat(64)
+          const third = 'b'.repeat(64)
+          if (cursor && cursor !== second && cursor !== third) return problem(400, 'invalid')
+          if (mode === 'sessionsExpired' && cursor) {
+            signed = false
+            return problem(401, 'unauthorized')
+          }
+          if (
+            ((mode === 'sessionsRetry' && cursor === second) ||
+              (mode === 'sessionsInitialRetry' && !cursor)) &&
+            ++sessionReads === 1
+          )
             return problem(500, 'internal')
-          const day = cursor ? '10' : '12'
+          const day = cursor === third ? '08' : cursor ? '10' : '12'
           return json({
             items: [
               {
@@ -564,7 +574,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
                 current: !cursor,
               },
             ],
-            next_cursor: cursor ? '' : 'a'.repeat(64),
+            next_cursor: cursor === third ? '' : cursor === second ? third : second,
           })
         }
         case 'POST sessions/logout-all':

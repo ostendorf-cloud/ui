@@ -178,6 +178,8 @@ const panel = ref<HTMLElement>()
           'sessions',
           'sessionsEmpty',
           'sessionsRetry',
+          'sessionsInitialRetry',
+          'sessionsExpired',
           'profileRetry',
           'profileSlow',
           'legacy',

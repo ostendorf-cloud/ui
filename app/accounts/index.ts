@@ -11,7 +11,7 @@ import {
   type AccountLabels,
   type Command,
   type Snapshot,
-  type ProfileChange,
+  type ProfileSaveInput,
 } from './actions'
 import { hostCall, AccountError, type AccountConfig, type Schema } from './client'
 import { hostAction, operations, type Result, type Values } from './operations'
@@ -32,6 +32,7 @@ export type {
   ProfileAccount,
   ProfileLabels,
   ProfileChange,
+  ProfileSaveInput,
   SessionLabels,
 } from './actions'
 
@@ -211,6 +212,7 @@ export function useAccounts(
     : useSessionPages(
         () => snapshot.value?.account?.id,
         (cursor) => api.sessions(cursor),
+        reload,
       )
   const logoutAllCount = ref(0)
   async function logoutAll() {
@@ -310,7 +312,7 @@ export function useAccounts(
       snapshot.value = undefined
     }
   }
-  async function saveProfile(change: ProfileChange) {
+  async function saveProfile(change: ProfileSaveInput) {
     const s = snapshot.value
     if (
       !labels().editor ||
