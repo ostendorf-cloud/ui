@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.15.0](https://github.com/ostendorf-cloud/ui/compare/v0.14.0...v0.15.0) (2026-12-29)
+
+### Features
+
+- **select:** add searchable labeled select ([#77](https://github.com/ostendorf-cloud/ui/pull/77))
+
+### Bug Fixes
+
+- **deps:** update minor and patch updates ([#71](https://github.com/ostendorf-cloud/ui/pull/71))
+
 ## [v0.14.0](https://github.com/ostendorf-cloud/ui/compare/v0.13.0...v0.14.0) (2026-12-29)
 
 ### Features
