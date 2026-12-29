@@ -46,7 +46,7 @@ The package is on npmjs.com. No token and no `.npmrc` are needed:
 pnpm add @ostendorf-cloud/ui
 ```
 
-If pnpm stops because it ignored the esbuild build script, run `pnpm approve-builds esbuild` and rerun the install.
+If pnpm stops because it ignored the esbuild build script, run `pnpm approve-builds esbuild`. Then run `pnpm add @ostendorf-cloud/ui` again.
 
 The same version is on GitHub Packages. That registry asks for a token on every install, also for a public package, see [Get the package](docs/using-in-an-app.md#get-the-package).
 

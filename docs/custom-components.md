@@ -384,6 +384,8 @@ Wraps `UiBreadcrumb`. The default slot takes `UiBreadcrumbList` and its parts.
 
 Page buttons built from the upstream pagination parts. The buttons wrap when they need more room. It has no slot.
 
+**Deutsch.** Wenn der Platz in einer Zeile knapp wird, verteilt `CustomPagination` die Schaltflächen auf mehrere Zeilen.
+
 | Prop            | Type                       | Default  | Description                                                 |
 | --------------- | -------------------------- | -------- | ----------------------------------------------------------- |
 | `v-model:page`  | `number`                   | `1`      | Current page                                                |
@@ -579,6 +581,8 @@ Notifications, deletion and each export action accept a boolean `pending` and tr
 `CustomLanguageOptions` and `CustomThemeOptions` are the radio groups used by both the menu and the switches. Language takes the same model and locales as the menu. Theme takes light, dark and system labels. Set `show-name` on either switch to display the active choice as in settings.
 
 `CustomSignInButtons` takes providers with an id, name and optional kind, a label such as `Sign in with {provider}`, an optional passkey label and a disabled flag. Listen for `choose` with the provider id and for `passkey`. The buttons can sit inside a form without submitting it. Google, Microsoft, GitHub and Keycloak use local logos. Other providers including Apple use a key. In account labels, `provider` accepts the same placeholder. Without it the button appends the name.
+
+**Deutsch.** Du kannst `CustomSignInButtons` in ein Formular setzen. Die Schaltflächen lösen weiterhin `choose` mit der Anbieter-ID oder `passkey` aus, ohne das Formular abzusenden.
 
 ## Account deletion
 

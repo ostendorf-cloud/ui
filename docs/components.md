@@ -6,6 +6,8 @@ The library has three kinds of components. The upstream components come from sha
 
 The folder `app/components/ui/<group>/` holds one group. Nuxt registers component exports from the group's `index.ts` with the `Ui` prefix. For example, `DialogContent` is `UiDialogContent`, and the Sonner component is `UiToaster` because its export is `Toaster`. The files are unmodified output of the shadcn-vue CLI, and `task check:upstream` fails when a file differs from its checksum.
 
+**Deutsch.** Nuxt registriert die Komponenten, die die `index.ts` der jeweiligen Gruppe exportiert, mit dem Präfix `Ui`. Sonner exportiert die Komponente als `Toaster`. Verwende deshalb `UiToaster`.
+
 The props, slots and events of a component are the ones of shadcn-vue. Read them in the source file of the component or on the page of its group at shadcn-vue.com, which has examples. The library has these groups:
 
 - [`accordion`](https://www.shadcn-vue.com/docs/components/accordion)

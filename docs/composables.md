@@ -28,7 +28,9 @@ From `#ui/components/ui/carousel`. Call it inside `UiCarousel` or `CustomCarouse
 
 ## useFormField
 
-From `#ui/components/ui/form/useFormField`. Call it inside a `FormField` of vee-validate, which `#ui/components/ui/form` exports as `FormField`. It returns the `id`, the `name`, the ids `formItemId`, `formDescriptionId` and `formMessageId`, and the field state `valid`, `isDirty`, `isTouched` and `error`. The form parts of the library use it to connect a label, a control and a message.
+From `#ui/components/ui/form/useFormField`. Call it inside a `FormField` of vee-validate, which `#ui/components/ui/form` exports as `FormField`. To get IDs for the item, description and message, also put the caller inside a `FormItem` from the same group. It returns the `id`, the `name`, the ids `formItemId`, `formDescriptionId` and `formMessageId`, and the field state `valid`, `isDirty`, `isTouched` and `error`. The form parts of the library use it to connect a label, a control and a message.
+
+**Deutsch.** Rufe `useFormField` innerhalb von `FormField` auf. Wenn du die IDs für das Element, die Beschreibung und die Meldung brauchst, setze die aufrufende Komponente zusätzlich in ein `FormItem`. Beide Komponenten kommen aus `#ui/components/ui/form`.
 
 ## useHighlightedCode
 
