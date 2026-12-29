@@ -1,7 +1,10 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import type { AccountConfig, AccountLabels, InvitationManager } from '#ui/accounts'
+import type { AccountConfig, AccountLabels, InvitationManager, Schema } from '#ui/accounts'
 import { useManagement } from '#ui/accounts/management'
+defineSlots<{
+  invitation?(props: { invitation: Schema['InvitationMetadata'] }): unknown
+}>()
 const props = defineProps<{
   config: AccountConfig
   manager: InvitationManager
@@ -55,7 +58,7 @@ const date = computed(
       >{{ labels.retry }}</UiButton
     >
     <template v-if="state.admitted">
-      <form class="grid gap-2" @submit.prevent="change('create')">
+      <form v-if="manager.create !== false" class="grid gap-2" @submit.prevent="change('create')">
         <UiLabel :for="id + 'delivery'">{{ l.delivery }}</UiLabel>
         <UiNativeSelect :id="id + 'delivery'" v-model="state.delivery" :disabled="state.pending">
           <option value="link">{{ l.link }}</option>
@@ -97,14 +100,16 @@ const date = computed(
       <p v-if="!state.items.length && !state.pending && !state.failed">{{ l.empty }}</p>
       <ul class="grid gap-2">
         <li v-for="item in state.items" :key="item.id" class="grid gap-1 break-all">
-          <span>{{ item.purpose }} · {{ item.id }}</span>
+          <span>{{ item.purpose }} · {{ item.email ?? item.id }}</span>
+          <slot v-if="manager.scope !== undefined" name="invitation" :invitation="item" />
           <time :datetime="item.expires_at">{{ date.format(new Date(item.expires_at)) }}</time>
           <UiButton
+            v-if="manager.revoke !== false"
             class="h-auto whitespace-normal break-all"
             variant="outline"
             :disabled="state.pending"
             @click="change('revoke', item.id)"
-            >{{ l.revoke }} {{ item.purpose }} {{ item.id }}</UiButton
+            >{{ l.revoke }} {{ item.purpose }} {{ item.email ?? item.id }}</UiButton
           >
         </li>
       </ul>

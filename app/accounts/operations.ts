@@ -339,17 +339,22 @@ export function operations(config: AccountConfig, signal: AbortSignal, withProfi
     async confirmInvitation(body: Schema['InvitationConfirmationInput']) {
       await api.POST('/v1/invitations/confirmations', { params, body })
     },
-    list: () =>
+    list: (scope?: string) =>
       pages(
         async (cursor) =>
-          (await api.GET('/v1/invitations', { params: { query: { status: 'open', cursor } } }))
-            .data!,
+          (
+            await api.GET('/v1/invitations', {
+              params: { query: { status: 'open', cursor, scope } },
+            })
+          ).data!,
       ),
     async create(body: Schema['InvitationInput']) {
       return (await api.POST('/v1/invitations', { params, body })).data!
     },
-    async revoke(id: string) {
-      await api.DELETE('/v1/invitations/{id}', { params: { header, path: { id } } })
+    async revoke(id: string, scope?: string) {
+      await api.DELETE('/v1/invitations/{id}', {
+        params: { header, path: { id }, query: { scope } },
+      })
     },
   }
 }

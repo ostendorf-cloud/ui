@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// accounts-go v0.4.0 api/openapi.yaml, openapi-typescript 7.13.0 --default-non-nullable false without comments, binary images as Blob.
+// accounts-go v0.5.0 api/openapi.yaml, openapi-typescript 7.13.0 --default-non-nullable false without comments, binary images as Blob.
 export interface paths {
   '/v1/invitations': {
     parameters: {
@@ -752,6 +752,7 @@ export interface components {
       inviter: string
       purpose: string
       payload: unknown
+      scope?: string
     }
     InvitationMetadata: {
       id: string
@@ -763,6 +764,9 @@ export interface components {
       expires_at: string
       created_at: string
       revoked_at?: string
+      scope?: string
+      email?: string
+      payload?: unknown
     }
     CreatedInvitation: {
       invitation: components['schemas']['InvitationMetadata']
@@ -794,6 +798,7 @@ export interface components {
     SignInProvider: {
       id: string
       display_name: string
+      kind?: string
     }
     OfferedMethods: {
       password: boolean
@@ -1061,6 +1066,7 @@ export interface operations {
   ListInvitations: {
     parameters: {
       query?: {
+        scope?: string
         status?: 'open' | 'used'
         limit?: number
         cursor?: string
@@ -1126,7 +1132,9 @@ export interface operations {
   }
   RevokeInvitation: {
     parameters: {
-      query?: never
+      query?: {
+        scope?: string
+      }
       header: {
         Origin: components['parameters']['Origin']
       }

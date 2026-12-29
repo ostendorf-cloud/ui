@@ -114,6 +114,42 @@ const manager: InvitationManager = {
 
 The server authorizes each operation and validates the payload. Remove the prop when access ends. The panel sends a local expiry as UTC and leaves the use limit at one. Only a link for hand delivery appears on screen. The server delivers addressed invitations by email.
 
+### Invitations for a scope
+
+Use accounts-go v0.5.0 or later. Older servers ignore the scope when listing invitations and show the signed-in person's own invitations. Check access to `Scope` in `Authorize` before enabling `InvitationConfig.Scoped`. With scopes disabled, the server returns 403.
+
+For example, let a team member list and revoke invitations for team 7. Pass the panel's usual props through `accountProps`. The app checks the server's `unknown` payload before it displays a role.
+
+```vue
+<script setup lang="ts">
+import type { InvitationManager } from '#ui/accounts'
+
+const manager: InvitationManager = {
+  inviter: 'Alex',
+  scope: 'team-7',
+  create: false,
+  revoke: true,
+  choices: [],
+}
+
+function role(payload: unknown) {
+  if (!payload || typeof payload !== 'object' || !('role' in payload)) return
+  if (payload.role === 'member') return t('roles.member')
+  if (payload.role === 'admin') return t('roles.admin')
+}
+</script>
+
+<template>
+  <CustomAccounts v-bind="accountProps" :manager="manager">
+    <template #invitation="{ invitation }">
+      <span>{{ role(invitation.payload) }}</span>
+    </template>
+  </CustomAccounts>
+</template>
+```
+
+Both flags default to true and only hide controls. The server checks each action. If someone may list invitations but cannot create them, set `create: false`. A permission denial clears the list. Omit `scope` for personal invitations. The server rejects an empty scope.
+
 ### Provider redirects
 
 Keep the registered callback at `https://example.com/auth/v1/oidc/{provider}/callback`. The accounts-go handler receives GET or Apple's form POST. Enable `WithOIDCReturn("/account/return")` after `WithOIDC` with a store that implements `OIDCReturnStore`. Serve the app at that fixed path, including any external base prefix. Exempt it from session redirects so a signed-out person can finish signing in. Keep provider parameters out of app routes and logs.

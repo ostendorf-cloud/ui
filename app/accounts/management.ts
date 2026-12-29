@@ -4,6 +4,12 @@ import { AccountError, type AccountConfig, type Schema } from './client'
 import { operations } from './operations'
 
 export interface InvitationManager {
+  /** Scope of the app, for example the ID of an organization. */
+  scope?: string
+  /** Hides the form when false. The server decides. */
+  create?: boolean
+  /** Hides the revoke buttons when false. The server decides. */
+  revoke?: boolean
   inviter: string
   choices: { purpose: string; payload: unknown }[]
 }
@@ -54,6 +60,7 @@ export function useManagement(
         }
         link.value = ''
         const result = await api.create({
+          scope: props.manager.scope,
           purpose: option.purpose,
           payload: option.payload,
           inviter: props.manager.inviter,
@@ -68,12 +75,12 @@ export function useManagement(
         email.value = ''
       } else if (action === 'revoke' && id) {
         link.value = ''
-        await api.revoke(id)
+        await api.revoke(id, props.manager.scope)
         signal.throwIfAborted()
         notice.value = 'revoked'
       }
       items.value = []
-      const list = await api.list()
+      const list = await api.list(props.manager.scope)
       signal.throwIfAborted()
       admitted.value = true
       denied.value = false

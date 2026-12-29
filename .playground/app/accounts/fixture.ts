@@ -58,6 +58,29 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     return json(account, status)
   }
   const invitations: Schema['InvitationMetadata'][] = []
+  const scoped = mode.startsWith('manageScope')
+  const invitationId = () => account.id.slice(0, -2) + String(++nextKey).padStart(2, '0')
+  if (scoped) {
+    const common = {
+      scope: 'team-7',
+      inviter: 'Alex',
+      purpose: 'Team 7',
+      expires_at: '2035-01-02T10:00:00Z',
+      created_at: new Date().toISOString(),
+      uses: 0,
+      max_uses: 1,
+    }
+    invitations.push(
+      {
+        ...common,
+        id: invitationId(),
+        delivery: 'mail',
+        email: 'friend@example.com',
+        payload: { role: 'admin' },
+      },
+      { ...common, id: invitationId(), delivery: 'link', payload: { role: 'member' } },
+    )
+  }
   const only = mode === 'mailOnly'
   const invited = mode.startsWith('invite')
   const policy =
@@ -252,6 +275,17 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         accepted = true
         return empty()
       }
+      if (
+        route === 'GET invitations' ||
+        route === 'POST invitations' ||
+        route.startsWith('DELETE invitations/')
+      ) {
+        const query = new URL(request.url).searchParams
+        if (scoped) {
+          const scope = route === 'POST invitations' ? body.scope : query.get('scope')
+          if (scope !== 'team-7') return problem(403, 'forbidden')
+        } else if (query.has('scope') || body.scope !== undefined) return problem(400, 'invalid')
+      }
       if (route === 'GET invitations') {
         if (mode === 'manageSlow') {
           await new Promise((resolve) => setTimeout(resolve, 800))
@@ -273,8 +307,12 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           JSON.stringify(input.payload) !==
             JSON.stringify(
               ['Read project', 'Projekt lesen'].includes(input.purpose)
-                ? { project: 2 }
-                : { team: 1 },
+                ? scoped
+                  ? { role: 'admin' }
+                  : { project: 2 }
+                : scoped
+                  ? { role: 'member' }
+                  : { team: 1 },
             ) ||
           (input.delivery === 'link' && input.email !== undefined) ||
           !Date.parse(input.expires_at) ||
@@ -283,7 +321,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         )
           return problem(400, 'invalid')
         const item: Schema['InvitationMetadata'] = {
-          id: account.id.slice(0, -2) + String(++nextKey).padStart(2, '0'),
+          id: invitationId(),
+          ...(scoped && { scope: input.scope, email: input.email, payload: input.payload }),
           inviter: input.inviter,
           purpose: input.purpose,
           delivery: input.delivery,

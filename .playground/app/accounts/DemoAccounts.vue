@@ -41,6 +41,9 @@ const examples = [
   'inviteExhausted',
   'inviteRetry',
   'manage',
+  'manageScope',
+  'manageScopeRevoke',
+  'manageScopeRead',
   'manageDenied',
   'manageLoss',
   'manageRetry',
@@ -52,18 +55,27 @@ const sessions = ref(0)
 const updates = ref(0)
 const revision = ref(0)
 const labels = computed(() => (locale.value.startsWith('de') ? german : english))
+function role(payload: unknown) {
+  if (!payload || typeof payload !== 'object' || !('role' in payload)) return
+  if (payload.role === 'admin') return 'Admin'
+  if (payload.role === 'member') return locale.value.startsWith('de') ? 'Mitglied' : 'Member'
+}
+const scoped = computed(() => mode.value.startsWith('manageScope'))
 const manager = computed(() =>
   mode.value.startsWith('manage')
     ? {
         inviter: 'Alex',
+        scope: scoped.value ? 'team-7' : undefined,
+        create: ['manageScopeRead', 'manageScopeRevoke'].includes(mode.value) ? false : undefined,
+        revoke: mode.value === 'manageScopeRead' ? false : undefined,
         choices: [
           {
             purpose: locale.value.startsWith('de') ? 'Team beitreten' : 'Join team',
-            payload: { team: 1 },
+            payload: scoped.value ? { role: 'member' } : { team: 1 },
           },
           {
             purpose: locale.value.startsWith('de') ? 'Projekt lesen' : 'Read project',
-            payload: { project: 2 },
+            payload: scoped.value ? { role: 'admin' } : { project: 2 },
           },
         ],
       }
@@ -197,7 +209,11 @@ const panel = ref<HTMLElement>()
       "
       @locale="locale = $event"
       @navigate="panel?.scrollIntoView()"
-    />
+    >
+      <template #invitation="{ invitation }">
+        <span>{{ role(invitation.payload) }}</span>
+      </template>
+    </CustomAccounts>
     <div v-if="saved" class="flex flex-wrap items-center gap-2">
       <CustomAvatar
         :account-id="saved.id"
