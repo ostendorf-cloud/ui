@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { checkUserMenu } from './check_user_menu.ts'
-import { checkPageFrames } from './check_page_frames.ts'
+import { checkCustomPageFrames, checkPageFrames } from './check_page_frames.ts'
 import { checkSettings } from './check_settings.ts'
 import { checkAiSettings } from './check_ai_settings.ts'
 import {
@@ -183,6 +183,7 @@ try {
       if (path === '/settings') await checkSettings(page, origin)
       if (path === '/page-frames') await checkPageFrames(page, origin)
       if (path === '/custom') {
+        await checkCustomPageFrames(page)
         await checkUserMenu(page)
         await checkPagination(page)
         await checkVersions(page)

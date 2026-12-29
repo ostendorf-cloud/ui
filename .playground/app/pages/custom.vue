@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { menuLabels } from '../menu'
+import PageFrameExamples from '../PageFrameExamples.vue'
 import SelectExamples from '../SelectExamples.vue'
 
 import { settingsLabels } from '#ui/settings'
@@ -98,7 +99,33 @@ const messages = ['One', 'Two', 'Three']
 <template>
   <div class="space-y-12">
     <h1 class="text-2xl font-semibold">Custom components</h1>
-    <NuxtLink to="/page-frames" class="underline">Page frames</NuxtLink>
+    <NuxtLink to="/page-frames" class="underline">Page frames with a sidebar</NuxtLink>
+    <PageFrameExamples overview-heading="h2" />
+    <CustomPageFrame kind="split">
+      <template #header><h2 class="text-xl font-semibold">Invoice draft</h2></template>
+      <UiCard class="px-6">
+        <label class="grid max-w-md gap-2">Draft reference <UiInput value="INV-009" /></label>
+      </UiCard>
+    </CustomPageFrame>
+    <CustomPageFrame kind="settings">
+      <template #header><h2 class="text-xl font-semibold">Workspace settings</h2></template>
+      <template #aside>
+        <nav aria-label="Workspace settings">
+          <a href="#workspace-preferences" class="underline">Preferences</a>
+        </nav>
+      </template>
+      <UiCard id="workspace-preferences" class="px-6">
+        <label class="grid max-w-md gap-2"
+          >Workspace name <UiInput value="Example workspace"
+        /></label>
+      </UiCard>
+    </CustomPageFrame>
+    <CustomPageFrame kind="settings">
+      <template #header><h2 class="text-xl font-semibold">Personal settings</h2></template>
+      <UiCard class="px-6">
+        <label class="grid max-w-md gap-2">Preferred name <UiInput value="Robin Example" /></label>
+      </UiCard>
+    </CustomPageFrame>
     <SelectExamples />
     <CustomSettingsAccount
       class="max-w-xl"

@@ -1,0 +1,22 @@
+# Shared site components
+
+- Follow [Shared parts of a site](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#shared-parts-of-a-site).
+- Give `CustomSiteHeader` `docsUrl` and translated `docsLabel`.
+- Avoid duplicate links.
+- Put repository and app actions in `#controls`.
+- Give `CustomExpandablePicture` local preview and full paths, preview dimensions and translated alt, open and close labels. Pass dark paths only when they differ.
+- Let both footers wrap project and legal links together. Keep the license sentence below them.
+- Use `CustomStructuredSiteFooter` for the shared license sentence and copyright.
+- Check LICENSE and NOTICE. Use `license="Apache-2.0"` or `license="Elastic-2.0"` with `:product="{ name, line }"`.
+- Omit the product for `license="reserved"` (personal content).
+- Pass `locale` (`de` or `en`), translated labels and runtime URLs.
+- Include the base path with `router.resolve(localePath('/terms')).href`.
+- Verify public access before setting `repositoryUrl`.
+- Pass `version` with a translated label to either footer. Reuse `CustomAppVersion` beside signed-in legal links.
+- Replace DuxtFooter in both layouts. Keep consent controls and credits.
+- Supply `privacy_*` settings and operator data at deployment. Exclude them from images, repositories and defaults.
+- Translate the `files` prop of `LegalCopies`.
+- Put `LegalModelProvider` inside the model section. Omit `shared-model` for the default recipient wording.
+- If users can choose a personal model, pass `shared-model` to name only the shared model’s provider.
+- Keep both country markers for either wording. Deploy one country for both languages or a country per language.
+- Respect reserved `Legal*` rights. Set `imprint_url` and `privacy_url` for other operators.

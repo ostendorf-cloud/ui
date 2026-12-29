@@ -1,0 +1,30 @@
+# Accounts
+
+- Use `CustomUserMenu` in the sidebar or its button variant in a header.
+- Offer language and theme in the user menu, signed-out header controls and General. Group header switches in `CustomHeaderControls`.
+- Use `CustomSignInButtons` with a `{provider}` placeholder for provider sign-in.
+- Pass accountDeletionLabels for the locale as labels.accountDeletion with accounts-go v0.6.0.
+- Share useAccounts with CustomAccountDeletion at the end of General and provide translated consequences.
+- Use CustomAccountDeletionPage on a dedicated route after takeMailLink removes the fragment.
+
+- Follow [account setup](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#accounts) for the mount, CSRF cookie, enabled actions and session changes.
+- Await `takeProviderReturn(router, config)` before mounting with `providerReturn` on the configured `providerReturnPath`.
+- On mail landing pages, await `takeMailLink(router, action)` in the browser before mounting `CustomAccounts` with `mail`.
+- Translate `CustomAccounts` labels.
+- With accounts-go v0.4.0, supply `labels.access` and `labels.invitations` on sign-in and return routes.
+- Use `mailLogin` or `invitation` for [landing routes](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#invitations-and-email-sign-in).
+- Pass [manager choices](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md#customaccounts) only for authorized issuers.
+- For [scoped invitations](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#invitations-for-a-scope), set `manager.scope`, hide unavailable actions with `create: false` or `revoke: false` and check the payload in the `invitation` slot.
+- Supply `labels.editor` with accounts-go v0.3.0 for profile editing.
+- Handle session changes with `account` and update the same person's identity with `profile`.
+- Give `CustomAvatar` a stable `accountId`, the name or full email as `identity` and an authorized `pictureUrl` when available.
+- Set `decorative` beside visible identity text.
+- Route `navigate` and `locale`.
+- Reuse `ui-locale` and retire the app's language cookie during migration.
+
+## Mobile hosts
+
+- Use `{ mount: '/auth', csrfCookie: 'csrf' }` on the web. Fetch injection alone keeps browser behavior.
+- For a phone use `{ mount: chosenHttpsMount, fetch: hostFetch, mobile: { signal, signIn, verify, signOut } }`. Check the exact HTTPS origin and mount path before attaching credentials. Reject escapes, user information, queries and fragments in the mount. Omit cookies and reject redirects before following them.
+- Keep sign-in, fresh proof, bearer storage and refresh in the host. Honor cancellation. Abort and remount on server change. Use `state.signOut()` for the mobile menu. Revoke when reachable and erase local data even offline and after accepted deletion. If mobile sign-out fails after email confirmation, handle cleanup in the host. The page shows a warning and withholds `deleted`.
+- Select `mobilePrivacy['en-US'].cache` or the matching `de-DE` text from `#ui/legal/text` inside CustomLegalPage. Opt into `distribution`, `push` and `unlock` separately. Confirm wording before enabling it. Check the published version and real host flows for My Wishes task 2302.

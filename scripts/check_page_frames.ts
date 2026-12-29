@@ -33,6 +33,25 @@ async function checkThemeAndOverflow(page: Page, theme: 'light' | 'dark', width:
   expect(actual).toBe(themed)
 }
 
+export async function checkCustomPageFrames(page: Page) {
+  for (const name of [
+    'Billing overview',
+    'Invoice',
+    'Notes',
+    'Invoice draft',
+    'Workspace settings',
+    'Personal settings',
+  ]) {
+    await expect(page.getByRole('heading', { name, level: 2, exact: true })).toBeVisible()
+  }
+  await expect(page.getByRole('heading', { name: 'Summary', level: 3 })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Draft reference' })).toBeVisible()
+  const navigation = page.getByRole('navigation', { name: 'Workspace settings' })
+  await expect(navigation.getByRole('link', { name: 'Preferences' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Workspace name' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Preferred name' })).toBeVisible()
+}
+
 export async function checkPageFrames(page: Page, origin: string) {
   mkdirSync(pictures, { recursive: true })
   for (const theme of ['light', 'dark'] as const) {
@@ -61,8 +80,15 @@ export async function checkPageFrames(page: Page, origin: string) {
       expect(right(room) - right(summary)).toBeLessThanOrEqual(room.width * 0.1)
       expect(input.width).toBeLessThanOrEqual(448)
       if (width === 390) {
+        expect(form.width, 'stacked invoice form width').toBeGreaterThanOrEqual(room.width * 0.9)
+        expect(summary.width, 'stacked invoice summary width').toBeGreaterThanOrEqual(
+          room.width * 0.9,
+        )
         expect(summary.y).toBeGreaterThanOrEqual(form.y + form.height)
       } else {
+        expect(form.width + summary.width, 'combined invoice panel widths').toBeGreaterThanOrEqual(
+          room.width * 0.9,
+        )
         expect(summary.y).toBe(form.y)
         expect(summary.x).toBeGreaterThanOrEqual(right(form))
         expect(summary.width).toBeGreaterThan(room.width * 0.25)
