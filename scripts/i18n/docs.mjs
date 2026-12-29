@@ -3,6 +3,7 @@
 // its front matter, and a translation keeps the structure of its source.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
+import { maskHtmlCode } from './copy.mjs'
 /** The front matter every page has. */
 export const pageFields = ['title', 'description', 'icon']
 /** The front matter of the file of a folder. */
@@ -101,8 +102,8 @@ function readPage(root, file, problems, checkCopy) {
   const full = join(root, file)
   const text = readFileSync(full, 'utf8').replace(/\r\n/g, '\n')
   problems.push(...checkFrontMatter(file, text))
-  const report = (key, value) => {
-    for (const { where, detail } of checkCopy(relative('.', full), key, value, false)) {
+  const report = (key, value, scanText) => {
+    for (const { where, detail } of checkCopy(relative('.', full), key, value, false, scanText)) {
       problems.push(`${where}: ${detail}`)
     }
   }
@@ -114,15 +115,20 @@ function readPage(root, file, problems, checkCopy) {
   }
   if (markdown) {
     const header = /^---\n[\s\S]*?\n---(?:\n|$)/.exec(text)?.[0] ?? ''
-    let lineNumber = header.split('\n').length
+    const firstLine = header.split('\n').length
+    const lines = text.slice(header.length).split('\n')
     let fence
-    for (const line of text.slice(header.length).split('\n')) {
+    const unfenced = lines.map((line) => {
       const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line)
       if (!fence && marker) fence = marker[1]
       else if (fence && marker && marker[1].startsWith(fence) && !marker[2].trim())
         fence = undefined
-      else if (!fence) report(`line ${lineNumber}`, line)
-      lineNumber++
+      else if (!fence) return line
+      return ''
+    })
+    const copyLines = maskHtmlCode(unfenced.join('\n')).split('\n')
+    for (const [index, copy] of copyLines.entries()) {
+      if (copy.trim()) report(`line ${firstLine + index}`, lines[index], copy)
     }
   }
   return text

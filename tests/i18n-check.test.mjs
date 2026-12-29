@@ -211,6 +211,34 @@ test('HTML code and URL queries leave adjacent Markdown prose checkable', () => 
   }
 })
 
+test('docs mode masks multiline HTML code and root URLs', async (t) => {
+  const header = '---\ntitle: GitCD\ndescription: Help\nicon: info\n---\n'
+  for (const reference of [
+    '<pre><code>\nsolobill sync\n</code></pre>',
+    '/?app=solobill',
+    '/#solobill',
+  ]) {
+    await t.test(reference, (t) => {
+      const { write, run } = workspace(t)
+      const source = `${header}${reference}\n`
+      write('check.mjs', "export default { docsDir: 'docs' }")
+      write('docs/start.md', source)
+      write('docs/de/start.md', source.replace('Help', 'Hilfe'))
+      const pass = run('check.mjs')
+      assert.equal(pass.status, 0, pass.stderr)
+
+      write('docs/start.md', source + 'Open calbridge.\n')
+      const failure = run('check.mjs')
+      const line = source.split('\n').length
+      assert.equal(failure.status, 1)
+      assert.equal(
+        failure.stderr.trim(),
+        `docs/start.md: line ${line}: "Open calbridge.". Use Calbridge.`,
+      )
+    })
+  }
+})
+
 test('consumer settings keep exceptions exact and preserve landing and app title rules', () => {
   const file = 'i18n/locales/en-US.json'
   const check = copyChecker({
