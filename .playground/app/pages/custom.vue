@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { settingsLabels } from '#ui/settings'
 import { GitBranch } from '@lucide/vue'
 import DemoAiSettings from '../ai-settings/DemoAiSettings.vue'
 import DemoAccounts from '../accounts/DemoAccounts.vue'
@@ -76,6 +77,13 @@ const messages = ['One', 'Two', 'Three']
 <template>
   <div class="space-y-12">
     <h1 class="text-2xl font-semibold">Custom components</h1>
+    <CustomSettingsAccount
+      class="max-w-xl"
+      :labels="settingsLabels['en-US']"
+      display-name="Robin Example"
+      email="robin@example.com"
+      ><NuxtLink class="underline" to="/settings">Explore settings</NuxtLink></CustomSettingsAccount
+    >
     <div class="max-w-xl"><DemoAccounts /></div>
     <div class="grid min-w-0 gap-2">
       <CustomAvatar account-id="one" identity="李 明" picture-url="data:image/jpeg;base64,AAAA" />

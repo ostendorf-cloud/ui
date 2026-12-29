@@ -225,6 +225,53 @@ Live tests require backend support beyond 0.1.0. Probe the submitted draft witho
 
 Supply usage from the app. The budget store reserves and settles tokens but has no usage read method. Omit usage when unknown. A null limit means unlimited and zero blocks paid tests. Refresh usage after tests, including charged failures.
 
+## Settings page
+
+Open [the playground example](../.playground/app/pages/settings.vue) at `/settings?groups=10&tab=workspace#workspace-options`. Enter a note, choose General and go back. The workspace stays mounted with its draft. Use Demo controls to withdraw access to Data or show just one group.
+
+In an app with prefixed routes, place this example in the settings page. At `/de-DE/businesses/demo/settings?from=profile`, the workspace link keeps the business, language and `from` value. Replace the example flag with the current permission.
+
+```vue
+<script setup lang="ts">
+import { settingsLabels, settingsLink, type SettingsGroup } from '#ui/settings'
+
+const route = useRoute()
+const de = computed(() => route.path.startsWith('/de-DE/'))
+const labels = computed(() => settingsLabels[de.value ? 'de-DE' : 'en-US'])
+const workspace = computed(() => (de.value ? 'Arbeitsbereich' : 'Workspace'))
+const canEdit = ref(true)
+const groups = computed<SettingsGroup[]>(() => [
+  { id: 'general', label: labels.value.general, cards: ['account'] },
+  { id: 'workspace', label: workspace.value, cards: canEdit.value ? ['workspace-options'] : [] },
+])
+</script>
+
+<template>
+  <CustomSettingsPage
+    :labels="labels"
+    :groups="groups"
+    :card-labels="{ account: labels.account, 'workspace-options': workspace }"
+  >
+    <template #account>
+      <CustomSettingsAccount :labels="labels" display-name="Robin" email="robin@example.com">
+        <NuxtLink v-if="canEdit" :to="settingsLink(route, 'workspace', 'workspace-options')">
+          {{ workspace }}
+        </NuxtLink>
+      </CustomSettingsAccount>
+    </template>
+    <template #workspace-options>
+      <CustomSettingsCard :title="workspace">
+        <label>{{ de ? 'Notiz' : 'Note' }}<UiInput /></label>
+      </CustomSettingsCard>
+    </template>
+  </CustomSettingsPage>
+</template>
+```
+
+Keep the page key stable when the query or fragment changes. Reset it when switching accounts or businesses. Each group mounts on first visit. Use the slot’s `active` boolean to stop polling and close teleported dialogs when hidden. Removing a card destroys its local state. Keep control IDs unique even across hidden groups. `CustomAccounts` and `CustomAiSettings` close their own overlays in a hidden group. An open account dialog returns with its group and empty fields. One-time codes and keys remain available. Existing self-titled components such as `CustomAiSettings` go directly into a named slot with their own labels and events. Leave room at the top right for the permalink.
+
+The app enforces access, routes language changes, manages subscriptions, downloads exports and confirms deletion. Keep product-specific tax and retention warnings, proof requirements and cleanup in that flow. See [settings cards](custom-components.md#settings-cards) for the bindings.
+
 ## Shared parts of a site
 
 The layer has parts that every site needs. Each one is optional: a site or an app switches it on by using it, and an update changes nothing for an app that uses none.

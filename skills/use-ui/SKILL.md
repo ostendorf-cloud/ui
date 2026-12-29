@@ -17,6 +17,7 @@ license: Apache-2.0
 - Import [composables](https://github.com/ostendorf-cloud/ui/blob/main/docs/composables.md) from `#ui/components/ui/<group>`.
 - Put Cancel first in dialogs. Pass `closeLabel` to `CustomDialogFooter`.
 - Group language and theme switches in `CustomHeaderControls`.
+- Compose settings with `CustomSettingsPage`, available card slots and `settingsLink` from `#ui/settings`. Follow the [localized example](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#settings-page). Keep the page key stable across group changes.
 
 ## Language models
 

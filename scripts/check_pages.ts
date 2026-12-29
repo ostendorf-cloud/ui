@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { checkSettings } from './check_settings.ts'
 import { checkAiSettings } from './check_ai_settings.ts'
 import {
   checkInvitations,
@@ -128,6 +129,7 @@ try {
       // The error page answers with 200 and replaces the app, and main with it.
       const headings = await page.locator('main h1').count()
       if (headings !== 1) report(`expected one h1 inside main, found ${headings}`)
+      if (path === '/settings') await checkSettings(page, origin)
       if (path === '/custom') {
         await checkVersions(page)
         await checkAiSettings(page)

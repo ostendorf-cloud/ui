@@ -537,3 +537,26 @@ Each component wraps the upstream part of the same name and renders its `label` 
 | ------- | ------------------------- | ----------------------------------------------------- |
 | `label` | `string`                  | Accessible name of the spinner, for example "Loading" |
 | `class` | `HTMLAttributes['class']` | Optional class                                        |
+
+## CustomSettingsPage
+
+Place one page inside the shell’s main region. It supplies the heading. Pass `labels` from `settingsLabels['en-US']` or `settingsLabels['de-DE']` and an array of `SettingsGroup` from `#ui/settings`. Each group has a stable string `id`, a translated `label` and an ordered `cards` array of page-unique fragment IDs. Use URL-safe IDs that also work as slot names. Reserve `empty` for the empty state. Pass `cardLabels` keyed by ID for translated permalink names. Standard cards use their titles by default. Other names fall back to the ID.
+
+Only supply available cards. Empty groups disappear. General (`general`) starts with `account`, `appearance`, `notifications`. App groups follow in input order, then `ai`, then `data` with `export` before `delete`. One group needs no navigation. Set `loading` while checking access or pass a translated `error` on failure. Handle `retry` for errors and the default empty state, or supply an `empty` slot with a next action.
+
+Use one named slot per card. A visible fragment wins over a single valid `tab` query value, followed by the first available group. The page leaves the URL intact as availability changes. `settingsLink(route, groupId, cardId?)` keeps the path and other query values and clears the fragment without a card. A fragment inside a card does not select its group, so add `tab` to such a link. See the [app example](using-in-an-app.md#settings-page).
+
+### Settings cards
+
+Each specialized card takes the same `labels` as the page and an optional translated `description`. To change single texts, pass a copy such as `{ ...settingsLabels['de-DE'], theme: 'Farbmodus' }`.
+
+| Component                     | Inputs and actions                                                                                                                                                                                                                                                                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CustomSettingsCard`          | Pass a `title`, optional `description` and default slot for the body. The page supplies the fragment and link.                                                                                                                                                                                                                        |
+| `CustomSettingsAccount`       | Supply `displayName` and optional `email`. An empty value leaves out its line. The default slot can hold more details, profile actions or one `CustomProfileEditor`. If `CustomAccounts` already contains the editor, use that composition once.                                                                                      |
+| `CustomSettingsAppearance`    | Supply `locales` with code and native name and bind `locale`. Route on `update:locale`. The theme switch uses the layer’s color mode storage.                                                                                                                                                                                         |
+| `CustomSettingsNotifications` | Supply `available`, browser `permission` and `modelValue`. Handle `update:modelValue` and update the value after success. For another reason to disable the switch, such as an app that must be installed first, set `available` to false and replace `labels.unsupported`. Add device or category controls through the default slot. |
+| `CustomSettingsExport`        | Pass `actions`, each with `id`, `label` and `description`. Handle `export` with the selected ID. Include product warnings in the description. For a direct download link, put your own link in a `CustomSettingsCard`.                                                                                                                |
+| `CustomSettingsDelete`        | Explain `consequences`. Open a confirmation dialog on `review`, or replace the trigger with your existing proof flow in the default slot.                                                                                                                                                                                             |
+
+Notifications, deletion and each export action accept a boolean `pending` and translated `success` or `error` strings. Set pending immediately and guard repeated requests in the handler. Keep input on failure. A custom trigger must respect pending too.

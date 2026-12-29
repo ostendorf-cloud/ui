@@ -11,7 +11,7 @@ import {
   type AiTest,
 } from '#ui/ai-settings'
 import { english, german } from './labels'
-const locale = ref('en-US')
+const locale = defineModel<string>({ default: 'en-US' })
 const de = computed(() => locale.value === 'de-DE')
 const labels = computed(() => (de.value ? german : english))
 const scenarios = {
