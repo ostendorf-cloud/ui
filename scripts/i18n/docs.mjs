@@ -134,8 +134,11 @@ export function checkDocs(docsDir, translationDir = 'de', checkCopy = () => []) 
     docsDir,
     (rel) => rel === translationDir || rel.startsWith(`${translationDir}/`),
   )
-  const translation = listFiles(join(docsDir, translationDir))
+  const translationRoot = join(docsDir, translationDir)
+  const translation = listFiles(translationRoot)
   const problems = comparePages(source, translation)
+  if (!source.length) problems.push(`${docsDir}: no documentation files to check`)
+  if (!translation.length) problems.push(`${translationRoot}: no documentation files to check`)
   const translated = new Map(
     translation.map((file) => [
       file,

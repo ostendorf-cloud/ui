@@ -18,13 +18,15 @@ const names = [
 
 // Keep visible link labels. Mask destinations and code before looking for names.
 const code = /(`+)[^\n]*?\1/g
+const htmlCode = /<code(?=[\s>])[^>]*>[\s\S]*?<\/code\s*>/gi
 const url = /\b[a-z][a-z\d+.-]*:\/\/[^\s<>"'`]+/gi
-const domain = /\b(?:[\w.+-]+@)?(?:[\w-]+\.)+[a-z]{2,}(?::\d+)?(?:\/[^\s<>"'`]*)?/gi
-const path = /(?:[\w.@~%-]+\/|\/)[\w.@~%/-]+/g
+const domain = /\b(?:[\w.+-]+@)?(?:[\w-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#][^\s<>"'`]*)?/gi
+const path = /(?:[\w.@~%-]+\/|\/)[\w.@~%/-]+(?:[?#][^\s<>"'`]*)?/g
 const command = /\bhelm install\s+[\w-]+|--namespace[=\s]+[\w-]+|\bsolobill-push-subscription\b/g
 
 function prose(text) {
   return text
+    .replace(htmlCode, ' ')
     .replace(code, ' ')
     .replace(/\]\([^\n)]*\)/g, '] ')
     .replace(/<[^<>]+>/g, ' ')
@@ -37,7 +39,7 @@ function prose(text) {
 const developerPatterns = [
   /\b(?:mise|task|git\s+clone)\b|--build\b/i,
   /\b(?:docker|podman|compose|go|pnpm|npm run)\s+build\b/i,
-  /\b(?:clone|klone?)\s+(?:(?:the|das)\s+)?(?:repo(?:sitory)?|project|Solobill)\b/i,
+  /\b(?:clone|klone?)\s+(?:(?:the|das)\s+)?(?:repo(?:sitory)?|project|Projekt|Solobill)\b/i,
   /\b(?:build|compile|baue?|kompiliere?)\s+(?:(?:the|den|die|das)\s+)?(?:source|Quellcode|Quelltext|images?|Solobill)\b/i,
   /\b(?:from (?:the )?source(?: code)?|source[- ]builds?)\b/i,
   /\b(?:aus (?:dem )?quell(?:code|text)|aus (?:den )?quellen|(?:selbst|selber) (?:bauen|kompilieren))\b/i,

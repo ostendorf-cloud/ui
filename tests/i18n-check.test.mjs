@@ -15,6 +15,9 @@ function workspace(t) {
   const cwd = mkdtempSync(join(tmpdir(), 'ui-i18n-'))
   t.after(() => rmSync(cwd, { force: true, recursive: true }))
   return {
+    mkdir(dir) {
+      mkdirSync(join(cwd, dir), { recursive: true })
+    },
     write(file, text) {
       const path = join(cwd, file)
       mkdirSync(dirname(path), { recursive: true })
@@ -26,61 +29,117 @@ function workspace(t) {
   }
 }
 
-test('the command passes matching messages and reports structural failures after edits', (t) => {
-  const { write, run } = workspace(t)
-  write('i18n/locales/en-US.json', {
-    greeting: 'Hello {name}',
-    count: 'One wish | {count} wishes',
-    description: 'Open My Wishes.',
-    errors: { unavailable: 'Unavailable' },
-  })
-  write('i18n/locales/de-DE.json', {
-    greeting: 'Hallo {name}',
-    count: 'Ein Wunsch | {count} Wünsche',
-    description: 'Öffne My Wishes.',
-    errors: { unavailable: 'Nicht verfügbar' },
-  })
-  write(
-    'app/index.vue',
-    `<template>
-    <p>{{ t('greeting') }}</p><p>{{ t('count') }}</p><p>{{ t('description') }}</p>
+const english = {
+  greeting: 'Hello {name}',
+  count: 'One wish | {count} wishes',
+  description: 'Open My Wishes.',
+  errors: { unavailable: 'Unavailable' },
+}
+const german = {
+  greeting: 'Hallo {name}',
+  count: 'Ein Wunsch | {count} Wünsche',
+  description: 'Öffne My Wishes.',
+  errors: { unavailable: 'Nicht verfügbar' },
+}
+const sourceFile = 'i18n/locales/en-US.json'
+const translationFile = 'i18n/locales/de-DE.json'
+
+for (const [locale, file, messages, greeting, count, extra, fixed] of [
+  ['English', sourceFile, english, 'Hello {person}', '{count} wishes', 'Surprise', 'One wish'],
+  [
+    'German',
+    translationFile,
+    german,
+    'Hallo {person}',
+    '{count} Wünsche',
+    'Überraschung',
+    'Ein Wunsch',
+  ],
+]) {
+  test(`the command passes translated templates and reports ${locale} message and template failures`, (t) => {
+    const { write, run } = workspace(t)
+    write(sourceFile, english)
+    write(translationFile, german)
+    write(
+      'app/index.vue',
+      `<template>
+    <p>{{ t('greeting') }}</p>
+    <p>{{ t('count') }}</p>
+    <p :title="t('description')">{{ label('errors', code) }}</p>
+    <input :placeholder="ready ? t('description') : t('greeting')" />
+    <p>{{ ready ? t('description') : t('greeting') }}</p>
+  </template>`,
+    )
+    write(
+      'check.mjs',
+      "export default { families: [{ prefix: 'errors', values: ['unavailable'] }] }",
+    )
+    const pass = run('check.mjs')
+    assert.equal(pass.status, 0, pass.stderr)
+
+    write(file, { greeting, count, description: ' ', surprise: extra })
+    write(
+      'app/index.vue',
+      `<template>
+    <p>{{ t('greeting') }}</p>
+    <p>{{ t('other') }}</p>
+    <p title="${messages.description}">${fixed}</p>
+    <input :placeholder="ready ? '${fixed}' : t('greeting')" />
+    <p>{{ ready ? '${fixed}' : t('description') }}</p>
     <p>{{ label('errors', code) }}</p>
   </template>`,
-  )
-  write('check.mjs', "export default { families: [{ prefix: 'errors', values: ['unavailable'] }] }")
-  const pass = run('check.mjs')
-  assert.equal(pass.status, 0, pass.stderr)
-
-  write('i18n/locales/de-DE.json', {
-    greeting: 'Hallo {person}',
-    count: '{count} Wünsche',
-    description: ' ',
-    surprise: 'Überraschung',
+    )
+    write('check.mjs', "export default { families: [{ prefix: 'errors', values: ['unknown'] }] }")
+    const fail = run('check.mjs')
+    assert.equal(fail.status, 1)
+    const sourceChanged = file === sourceFile
+    assert.deepEqual(
+      fail.stderr.trim().split('\n').sort(),
+      [
+        `${file}: Empty text: description`,
+        `${translationFile}: Missing key: ${sourceChanged ? 'surprise' : 'errors.unavailable'}`,
+        `${translationFile}: Key absent from the source locale: ${sourceChanged ? 'errors.unavailable' : 'surprise'}`,
+        `${translationFile}: Placeholders differ: greeting: ${sourceChanged ? '{name} instead of {person}' : '{person} instead of {name}'}`,
+        `${translationFile}: Plural forms differ: count: ${sourceChanged ? '2 forms instead of 1' : '1 forms instead of 2'}`,
+        `${sourceFile}: Unused key: count`,
+        ...(sourceChanged
+          ? [`${sourceFile}: Unused key: surprise`]
+          : ['errors: Value of the contract: unavailable is not in the contract']),
+        'errors: Value of the contract: no text for unknown',
+        'app/index.vue: Key used in code is undefined: other',
+        `app/index.vue:4: Fixed text in a template: title="${messages.description}"`,
+        `app/index.vue:4: Fixed text in a template: ${fixed}`,
+        `app/index.vue:5: Fixed text in a template: :placeholder="'${fixed}'"`,
+        `app/index.vue:6: Fixed text in a template: {{ '${fixed}' }}`,
+      ].sort(),
+    )
   })
-  write(
-    'app/index.vue',
-    `<template>
-    <p>{{ t('greeting') }}</p><p>{{ t('description') }}</p>
-    <p>{{ t('other') }}</p><p>Ein Wunsch</p><p>{{ label('errors', code) }}</p>
-  </template>`,
-  )
-  write('check.mjs', "export default { families: [{ prefix: 'errors', values: ['unknown'] }] }")
+}
+
+test('the command rejects an empty source locale or an empty app directory', (t) => {
+  const { mkdir, write, run } = workspace(t)
+  mkdir('app')
+  write(sourceFile, {})
+  const emptyLocale = run()
+  assert.equal(emptyLocale.status, 1)
+  assert.equal(emptyLocale.stderr.trim(), `${sourceFile}: no messages to check`)
+
+  write(sourceFile, english)
+  const emptyApp = run()
+  assert.equal(emptyApp.status, 1)
+  assert.equal(emptyApp.stderr.trim(), 'app: no Vue or TypeScript files to check')
+})
+
+test('the command rejects empty source and translated docs directories', (t) => {
+  const { mkdir, write, run } = workspace(t)
+  mkdir('docs/de')
+  write('check.mjs', "export default { docsDir: 'docs' }")
   const fail = run('check.mjs')
   assert.equal(fail.status, 1)
-  for (const expected of [
-    'Empty text: description',
-    'Missing key: errors.unavailable',
-    'Placeholders differ: greeting',
-    'Plural forms differ: count',
-    'source locale: surprise',
-    'Unused key: count',
-    'undefined: other',
-    'Value of the contract: no text for unknown',
-    'Value of the contract: unavailable is not in the contract',
-    'Fixed text in a template: Ein Wunsch',
-  ]) {
-    assert.ok(fail.stderr.includes(expected), fail.stderr)
-  }
+  assert.deepEqual(fail.stderr.trim().split('\n'), [
+    'docs: no documentation files to check',
+    'docs/de: no documentation files to check',
+  ])
 })
 
 test('product findings retain the locale path, key, original text and correct name', () => {
@@ -129,6 +188,29 @@ test('technical references leave adjacent prose and visible link labels checkabl
   assert.equal(check(file, 'intro', '[calbridge](https://calbridge.example)').length, 1)
 })
 
+test('HTML code and URL queries leave adjacent Markdown prose checkable', () => {
+  const check = copyChecker({})
+  const file = 'docs/start.md'
+  const key = 'line 6'
+  for (const reference of [
+    '<code>solobill sync</code>',
+    '<CODE class="command"><span>solobill</span> sync</CODE>',
+    '/calbridge?app=solobill',
+    'calbridge.example?app=solobill',
+    '/calbridge#solobill',
+  ]) {
+    assert.deepEqual(check(file, key, reference, false), [])
+    const text = `${reference} Open calbridge.`
+    assert.deepEqual(check(file, key, text, false), [
+      {
+        kind: 'product-name',
+        where: file,
+        detail: `${key}: ${JSON.stringify(text)}. Use Calbridge.`,
+      },
+    ])
+  }
+})
+
 test('consumer settings keep exceptions exact and preserve landing and app title rules', () => {
   const file = 'i18n/locales/en-US.json'
   const check = copyChecker({
@@ -142,9 +224,17 @@ test('consumer settings keep exceptions exact and preserve landing and app title
   assert.equal(check(file, 'history', 'Formerly Wishlist and oldapp').length, 2)
   assert.equal(check(file, 'app.name', 'The My Wishes app').length, 1)
   assert.deepEqual(check(file, 'app.name', 'My Wishes'), [])
-  for (const text of ['Clone the repository.', 'Kompiliere den Quellcode.', 'Selber bauen.']) {
-    assert.equal(check(file, 'intro', text)[0]?.kind, 'developer-copy')
-    assert.deepEqual(copyChecker({})(file, 'intro', text), [])
+  for (const [locale, text] of [
+    [sourceFile, 'Clone the repository.'],
+    [sourceFile, 'Clone the project.'],
+    [translationFile, 'Klone das Projekt.'],
+    [translationFile, 'Kompiliere den Quellcode.'],
+    [translationFile, 'Selber bauen.'],
+  ]) {
+    assert.deepEqual(check(locale, 'intro', text), [
+      { kind: 'developer-copy', where: locale, detail: `intro: ${JSON.stringify(text)}` },
+    ])
+    assert.deepEqual(copyChecker({})(locale, 'intro', text), [])
   }
   assert.deepEqual(check(file, 'intro', 'Install My Wishes.'), [])
   assert.deepEqual(check(file, 'intro', 'Du kannst My Wishes installieren.'), [])
@@ -153,29 +243,44 @@ test('consumer settings keep exceptions exact and preserve landing and app title
 test('docs mode compares page lists, front matter, headings, code, pictures and links', (t) => {
   const { write, run } = workspace(t)
   const header = '---\ntitle: GitCD\ndescription: Help\nicon: info\n---\n'
+  const germanHeader = header.replace('Help', 'Hilfe')
   const code = '\n```sh\ngitcd --help\n```\n'
+  const source = header + '## Start\n[Help](/help#start)\n![Screen](/en.png)' + code
+  const translation = germanHeader + '## Einstieg\n[Hilfe](/help#einstieg)\n![Bild](/de.png)' + code
   write('check.mjs', "export default { docsDir: 'docs' }")
-  write('docs/start.md', header + '## Start\n[Help](/help#start)\n![Screen](/en.png)' + code)
-  write(
-    'docs/de/start.md',
-    header + '## Einstieg\n[Hilfe](/help#einstieg)\n![Bild](/de.png)' + code,
-  )
+  write('docs/start.md', source)
+  write('docs/de/start.md', translation)
   const pass = run('check.mjs')
   assert.equal(pass.status, 0, pass.stderr)
 
   write('docs/extra.md', header)
-  write('docs/de/start.md', header.replace('icon: info\n', '') + 'Öffne gitcd.\n[Hilfe](/support)')
-  const fail = run('check.mjs')
-  assert.equal(fail.status, 1)
-  for (const expected of [
+  write(
+    'docs/de/start.md',
+    germanHeader.replace('icon: info\n', '') + 'Öffne gitcd.\n[Hilfe](/support)',
+  )
+  const germanFailure = run('check.mjs')
+  assert.equal(germanFailure.status, 1)
+  assert.deepEqual(germanFailure.stderr.trim().split('\n'), [
     'extra.md: missing in the translation',
-    'front matter lacks icon',
-    '1 headings',
-    '1 code blocks',
-    '1 pictures',
-    'internal links differ',
+    'de/start.md: front matter lacks icon',
     'docs/de/start.md: line 5: "Öffne gitcd.". Use GitCD.',
-  ]) {
-    assert.ok(fail.stderr.includes(expected), fail.stderr)
-  }
+    'start.md: 1 headings in the source, 0 in the translation',
+    'start.md: 1 code blocks in the source, 0 in the translation',
+    'start.md: 1 pictures in the source, 0 in the translation',
+    'start.md: the internal links differ from the source',
+  ])
+
+  write('docs/de/extra.md', germanHeader)
+  write('docs/de/start.md', translation)
+  write('docs/start.md', header.replace('icon: info\n', '') + 'Open gitcd.\n[Help](/support)')
+  const englishFailure = run('check.mjs')
+  assert.equal(englishFailure.status, 1)
+  assert.deepEqual(englishFailure.stderr.trim().split('\n'), [
+    'start.md: front matter lacks icon',
+    'docs/start.md: line 5: "Open gitcd.". Use GitCD.',
+    'start.md: 0 headings in the source, 1 in the translation',
+    'start.md: 0 code blocks in the source, 1 in the translation',
+    'start.md: 0 pictures in the source, 1 in the translation',
+    'start.md: the internal links differ from the source',
+  ])
 })

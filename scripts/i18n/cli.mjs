@@ -59,11 +59,13 @@ function checkMessages(config, checkCopy) {
   if (!source) throw new Error(`${localeDir}: missing ${sourceLocale}.json`)
 
   const keys = Object.keys(source.messages)
+  if (!keys.length) throw new Error(`${source.name}: no messages to check`)
   const definedKeys = new Set(keys)
   const sources = files(codeDir, /\.(vue|ts)$/, true).map((file) => ({
     file,
     text: readFileSync(file, 'utf8'),
   }))
+  if (!sources.length) throw new Error(`${codeDir}: no Vue or TypeScript files to check`)
   const usage = findUsage(
     sources.map(({ text }) => text),
     keys,
