@@ -3,11 +3,11 @@
 ## Set up
 
 ```sh
-mise install
+mise install --locked
 git config core.hooksPath hooks/git
 ```
 
-The commit hook needs `python3` on the path.
+The commit hook needs `mise` on PATH. It works without shell activation.
 
 The rules for changing a component are in [`.claude/skills/ui-library/SKILL.md`](.claude/skills/ui-library/SKILL.md), and Claude Code loads them by itself.
 
@@ -18,6 +18,10 @@ task check
 ```
 
 Each check is its own task named `check:<name>`. CI runs one job per check, named like the check. Every check job is a required status of the default branch.
+
+The commit, license, spelling and wording tasks use [`oc-checks`](https://github.com/ostendorf-cloud/scripts). Repository exceptions are in `checks.toml`. Run `task fix:license-headers` to add missing headers.
+
+When Renovate updates `oc-checks`, check that it updates both `mise.toml` and `mise.lock`. Verify the archive checksums against the signed sums using the [release verification instructions](https://github.com/ostendorf-cloud/scripts#-install).
 
 `check:web-lint` also runs `node scripts/check_eslint_config.ts` to test the rules for apps.
 

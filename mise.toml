@@ -1,6 +1,7 @@
 [tools]
 "github:kirchDev/gitignore-sync" = "0.13.0"
 "github:ostendorf-cloud/release-me" = "0.8.0"
+"github:ostendorf-cloud/scripts" = { version = "0.1.0", asset_pattern = "oc-checks.tar.gz", filter_bins = "oc-checks" }
 "github:ostendorf-cloud/static-server" = "0.3.1"
 node = "26.15.1"
 pnpm = "12.30.1"
