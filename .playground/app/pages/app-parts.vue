@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import { Building2, CircleCheck, Landmark, Wallet } from '@lucide/vue'
+import { Building2, CircleCheck, Wallet } from '@lucide/vue'
 const choice = ref('monthly')
 const selection = reactive({ group: 'account', sort: 'recent' })
 const decision = ref(true)
@@ -134,9 +134,8 @@ function select(key: string, value: string) {
                 last-sync="Last synced today at 09:00"
               >
                 <template #mark
-                  ><CustomMark color-key="north-bank" tone="blue"
-                    ><Landmark class="size-5" /></CustomMark
-                ></template>
+                  ><CustomMark color-key="north-bank" tone="teal" logo="/north-bank.svg" />
+                </template>
               </CustomConnectionTile>
             </template>
             <p>Everyday account</p>
@@ -162,6 +161,12 @@ function select(key: string, value: string) {
         label="Statement frequency"
         :choices="[
           { value: 'monthly', label: 'Monthly', description: 'One statement per month.' },
+          {
+            value: 'weekly',
+            label: 'Weekly',
+            description: 'Unavailable for this account.',
+            disabled: true,
+          },
           { value: 'yearly', label: 'Yearly', description: 'One statement per year.' },
         ]"
       >

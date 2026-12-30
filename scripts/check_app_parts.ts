@@ -13,6 +13,7 @@ export async function checkAppParts(page: Page) {
   await expect(page).toHaveURL(/[?]transaction=studio$/)
   await expect(panel).toBeVisible()
   expect(mark).toBeTruthy()
+  expect(mark).not.toBe('rgba(0, 0, 0, 0)')
   await expect(panel.getByText('SR', { exact: true })).toHaveCSS('background-color', mark!)
   expect(await panel.evaluate((element) => element.contains(document.activeElement))).toBe(true)
   await page.goBack()
@@ -29,6 +30,11 @@ export async function checkAppParts(page: Page) {
 
   const monthly = page.getByRole('radio', { name: /Monthly/ })
   await expect(monthly).toBeChecked()
+  const weekly = page.getByRole('radio', { name: /Weekly/ })
+  await expect(weekly).toBeDisabled()
+  await page.getByText('Weekly', { exact: true }).click({ force: true })
+  await expect(weekly).not.toBeChecked()
+  await expect(monthly).toBeChecked()
   await monthly.press('ArrowRight')
   await expect(page.getByRole('radio', { name: /Yearly/ })).toBeChecked()
 
@@ -39,6 +45,18 @@ export async function checkAppParts(page: Page) {
   await page.keyboard.press('Escape')
 
   const bank = page.getByRole('button', { name: /North Bank/ })
+  const logo = bank.locator('img[src="/north-bank.svg"]')
+  await expect(logo).toBeVisible()
+  expect(await logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+  const tone = await logo.evaluate((image) => {
+    const style = getComputedStyle(image.parentElement!)
+    image.style.backgroundColor = 'var(--mark-teal)'
+    const expected = getComputedStyle(image).backgroundColor
+    image.style.removeProperty('background-color')
+    return { actual: style.backgroundColor, expected }
+  })
+  expect(tone.expected).not.toBe('rgba(0, 0, 0, 0)')
+  expect(tone.actual).toBe(tone.expected)
   await bank.click()
   await expect(page).toHaveURL(/[?]connection=north-bank$/)
   await page.keyboard.press('Escape')
