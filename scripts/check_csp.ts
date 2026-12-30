@@ -232,6 +232,60 @@ async function monitor(page: Page) {
     if (response.status() >= 400) problems.push(`${response.url()} answered ${response.status()}`)
   })
 }
+async function checkTypeface(override: boolean) {
+  const page = await browser.newPage()
+  await monitor(page)
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (request.resourceType() === 'font') requests.push(request.url())
+  })
+
+  if (override) {
+    await page.route('**/*.css', async (route) => {
+      const response = await route.fetch()
+      const css = await response.text()
+      await route.fulfill({ response, body: css + ':root{--ui-font-sans:system-ui}' })
+    })
+  } else {
+    // Leave the SPA body empty so only the early font load can initiate a request.
+    await page.route(origin + '/', async (route) => {
+      const response = await route.fetch()
+      const html = await response.text()
+      await route.fulfill({
+        response,
+        body: html.replace(/<script type="module"[^>]*><\/script>/g, ''),
+      })
+    })
+  }
+
+  await page.goto(override ? origin + '/data' : origin + '/')
+  if (override) {
+    await expect(page.getByRole('heading', { name: 'Data display' })).toBeVisible()
+    await expect(page.locator('body')).toHaveCSS('font-family', 'system-ui')
+  }
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  const latin = new RegExp(`^${origin}/[^ ]*inter-latin-wght-normal[^ ]*\\.woff2$`)
+  expect(requests, 'font requests before Latin Extended text').toEqual(
+    override ? [] : [expect.stringMatching(latin)],
+  )
+
+  if (!override) {
+    await page.evaluate(async () => {
+      const table = document.createElement('table')
+      table.insertRow().insertCell().textContent = 'Łódź 123'
+      document.body.append(table)
+      table.getBoundingClientRect()
+      await document.fonts.ready
+    })
+    await expect(page.getByRole('cell')).toHaveCSS('font-variant-numeric', 'tabular-nums')
+    expect(requests, 'font requests with Latin Extended text').toEqual([
+      expect.stringMatching(latin),
+      expect.stringMatching(/inter-latin-ext-wght-normal.*\.woff2$/),
+    ])
+  }
+  await page.close()
+}
+
 async function checkPictures(theme: 'dark' | 'light') {
   const opposite = theme === 'dark' ? 'light' : 'dark'
   const base = theme === 'dark' ? '/app' : ''
@@ -331,6 +385,8 @@ async function checkPictures(theme: 'dark' | 'light') {
 }
 
 try {
+  await checkTypeface(false)
+  await checkTypeface(true)
   await checkPictures('dark')
   await checkPictures('light')
   for (const colorScheme of ['light', 'dark'] as const) {

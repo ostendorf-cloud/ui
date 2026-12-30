@@ -51,6 +51,11 @@ export default defineNuxtConfig({
           innerHTML: `try{document.documentElement.dataset.themePreference=localStorage.getItem('${colorModeKey}')||'system'}catch(e){document.documentElement.dataset.themePreference='system'}`,
           tagPosition: 'head',
         },
+        {
+          // Start the Latin fetch before parsing the app, after the body can resolve the CSS cascade.
+          innerHTML: `if(document.fonts&&getComputedStyle(document.body).fontFamily.split(',')[0].trim()==='Inter'){document.fonts.load('400 1em Inter','A').catch(()=>{})}`,
+          tagPosition: 'bodyOpen',
+        },
       ],
       style: rekaStyles.map((innerHTML) => ({ innerHTML, media: 'not all' })),
     },
