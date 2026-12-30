@@ -8,7 +8,7 @@ defineProps<{ title: string; description?: string }>()
       ><h2 class="text-lg font-semibold">{{ title }}</h2>
       <UiCardDescription v-if="description">{{ description }}</UiCardDescription></UiCardHeader
     >
-    <UiCardContent class="min-w-0 space-y-4 @4xl/page-frame:max-w-3xl @4xl/page-frame:pr-16"
+    <UiCardContent class="min-w-0 max-w-3xl space-y-4 @4xl/page-frame:pr-16"
       ><slot
     /></UiCardContent>
   </UiCard>

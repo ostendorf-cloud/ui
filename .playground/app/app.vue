@@ -40,7 +40,11 @@ const locales = [
             </UiButton>
           </nav>
           <CustomHeaderControls
-            v-if="!['/csp', '/settings'].includes($route.path)"
+            v-if="
+              !['/csp', '/settings', '/legal', '/navigation', '/provider-return'].includes(
+                $route.path,
+              )
+            "
             v-model="locale"
             :locales="locales"
             language-label="Language"

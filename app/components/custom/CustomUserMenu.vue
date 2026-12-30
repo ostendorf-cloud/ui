@@ -25,13 +25,24 @@ const avatar = computed(() => ({
 <template>
   <UiDropdownMenu>
     <UiDropdownMenuTrigger v-if="button" as-child
-      ><UiButton variant="ghost" size="icon" :aria-label="labels.menu + ' ' + name"
+      ><UiButton
+        variant="ghost"
+        size="icon"
+        :data-layout-control="
+          locales.length > 1 ? 'user-menu sign-out language' : 'user-menu sign-out'
+        "
+        :aria-label="labels.menu + ' ' + name"
         ><CustomAvatar v-bind="avatar" /></UiButton
     ></UiDropdownMenuTrigger>
     <UiSidebarMenu v-else
       ><UiSidebarMenuItem
         ><UiDropdownMenuTrigger as-child
-          ><UiSidebarMenuButton size="lg" :aria-label="labels.menu + ' ' + name"
+          ><UiSidebarMenuButton
+            size="lg"
+            :data-layout-control="
+              locales.length > 1 ? 'user-menu sign-out language' : 'user-menu sign-out'
+            "
+            :aria-label="labels.menu + ' ' + name"
             ><CustomAvatar v-bind="avatar" /><span class="truncate">{{ name }}</span
             ><ChevronsUpDown
               class="ml-auto" /></UiSidebarMenuButton></UiDropdownMenuTrigger></UiSidebarMenuItem

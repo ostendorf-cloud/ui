@@ -94,6 +94,7 @@ tasks:
       - check:web-typecheck
       - check:web-build
       - check:web-csp
+      - check:web-layout
       - check:web-pages
       - check:wording
 
@@ -200,6 +201,13 @@ tasks:
       - node scripts/check_csp.ts
       - task: build:site
       - node scripts/check_site.ts
+
+  check:web-layout:
+    desc: Check the playground layouts in both themes and verify the fault fixtures
+    cmds:
+      - task: build
+      - pnpm exec playwright install chromium
+      - node scripts/check_layout.ts
 
   check:web-pages:
     desc: Every page of the playground renders in Chromium without an error

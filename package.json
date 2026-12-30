@@ -19,7 +19,9 @@
     "LICENSE",
     "NOTICE",
     "licenses",
-    "scripts/i18n"
+    "scripts/i18n",
+    "scripts/layout.mjs",
+    "scripts/layout.d.mts"
   ],
   "engines": {
     "node": ">=26"

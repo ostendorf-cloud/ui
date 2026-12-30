@@ -56,9 +56,10 @@ export async function checkPageFrames(page: Page, origin: string) {
   mkdirSync(pictures, { recursive: true })
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme })
-    for (const width of [390, 1280, 1920, 2560, 3440]) {
+    const widths = [390, 1280, 1920, 2560, 3440]
+    await page.goto(origin + '/page-frames', { waitUntil: 'networkidle' })
+    for (const width of widths) {
       await page.setViewportSize({ width, height: 900 })
-      await page.goto(origin + '/page-frames', { waitUntil: 'networkidle' })
       expect((await bounds(page.getByRole('main'))).width).toBeGreaterThan(width * 0.95)
       const room = await bounds(page.locator('[data-frame-room]'))
       const first = await bounds(page.locator('#overview [data-slot="card"]').first())
@@ -101,8 +102,10 @@ export async function checkPageFrames(page: Page, origin: string) {
         path: join(pictures, `page-frames-${width}-${theme}.png`),
         fullPage: true,
       })
-
-      await page.goto(origin + '/settings?groups=10&tab=workspace', { waitUntil: 'networkidle' })
+    }
+    await page.goto(origin + '/settings?groups=10&tab=workspace', { waitUntil: 'networkidle' })
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 })
       const card = await bounds(page.locator('#workspace-options [data-slot="card"]'))
       const main = await bounds(page.locator('main'))
       expect(main.width).toBeGreaterThan(width * 0.95)
@@ -129,7 +132,6 @@ export async function checkPageFrames(page: Page, origin: string) {
         path: join(pictures, `settings-${width}-${theme}.png`),
         fullPage: true,
       })
-
       await workspace.focus()
       await page.keyboard.press('Tab')
       const team = nav.getByRole('link', { name: 'Team' })
@@ -137,6 +139,8 @@ export async function checkPageFrames(page: Page, origin: string) {
       await page.keyboard.press('Enter')
       await expect(team).toHaveAttribute('aria-current', 'page')
       await expect(page.getByRole('heading', { name: 'Team', exact: true })).toBeVisible()
+      await workspace.click()
+      await expect(workspace).toHaveAttribute('aria-current', 'page')
     }
   }
   console.log('check_page_frames: full, split, settings and reading at five widths in both themes')

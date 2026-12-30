@@ -212,13 +212,13 @@ const names = computed(() => ({
         #[group.slot]
       >
         <CustomSettingsCard :title="group.label">
-          <label class="grid gap-2">{{ de ? 'Notiz' : 'Note' }}<UiInput /></label>
+          <label class="grid max-w-2xl gap-2">{{ de ? 'Notiz' : 'Note' }}<UiInput /></label>
         </CustomSettingsCard>
       </template>
       <template #security-options><DemoAccounts /></template>
       <template #models>
         <UiCard>
-          <UiCardContent><DemoAiSettings v-model="locale" /></UiCardContent>
+          <UiCardContent class="max-w-3xl"><DemoAiSettings v-model="locale" /></UiCardContent>
         </UiCard>
       </template>
       <template #export
@@ -241,7 +241,7 @@ const names = computed(() => ({
             :consequences="consequences"
             v-bind="feedback.delete"
           >
-            <label class="grid gap-2"
+            <label class="grid max-w-2xl gap-2"
               >{{ de ? 'Grund (optional)' : 'Reason (optional)' }}<UiInput
             /></label>
             <UiDialogTrigger as-child

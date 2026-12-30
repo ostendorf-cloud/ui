@@ -115,7 +115,7 @@ const open = ref(true)
     <section class="space-y-4">
       <h2 class="text-lg font-medium">Item and empty state</h2>
       <div class="grid gap-6 md:grid-cols-2">
-        <UiItemGroup class="rounded-md border">
+        <UiItemGroup data-layout-frame class="rounded-md border">
           <UiItem v-for="row in rows" :key="row.id">
             <UiItemContent>
               <UiItemTitle>{{ row.title }}</UiItemTitle>

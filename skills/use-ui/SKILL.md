@@ -21,6 +21,11 @@ license: Apache-2.0
 - Use `CustomPageFrame` for [page layouts](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md#custompageframe). Let the shell size it.
 - Compose settings with `CustomSettingsPage`, card slots and `settingsLink` from `#ui/settings`. Follow the [localized example](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#settings-page). Keep the page key stable across group changes.
 
+## Layout checks
+
+- Run [checkLayout](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#check-page-layouts) with the Playwright page and the app's list of URLs.
+- Use the check for page changes in pull requests instead of reviewing screenshots.
+
 ## Integrations
 
 - Follow [accounts and mobile host guidance](references/accounts.md) for sign-in, session changes and the account menu.

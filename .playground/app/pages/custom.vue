@@ -128,6 +128,7 @@ const messages = ['One', 'Two', 'Three']
     </CustomPageFrame>
     <SelectExamples />
     <CustomSettingsAccount
+      data-layout-example
       class="max-w-xl"
       :labels="settingsLabels['en-US']"
       display-name="Robin Example"
@@ -135,7 +136,7 @@ const messages = ['One', 'Two', 'Three']
       ><NuxtLink class="underline" to="/settings">Explore settings</NuxtLink></CustomSettingsAccount
     >
     <NuxtLink to="/sign-in" class="underline">Standalone sign-in</NuxtLink>
-    <div class="max-w-xl"><DemoAccounts /></div>
+    <div data-layout-example class="max-w-xl"><DemoAccounts /></div>
     <div class="grid min-w-0 gap-2">
       <CustomAvatar account-id="one" identity="李 明" picture-url="data:image/jpeg;base64,AAAA" />
       <CustomAvatar account-id="two" identity="Élodie" />
@@ -163,7 +164,7 @@ const messages = ['One', 'Two', 'Three']
 
     <section class="space-y-4">
       <h2 class="text-lg font-medium">Language switch</h2>
-      <div class="flex flex-wrap items-center gap-4">
+      <div data-layout-example class="flex flex-wrap items-center gap-4">
         <CustomLanguageSwitch v-model="locale" label="Language" :locales="locales" />
         <span class="text-sm text-muted-foreground">Chosen: {{ locale }}</span>
       </div>
@@ -173,6 +174,7 @@ const messages = ['One', 'Two', 'Three']
       <h2 class="text-lg font-medium">Header controls</h2>
       <CustomHeaderControls
         v-model="locale"
+        data-layout-example
         :locales="locales"
         language-label="Language"
         theme-label="Theme"
@@ -187,6 +189,7 @@ const messages = ['One', 'Two', 'Three']
       <div class="rounded-md border">
         <CustomSiteHeader
           v-model="locale"
+          data-layout-example
           home-to="/custom"
           home-label="Example"
           nav-label="Pages"
@@ -204,6 +207,7 @@ const messages = ['One', 'Two', 'Three']
       <div v-for="example in headerExamples" :key="example.name" class="rounded-md border">
         <CustomSiteHeader
           v-model="locale"
+          data-layout-example
           home-to="/custom"
           :home-label="example.name"
           :docs-url="example.docsUrl"
@@ -293,7 +297,7 @@ const messages = ['One', 'Two', 'Three']
     </section>
 
     <div id="user-demo" class="max-w-xs">
-      <UiSidebarProvider class="min-h-0"
+      <UiSidebarProvider data-layout-example class="min-h-0"
         ><CustomUserMenu
           v-model="locale"
           name="Example Reader with a very long display name"
@@ -305,16 +309,18 @@ const messages = ['One', 'Two', 'Three']
           ><UiDropdownMenuItem>Extra</UiDropdownMenuItem></CustomUserMenu
         ></UiSidebarProvider
       >
-      <CustomUserMenu
-        v-model="locale"
-        variant="button"
-        :picture-url="$config.app.baseURL + 'avatar.svg'"
-        name="Reader"
-        :labels="menuLabels"
-        :locales="locales.slice(1)"
-        account-id="two"
-        @sign-out="signedOut = true"
-      />
+      <div data-layout-example>
+        <CustomUserMenu
+          v-model="locale"
+          variant="button"
+          :picture-url="$config.app.baseURL + 'avatar.svg'"
+          name="Reader"
+          :labels="menuLabels"
+          :locales="locales.slice(1)"
+          account-id="two"
+          @sign-out="signedOut = true"
+        />
+      </div>
       <span v-if="signedOut">Signed out</span>
       <form aria-label="Sign-in example" @submit.prevent="submittedSignIn++">
         <CustomSignInButtons
@@ -594,9 +600,9 @@ const messages = ['One', 'Two', 'Three']
 
     <section class="space-y-4">
       <h2 class="text-lg font-medium">Sidebar trigger and rail</h2>
-      <UiSidebarProvider class="min-h-0">
+      <UiSidebarProvider class="relative min-h-0">
         <CustomSidebarTrigger label="Toggle the sidebar" />
-        <CustomSidebarRail label="Toggle the sidebar" />
+        <CustomSidebarRail class="right-2" label="Toggle the sidebar" />
       </UiSidebarProvider>
     </section>
   </div>
