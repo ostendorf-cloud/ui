@@ -8,6 +8,8 @@ for (const [source, count] of [
   ["<UiButton>{{ enabled ? 'Disable' : 'Enable' }}</UiButton>", 1],
   ["<button :aria-label=\"active ? t('off') : t('on')\">Save</button>", 1],
   ['<button><span v-if="enabled">On</span><span v-else>Off</span></button>', 1],
+  ['<button><span><b v-if="active">On</b><b v-else>Off</b></span></button>', 1],
+  ['<button><span><b v-if="busy">Save</b><b v-else>Saving</b></span></button>', 0],
   ['<UiButton>{{ active ? labels.disableMail : labels.enableMail }}</UiButton>', 1],
   ["<button><span>{{ active ? 'On' : 'Off' }}</span></button>", 1],
   ["<button><span>{{ busy ? 'Save' : 'Saving' }}</span></button>", 0],

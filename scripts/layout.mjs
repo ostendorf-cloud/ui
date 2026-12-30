@@ -59,6 +59,14 @@ async function measure() {
   const row = 'li, tr, [role=row], [role=listitem], [data-layout-row], [data-layout-record]'
   const list = 'ul, ol, table, [role=list], [role=table], [data-layout-list]'
   const frame = '[data-layout-frame], main'
+  const widthExemption =
+    'nav, aside, dialog, [role=dialog], [data-layout-reading], [data-slot=sidebar-wrapper], [data-slot=calendar], [data-slot=range-calendar]'
+  const lists = all(list).filter((element) => !element.parentElement.closest(list))
+  const listCards = new Set(
+    lists
+      .filter((element) => !element.closest(widthExemption))
+      .map((element) => element.closest(card)),
+  )
   const content = (element) => {
     const rect = box(element)
     const css = style(element)
@@ -98,8 +106,13 @@ async function measure() {
     return content(element)
   }
   for (const [group, cards] of groups) {
-    if (cards.length < 2) continue
     const first = cards[0]
+    if (cards.length === 1) {
+      if (first.parentElement.matches(frame) && listCards.has(first)) {
+        checkWidth(first, box(first), first.parentElement)
+      }
+      continue
+    }
     const reference = style(first)
     for (const [index, element] of cards.entries()) {
       if (!index) continue
@@ -165,15 +178,9 @@ async function measure() {
     })
   }
 
-  function checkWidth(element, bounds) {
-    if (
-      innerWidth < 1920 ||
-      element.closest(
-        'nav, aside, dialog, [role=dialog], [data-layout-reading], [data-slot=sidebar-wrapper], [data-slot=calendar], [data-slot=range-calendar]',
-      )
-    )
-      return
-    const outer = element.matches(list)
+  function checkWidth(element, bounds, outer) {
+    if (innerWidth < 1920 || element.closest(widthExemption)) return
+    outer ??= element.matches(list)
       ? element.closest('[data-slot=card-content], ' + card + ', ' + frame)
       : element.closest(frame)
     if (!outer) return
@@ -181,9 +188,7 @@ async function measure() {
     for (const edge of ['left', 'right'])
       compare(element, outer, 'frame ' + edge, bounds[edge], room[edge])
   }
-  for (const element of all(list)) {
-    if (!element.parentElement.closest(list)) checkWidth(element, box(element))
-  }
+  for (const element of lists) checkWidth(element, box(element))
 
   const controls = all(action)
   for (const element of controls) {

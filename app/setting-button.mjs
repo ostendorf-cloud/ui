@@ -48,6 +48,25 @@ function branchText(element) {
     .join(' ')
 }
 
+function changesBranchState(element) {
+  let previous
+  for (const child of element.children) {
+    if (child.type === 'VText' && !child.value.trim()) continue
+    if (child.type === 'VElement' && changesBranchState(child)) return true
+    const directives = child.startTag?.attributes
+      .filter((attr) => attr.directive)
+      .map((attr) => attr.key.name.name)
+    if (
+      previous &&
+      directives?.includes('else') &&
+      changesState(branchText(previous), branchText(child))
+    )
+      return true
+    previous = directives?.includes('if') ? child : undefined
+  }
+  return false
+}
+
 export const settingButton = {
   meta: {
     type: 'suggestion',
@@ -75,21 +94,8 @@ export const settingButton = {
               .filter((attr) => ['aria-label', 'title'].includes(attr.key.argument?.name))
               .map((attr) => attr.value?.expression),
           ]
-          let previous
-          for (const child of element.children) {
-            if (child.type === 'VText' && !child.value.trim()) continue
-            const directives = child.startTag?.attributes.map((attr) => attr.key.name.name)
-            if (
-              previous &&
-              directives?.includes('else') &&
-              changesState(branchText(previous), branchText(child))
-            ) {
-              context.report({ node: element, messageId: 'switch' })
-              return
-            }
-            previous = directives?.includes('if') ? child : undefined
-          }
-          if (expressions.some(check)) context.report({ node: element, messageId: 'switch' })
+          if (changesBranchState(element) || expressions.some(check))
+            context.report({ node: element, messageId: 'switch' })
         },
       },
       {
