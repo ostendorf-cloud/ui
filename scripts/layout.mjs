@@ -130,7 +130,7 @@ async function measure() {
     if (cards.length === 1) {
       const parent = first.parentElement
       const outer = parent.closest(frame)
-      if (innerWidth >= 1920 && outer && listCards.has(first) && !sharesRow(parent, outer))
+      if (innerWidth >= 1920 && outer && listCards.has(first) && !sharesRow(first, outer))
         checkWidth(first, box(first), outer)
       continue
     }

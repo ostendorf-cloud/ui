@@ -16,7 +16,7 @@ body { margin: 0 }
 #grid .card { height:40px }
 #short { margin-right:40px }
 #stack .card, #table, #solo-card, #wrapped-column { width:50%; box-sizing:border-box }
-#split-frame { display:grid; grid-template-columns: 1fr 1fr }
+#split-frame, #wrapped-split-frame { display:grid; grid-template-columns: 1fr 1fr }
 #panel { position:relative }
 #panel > a, #intruder { position:absolute; top:5px; right:5px; height:20px }
 #intruder { right:100px }
@@ -54,7 +54,9 @@ const panels = `
 <table style="width:100%"><tr><td>Item</td></tr></table></div></main>
 <main id="wrapped-frame"><div><div id="wrapped-column"><div class="card" id="wrapped-card">
 <table style="width:100%"><tr><td>Item</td></tr></table></div></div><div>Below</div></div></main>
-<main id="split-frame"><div><div class="card" id="split-card">
+<main id="split-frame"><div class="card" id="split-card">
+<table style="width:100%"><tr><td>Item</td></tr></table></div><div>Details</div></main>
+<main id="wrapped-split-frame"><div><div class="card" id="wrapped-split-card">
 <table style="width:100%"><tr><td>Item</td></tr></table></div></div><div>Details</div></main>
 <main id="panel"><div class="card" id="base"><table id="table"><tr><td>Item</td></tr></table></div>
 <a href="#panel">Link</a><button id="intruder">Save</button></main>`
