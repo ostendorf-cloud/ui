@@ -15,7 +15,7 @@ body { margin: 0 }
 #grid { display:grid; grid-template-columns: 1fr 1fr }
 #grid .card { height:40px }
 #short { margin-right:40px }
-#stack .card, #table, #solo-card, #wrapped-card { width:50%; box-sizing:border-box }
+#stack .card, #table, #solo-card, #wrapped-column { width:50%; box-sizing:border-box }
 #split-frame { display:grid; grid-template-columns: 1fr 1fr }
 #panel { position:relative }
 #panel > a, #intruder { position:absolute; top:5px; right:5px; height:20px }
@@ -52,8 +52,8 @@ const panels = `
 <main id="stack"><div class="card"></div><div class="card"></div></main>
 <main id="solo-frame"><div class="card" id="solo-card">
 <table style="width:100%"><tr><td>Item</td></tr></table></div></main>
-<main id="wrapped-frame"><div><div><div class="card" id="wrapped-card">
-<table style="width:100%"><tr><td>Item</td></tr></table></div></div></div></main>
+<main id="wrapped-frame"><div><div id="wrapped-column"><div class="card" id="wrapped-card">
+<table style="width:100%"><tr><td>Item</td></tr></table></div></div><div>Below</div></div></main>
 <main id="split-frame"><div><div class="card" id="split-card">
 <table style="width:100%"><tr><td>Item</td></tr></table></div></div><div>Details</div></main>
 <main id="panel"><div class="card" id="base"><table id="table"><tr><td>Item</td></tr></table></div>
@@ -124,7 +124,7 @@ export async function checkLayoutFixtures(page: Page, origin: string) {
       body:
         styles +
         panels +
-        '<style>#short{margin:0} #stack .card,#table,#solo-card,#wrapped-card{width:100%} #intruder{display:none}</style>',
+        '<style>#short{margin:0} #stack .card,#table,#solo-card,#wrapped-column{width:100%} #intruder{display:none}</style>',
     }),
   )
   await checkLayout(page, [aligned])

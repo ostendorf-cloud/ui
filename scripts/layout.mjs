@@ -81,6 +81,26 @@ async function measure() {
         `${name(element)} ${label} ${px(actual)}px vs ${px(expected)}px at ${name(other)}`,
       )
   }
+  const sharesRow = (element, outer) => {
+    for (let column = element; column !== outer; column = column.parentElement) {
+      const bounds = box(column)
+      const hasNeighbor = Array.from(column.parentElement.children).some((sibling) => {
+        if (
+          sibling === column ||
+          !visible(sibling) ||
+          ['absolute', 'fixed'].includes(style(sibling).position)
+        )
+          return false
+        const neighbor = box(sibling)
+        return (
+          Math.min(neighbor.bottom, bounds.bottom) - Math.max(neighbor.top, bounds.top) > 1 &&
+          (neighbor.right <= bounds.left + 1 || neighbor.left >= bounds.right - 1)
+        )
+      })
+      if (hasNeighbor) return true
+    }
+    return false
+  }
   const groups = new Map()
   for (const element of all(card)) {
     const parent = element.parentElement
@@ -110,12 +130,8 @@ async function measure() {
     if (cards.length === 1) {
       const parent = first.parentElement
       const outer = parent.closest(frame)
-      if (innerWidth >= 1920 && outer && listCards.has(first)) {
-        const available = content(parent)
-        const bounds = content(outer)
-        if (['left', 'right'].every((edge) => Math.abs(available[edge] - bounds[edge]) <= 1))
-          checkWidth(first, box(first), outer)
-      }
+      if (innerWidth >= 1920 && outer && listCards.has(first) && !sharesRow(parent, outer))
+        checkWidth(first, box(first), outer)
       continue
     }
     const reference = style(first)
