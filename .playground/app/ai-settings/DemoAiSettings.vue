@@ -11,7 +11,9 @@ import {
   type AiTest,
 } from '#ui/ai-settings'
 import { english, german } from './labels'
+import { settingsActive } from '#ui/settings/panel'
 const locale = defineModel<string>({ default: 'en-US' })
+const inSettings = inject(settingsActive, null)
 const de = computed(() => locale.value === 'de-DE')
 const labels = computed(() => (de.value ? german : english))
 const scenarios = {
@@ -207,15 +209,15 @@ function remove(request: AiRequest) {
 </script>
 <template>
   <section aria-label="CustomAiSettings" class="space-y-5">
-    <h2 class="text-xl font-semibold">CustomAiSettings</h2>
-    <p>
+    <h2 v-if="!inSettings" class="text-xl font-semibold">CustomAiSettings</h2>
+    <p v-if="!inSettings">
       {{
         de
           ? 'Offline-Demo. Verwende nur erfundene Schlüssel. Die Demo sendet keine Daten und kostet nichts.'
           : 'Offline demo. Enter made-up keys only. No data leaves the demo and tests are free.'
       }}
     </p>
-    <div class="flex flex-wrap gap-3">
+    <div v-if="!inSettings" class="flex flex-wrap gap-3">
       <label
         >{{ de ? 'Sprache' : 'Language'
         }}<UiNativeSelect v-model="locale"
@@ -250,7 +252,9 @@ function remove(request: AiRequest) {
         {{ de ? 'Testergebnis zustellen' : 'Deliver test result' }}
       </UiButton>
     </div>
-    <p>{{ de ? 'Weitere Basisadresse' : 'Custom base address' }} · https://custom.example.com/v1</p>
+    <p v-if="!inSettings">
+      {{ de ? 'Weitere Basisadresse' : 'Custom base address' }} · https://custom.example.com/v1
+    </p>
     <p v-if="mode === 'local'">{{ local }}</p>
     <CustomAiSettings
       :settings="snapshot"
@@ -269,6 +273,6 @@ function remove(request: AiRequest) {
       @enable="enable"
       @disable="disable"
     />
-    <p class="[overflow-wrap:anywhere]" :data-actions="actions">{{ receipt }}</p>
+    <p v-if="!inSettings" class="[overflow-wrap:anywhere]" :data-actions="actions">{{ receipt }}</p>
   </section>
 </template>

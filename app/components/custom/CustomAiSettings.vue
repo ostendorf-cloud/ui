@@ -218,7 +218,7 @@ function remove() {
 </script>
 <template>
   <section class="space-y-5 [overflow-wrap:anywhere]" :aria-labelledby="uid" :lang="locale">
-    <header>
+    <header :class="{ 'pr-12': panelActive }">
       <h2 :id="uid" class="text-xl font-semibold">{{ labels.title }}</h2>
       <p>{{ labels[settings.kind] }} · {{ settings.displayName }}</p>
       <p class="text-sm text-muted-foreground">{{ policy.edit ? labels.editor : labels.viewer }}</p>
@@ -263,34 +263,42 @@ function remove() {
       </div>
     </div>
     <div class="space-y-2">
-      <h3 class="font-semibold">{{ labels.current }}</h3>
-      <p>{{ selected ? selected.provider + ' · ' + selected.name : labels.none }}</p>
-      <p v-if="selected">{{ data || labels.waiting }}</p>
-      <p>{{ enabled ? labels.on : labels.off }}</p>
+      <div class="flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <h3 :id="uid + 'current'" class="font-semibold">{{ labels.current }}</h3>
+          <div :id="uid + 'selection'" class="text-sm text-muted-foreground">
+            <p>{{ selected ? selected.provider + ' · ' + selected.name : labels.none }}</p>
+            <p v-if="selected">{{ data || labels.waiting }}</p>
+            <p v-if="policy.edit && busy">{{ labels.pending }}</p>
+            <p v-else-if="policy.edit && !enabled && exhausted">{{ labels.exhausted }}</p>
+          </div>
+        </div>
+        <UiSwitch
+          v-if="policy.edit"
+          :aria-labelledby="uid + 'current'"
+          :aria-describedby="uid + 'selection'"
+          :aria-busy="busy"
+          :model-value="enabled"
+          :disabled="busy || (!enabled && (!data || exhausted))"
+          @update:model-value="toggle"
+        />
+      </div>
       <p v-if="usage">
         {{ labels.used }} · {{ format(usage.today) }} · {{ labels.limit }} ·
         {{ usage.limit === null ? labels.unlimited : format(usage.limit) }}
       </p>
-      <UiAlert v-if="exhausted"
+      <UiAlert v-if="exhausted && (!policy.edit || enabled)"
         ><UiAlertDescription>{{ labels.exhausted }}</UiAlertDescription></UiAlert
       >
-      <template v-if="policy.edit">
+      <template v-if="policy.edit && selected">
+        <p class="text-sm text-muted-foreground">{{ labels.cost }}</p>
         <UiButton
           type="button"
-          :disabled="busy || (!enabled && (!data || exhausted))"
-          @click="toggle"
-          >{{ enabled ? labels.disable : labels.enable }}</UiButton
+          variant="outline"
+          :disabled="busy || exhausted"
+          @click="testSelected"
+          >{{ labels.selected }}</UiButton
         >
-        <template v-if="selected">
-          <p class="text-sm text-muted-foreground">{{ labels.cost }}</p>
-          <UiButton
-            type="button"
-            variant="outline"
-            :disabled="busy || exhausted"
-            @click="testSelected"
-            >{{ labels.selected }}</UiButton
-          >
-        </template>
       </template>
     </div>
     <fieldset v-if="editable" :disabled="busy" class="min-w-0 space-y-4 rounded-lg border p-4">

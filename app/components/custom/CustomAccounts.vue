@@ -1,8 +1,11 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import english from '#ui/accounts/settings.en-US.json'
+import german from '#ui/accounts/settings.de-DE.json'
 import { settingsActive } from '#ui/settings/panel'
 import {
   useAccounts,
+  providerAccountUrl,
   type AccountConfig,
   type AccountState,
   type InvitationManager,
@@ -40,8 +43,6 @@ const emit = defineEmits<{
   profile: [value: ProfileAccount]
   logoutAll: []
 }>()
-// In a hidden settings group the menu closes. The dialog returns with the group:
-// its fields are empty then, a one-time code or key is still there.
 const settings = inject(settingsActive, undefined)
 const active = settings ?? computed(() => true)
 const state =
@@ -82,6 +83,146 @@ const main = computed(() =>
     (c) => !['logout', 'create_api_key', 'revoke', 'deletion'].includes(c.action),
   ),
 )
+const rowLabels = computed(() => (/^de(?:-|$)/i.test(props.locale) ? german : english))
+const methods = computed(() => state.snapshot?.methods)
+const summaryRows = computed(() => {
+  const m = methods.value
+  if (!m) return []
+  const l = rowLabels.value
+  const labels = props.labels
+  const command = (action: Command['action']) => main.value.find((c) => c.action === action)
+  return [
+    {
+      label: labels.password,
+      state: m.password_set ? l.passwordSet : l.passwordMissing,
+      action: m.password_set ? labels.change_password : l.setPassword,
+      command: command('change_password'),
+    },
+    {
+      label: l.twoFactor,
+      state: m.totp_enabled ? l.enabled : l.disabled,
+      action: m.totp_enabled ? labels.disable_totp : labels.setup_totp,
+      command: command(m.totp_enabled ? 'disable_totp' : 'setup_totp'),
+    },
+    ...(m.totp_enabled
+      ? [
+          {
+            label: l.recoveryCodes,
+            state: labels.remaining + ' ' + m.recovery_codes_remaining.toLocaleString(props.locale),
+            action: labels.regenerate_codes,
+            command: command('regenerate_codes'),
+          },
+        ]
+      : []),
+    ...(m.totp_enabled && command('setup_totp')
+      ? [
+          {
+            label: l.authenticator,
+            state: undefined,
+            action: l.replaceAuthenticator,
+            command: command('setup_totp'),
+          },
+        ]
+      : []),
+    ...(command('sendMail')
+      ? [
+          {
+            label: l.emailConfirmation,
+            state: state.snapshot?.account?.email,
+            action: labels.sendMail,
+            command: command('sendMail'),
+          },
+        ]
+      : []),
+  ]
+})
+const passkeys = computed(() =>
+  (state.snapshot?.passkeys ?? []).map((key, index) => {
+    const name =
+      'name' in key && typeof key.name === 'string' && key.name.trim()
+        ? key.name.trim()
+        : rowLabels.value.passkey.replace('{number}', (index + 1).toLocaleString(props.locale))
+    const date = new Date(key.created_at)
+    return {
+      id: key.id,
+      name,
+      added: Number.isFinite(date.getTime())
+        ? rowLabels.value.added.replace(
+            '{date}',
+            date.toLocaleDateString(props.locale, { dateStyle: 'medium' }),
+          )
+        : undefined,
+      command: main.value.find((c) => c.action === 'remove_passkey' && c.target === key.id),
+    }
+  }),
+)
+const addPasskey = computed(() => main.value.find((c) => c.action === 'register_passkey'))
+const linkedProviders = computed(() =>
+  (methods.value?.identities.items ?? []).map((identity) => {
+    const name = identity.provider?.display_name ?? props.labels.unknownProvider
+    const manage = props.labels.manageProvider
+    return {
+      name,
+      identity,
+      url: manage ? providerAccountUrl(identity.account_url) : undefined,
+      manageLabel: manage?.includes('{provider}')
+        ? manage.replace('{provider}', () => name)
+        : [manage, name].filter(Boolean).join(' '),
+      command: main.value.find(
+        (c) =>
+          c.action === 'unlink_oidc' &&
+          c.target === identity.provider?.id &&
+          c.subject === identity.subject &&
+          c.issuer === identity.issuer,
+      ),
+    }
+  }),
+)
+const providerLinks = computed(() =>
+  main.value
+    .filter((c) => c.action === 'link_oidc')
+    .map((command) => ({
+      command,
+      linked: linkedProviders.value.some(
+        ({ identity }) => identity.provider?.id === command.target,
+      ),
+    })),
+)
+const otherCommands = computed(() =>
+  main.value.filter(
+    (c) =>
+      ![
+        'change_password',
+        'setup_totp',
+        'disable_totp',
+        'regenerate_codes',
+        'sendMail',
+        'register_passkey',
+        'remove_passkey',
+        'link_oidc',
+        'unlink_oidc',
+      ].includes(c.action),
+  ),
+)
+const dialogCommand = computed(() => {
+  const command = state.selected
+  if (!settings || !command) return command
+  if (command.action === 'remove_passkey')
+    return { ...command, detail: passkeys.value.find((key) => key.id === command.target)?.name }
+  if (command.action === 'unlink_oidc') {
+    const provider = linkedProviders.value.find(
+      ({ identity }) =>
+        identity.provider?.id === command.target &&
+        identity.issuer === command.issuer &&
+        identity.subject === command.subject,
+    )
+    return {
+      ...command,
+      detail: [provider?.name, provider?.identity.email].filter(Boolean).join(' · '),
+    }
+  }
+  return command
+})
 const root = ref<HTMLElement>()
 const status = ref<HTMLElement>()
 const settledAccountId = computed<string | undefined>((previous) =>
@@ -127,13 +268,20 @@ function logout() {
     v-else
     ref="root"
     tabindex="-1"
-    class="grid min-w-0 max-w-xl gap-4 rounded-lg border p-4"
+    class="grid min-w-0 gap-4"
+    :class="
+      settings
+        ? 'rounded-xl bg-card px-6 py-6 text-card-foreground [overflow-wrap:anywhere]'
+        : 'max-w-xl rounded-lg border p-4'
+    "
     :aria-label="labels.account"
   >
     <div class="flex flex-wrap items-center justify-between gap-2" :class="{ 'pr-12': settings }">
-      <h2 class="text-lg font-medium">{{ labels.account }}</h2>
+      <h2 class="text-lg" :class="settings ? 'font-semibold' : 'font-medium'">
+        {{ labels.account }}
+      </h2>
       <CustomAccountProfile
-        :key="String(active)"
+        v-if="!settings"
         :labels="labels"
         :email="state.snapshot?.account?.email"
         :account-id="labels.editor ? state.snapshot?.account?.id : undefined"
@@ -149,7 +297,14 @@ function logout() {
         @logout="logout"
       />
     </div>
-    <p ref="status" role="status" tabindex="-1">{{ state.deletionMessage ? '' : state.message }}</p>
+    <p
+      v-show="!settings || (state.message && !state.deletionMessage)"
+      ref="status"
+      role="status"
+      tabindex="-1"
+    >
+      {{ state.deletionMessage ? '' : state.message }}
+    </p>
     <UiButton
       v-if="state.returning && !state.pending && !state.selected && !oneTimeValue"
       @click="state.dismiss"
@@ -191,20 +346,149 @@ function logout() {
           />
         </template>
         <h3 class="font-medium">{{ labels.security }}</h3>
-        <p v-if="state.snapshot.methods.totp_enabled">
-          {{ labels.remaining }} {{ state.snapshot.methods.recovery_codes_remaining }}
-        </p>
-        <CustomAccountProviders
-          :identities="state.snapshot.methods.identities.items"
-          :unknown-provider="labels.unknownProvider"
-          :manage="labels.manageProvider"
-        />
-        <p v-if="state.snapshot.offered.passkey && !state.snapshot.passkeys.length">
-          {{ labels.emptyPasskeys }}
-        </p>
+        <template v-if="settings">
+          <ul class="divide-y border-y">
+            <li
+              v-for="row in summaryRows"
+              :key="row.label"
+              class="grid grid-cols-[minmax(0,1fr)_fit-content(48%)] items-center gap-4 py-3"
+            >
+              <div>
+                <p class="font-medium">{{ row.label }}</p>
+                <p v-if="row.state" class="text-sm text-muted-foreground">{{ row.state }}</p>
+              </div>
+              <UiButton
+                v-if="row.command"
+                class="h-auto min-h-9 justify-self-end whitespace-normal"
+                variant="outline"
+                :disabled="state.pending"
+                @click="choose(row.command)"
+                >{{ row.action }}</UiButton
+              >
+            </li>
+          </ul>
+          <div v-if="addPasskey || passkeys.length" class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-medium">{{ rowLabels.passkeys }}</h3>
+              <UiButton
+                v-if="addPasskey"
+                class="h-auto min-h-9 max-w-full whitespace-normal"
+                variant="outline"
+                :disabled="state.pending"
+                @click="choose(addPasskey)"
+                >{{ labels.register_passkey }}</UiButton
+              >
+            </div>
+            <p v-if="!passkeys.length" class="text-sm text-muted-foreground">
+              {{ labels.emptyPasskeys }}
+            </p>
+            <ul v-else class="divide-y border-y">
+              <li
+                v-for="key in passkeys"
+                :key="key.id"
+                class="flex items-center justify-between gap-4 py-3"
+              >
+                <div class="min-w-0">
+                  <p class="font-medium">{{ key.name }}</p>
+                  <p v-if="key.added" class="text-sm text-muted-foreground">{{ key.added }}</p>
+                </div>
+                <UiButton
+                  v-if="key.command"
+                  class="h-auto min-h-9 max-w-1/2 shrink-0 whitespace-normal"
+                  variant="outline"
+                  :disabled="state.pending"
+                  :aria-label="labels.remove_passkey + ' · ' + key.name"
+                  @click="choose(key.command)"
+                  >{{ rowLabels.remove }}</UiButton
+                >
+              </li>
+            </ul>
+          </div>
+          <div v-if="linkedProviders.length || providerLinks.length" class="space-y-2">
+            <h3 class="font-medium">{{ rowLabels.providers }}</h3>
+            <ul class="divide-y border-y">
+              <li
+                v-for="provider in linkedProviders"
+                :key="
+                  JSON.stringify([
+                    provider.identity.provider?.id,
+                    provider.identity.issuer,
+                    provider.identity.subject,
+                  ])
+                "
+                class="flex items-center gap-3 py-3"
+              >
+                <CustomProviderLogo class="shrink-0" :kind="provider.identity.provider?.kind" />
+                <div class="min-w-0 flex-1">
+                  <p class="font-medium">{{ provider.name }}</p>
+                  <p class="text-sm text-muted-foreground">
+                    {{ provider.identity.email || rowLabels.linked }}
+                  </p>
+                  <a
+                    v-if="provider.url"
+                    :href="provider.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-sm underline focus-visible:outline-ring"
+                    >{{ provider.manageLabel }}</a
+                  >
+                </div>
+                <UiButton
+                  v-if="provider.command"
+                  class="h-auto min-h-9 max-w-1/2 shrink-0 whitespace-normal"
+                  variant="outline"
+                  :disabled="state.pending"
+                  :aria-label="
+                    labels.unlink_oidc +
+                    ' · ' +
+                    provider.name +
+                    (provider.identity.email ? ' · ' + provider.identity.email : '')
+                  "
+                  @click="choose(provider.command)"
+                  >{{ rowLabels.unlink }}</UiButton
+                >
+              </li>
+              <li
+                v-for="{ command, linked } in providerLinks"
+                :key="command.target"
+                class="flex items-center gap-3 py-3"
+              >
+                <CustomProviderLogo class="shrink-0" :kind="command.kind" />
+                <div class="min-w-0 flex-1">
+                  <p class="font-medium">{{ command.detail }}</p>
+                  <p class="text-sm text-muted-foreground">
+                    {{ linked ? rowLabels.linkAnother : rowLabels.unlinked }}
+                  </p>
+                </div>
+                <UiButton
+                  class="h-auto min-h-9 max-w-1/2 shrink-0 whitespace-normal"
+                  variant="outline"
+                  :disabled="state.pending"
+                  :aria-label="labels.link_oidc + ' · ' + command.detail"
+                  @click="choose(command)"
+                  >{{ rowLabels.link }}</UiButton
+                >
+              </li>
+            </ul>
+          </div>
+        </template>
+        <template v-else>
+          <p v-if="state.snapshot.methods.totp_enabled">
+            {{ labels.remaining }} {{ state.snapshot.methods.recovery_codes_remaining }}
+          </p>
+          <CustomAccountProviders
+            :identities="state.snapshot.methods.identities.items"
+            :unknown-provider="labels.unknownProvider"
+            :manage="labels.manageProvider"
+          />
+          <p v-if="state.snapshot.offered.passkey && !state.snapshot.passkeys.length">
+            {{ labels.emptyPasskeys }}
+          </p>
+        </template>
       </template>
       <CustomAccountActions
-        :commands="main"
+        v-if="!settings || otherCommands.length"
+        :commands="settings ? otherCommands : main"
         :labels="labels"
         :pending="state.pending"
         @choose="choose"
@@ -265,9 +549,9 @@ function logout() {
         @close-auto-focus="restore"
       >
         <CustomAccountForm
-          v-if="state.selected"
-          :key="state.selected.action"
-          :command="state.selected"
+          v-if="dialogCommand"
+          :key="dialogCommand.action"
+          :command="dialogCommand"
           :state="state"
           :labels="labels"
           @submit="state.submit"

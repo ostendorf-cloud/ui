@@ -1,0 +1,22 @@
+{
+  "passwordSet": "Festgelegt",
+  "passwordMissing": "Kein Passwort festgelegt",
+  "setPassword": "Passwort festlegen",
+  "twoFactor": "Zwei-Faktor-Authentifizierung",
+  "enabled": "Aktiv",
+  "disabled": "Inaktiv",
+  "recoveryCodes": "Wiederherstellungscodes",
+  "authenticator": "Authenticator-App",
+  "replaceAuthenticator": "Authenticator-App ersetzen",
+  "emailConfirmation": "E-Mail-Bestätigung",
+  "passkeys": "Passkeys",
+  "passkey": "Passkey {number}",
+  "added": "Hinzugefügt am {date}",
+  "providers": "Anmeldedienste",
+  "linked": "Verknüpft",
+  "unlinked": "Kann verknüpft werden",
+  "linkAnother": "Weiteres Konto verknüpfen",
+  "link": "Verknüpfen",
+  "unlink": "Verknüpfung aufheben",
+  "remove": "Entfernen"
+}

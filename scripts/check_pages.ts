@@ -6,6 +6,7 @@ import {
 import { checkUserMenu } from './check_user_menu.ts'
 import { checkCustomPageFrames, checkPageFrames } from './check_page_frames.ts'
 import { checkSettings } from './check_settings.ts'
+import { checkSettingsLayout } from './check_settings_layout.ts'
 import { checkAiSettings } from './check_ai_settings.ts'
 import {
   checkInvitations,
@@ -204,6 +205,7 @@ try {
       if (path === '/settings') {
         await checkSettings(page, origin)
         await checkSettingsAccountManagement(page, origin)
+        await checkSettingsLayout(page, origin)
       }
       if (path === '/page-frames') await checkPageFrames(page, origin)
       if (path === '/custom') {

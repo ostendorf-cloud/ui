@@ -12,6 +12,7 @@ license: Apache-2.0
 ## Components
 
 - Use auto-imported `Ui<File>` and `Custom<File>` components.
+- Use a switch for an on or off setting that takes effect at once. Give the switch a stable label. Use a checkbox for a choice saved with a form.
 - Prefer the [listed replacements](https://github.com/ostendorf-cloud/ui/blob/main/docs/components.md) for fixed English text.
 - Pass translated [labels](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md) as props. Use the default slot for `CustomSeverityBadge`.
 - Import [composables](https://github.com/ostendorf-cloud/ui/blob/main/docs/composables.md) from `#ui/components/ui/<group>`.
