@@ -44,7 +44,11 @@ function labelExpressions(element) {
 
 function branchText(element) {
   return element.children
-    .map((child) => (child.type === 'VText' ? child.value : label(child.expression)))
+    .map((child) => {
+      if (child.type === 'VElement') return branchText(child)
+      if (child.type === 'VText') return child.value
+      return label(child.expression)
+    })
     .join(' ')
 }
 

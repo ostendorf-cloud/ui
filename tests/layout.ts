@@ -15,7 +15,8 @@ body { margin: 0 }
 #grid { display:grid; grid-template-columns: 1fr 1fr }
 #grid .card { height:40px }
 #short { margin-right:40px }
-#stack .card, #table, #solo-card { width:50%; box-sizing:border-box }
+#stack .card, #table, #solo-card, #wrapped-card { width:50%; box-sizing:border-box }
+#split-frame { display:grid; grid-template-columns: 1fr 1fr }
 #panel { position:relative }
 #panel > a, #intruder { position:absolute; top:5px; right:5px; height:20px }
 #intruder { right:100px }
@@ -51,6 +52,10 @@ const panels = `
 <main id="stack"><div class="card"></div><div class="card"></div></main>
 <main id="solo-frame"><div class="card" id="solo-card">
 <table style="width:100%"><tr><td>Item</td></tr></table></div></main>
+<main id="wrapped-frame"><div><div><div class="card" id="wrapped-card">
+<table style="width:100%"><tr><td>Item</td></tr></table></div></div></div></main>
+<main id="split-frame"><div><div class="card" id="split-card">
+<table style="width:100%"><tr><td>Item</td></tr></table></div></div><div>Details</div></main>
 <main id="panel"><div class="card" id="base"><table id="table"><tr><td>Item</td></tr></table></div>
 <a href="#panel">Link</a><button id="intruder">Save</button></main>`
 
@@ -95,11 +100,14 @@ export async function checkLayoutFixtures(page: Page, origin: string) {
         assert.equal(messages.includes('label gap'), width > 390)
         for (const id of ['expenses', 'stack', 'table'])
           assert.equal(messages.includes('#' + id + ' frame right'), width >= 1920, prefix + id)
-        assert.equal(
-          messages.includes(`#solo-card frame right ${width / 2}px vs ${width}px at #solo-frame`),
-          width >= 1920,
-          prefix + 'solo-card',
-        )
+        for (const id of ['solo', 'wrapped'])
+          assert.equal(
+            messages.includes(
+              `#${id}-card frame right ${width / 2}px vs ${width}px at #${id}-frame`,
+            ),
+            width >= 1920,
+            prefix + id + '-card',
+          )
         assert.equal(messages.includes('html scroll width'), width === 390)
         assert.equal(messages.includes('field 900px'), false)
         assert.equal(messages.includes('#two duplicate record'), false)
@@ -116,7 +124,7 @@ export async function checkLayoutFixtures(page: Page, origin: string) {
       body:
         styles +
         panels +
-        '<style>#short{margin:0} #stack .card,#table,#solo-card{width:100%} #intruder{display:none}</style>',
+        '<style>#short{margin:0} #stack .card,#table,#solo-card,#wrapped-card{width:100%} #intruder{display:none}</style>',
     }),
   )
   await checkLayout(page, [aligned])

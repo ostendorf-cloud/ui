@@ -108,8 +108,13 @@ async function measure() {
   for (const [group, cards] of groups) {
     const first = cards[0]
     if (cards.length === 1) {
-      if (first.parentElement.matches(frame) && listCards.has(first)) {
-        checkWidth(first, box(first), first.parentElement)
+      const parent = first.parentElement
+      const outer = parent.closest(frame)
+      if (innerWidth >= 1920 && outer && listCards.has(first)) {
+        const available = content(parent)
+        const bounds = content(outer)
+        if (['left', 'right'].every((edge) => Math.abs(available[edge] - bounds[edge]) <= 1))
+          checkWidth(first, box(first), outer)
       }
       continue
     }
