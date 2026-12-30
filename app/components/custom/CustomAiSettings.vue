@@ -549,7 +549,7 @@ function remove() {
       <section v-if="presentation" :aria-labelledby="uid + 'sharing'" class="space-y-3">
         <h3 :id="uid + 'sharing'" class="font-semibold">{{ presentation.sharing.heading }}</h3>
         <div class="space-y-4 rounded-lg border bg-card p-4">
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid gap-4 sm:grid-cols-2">
             <div
               v-for="group in [
                 presentation.sharing.sent,
@@ -582,17 +582,19 @@ function remove() {
       </section>
       <div
         v-if="usage || (policy.edit && selected)"
-        class="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground"
+        class="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground sm:gap-2 sm:text-sm"
       >
         <p v-if="usage">
-          {{ labels.used }} · {{ format(usage.today) }} · {{ labels.limit }} ·
+          {{ labels.used }} · {{ format(usage.today) }}
+          <span aria-hidden="true" class="sm:hidden">/</span>
+          <span class="sr-only sm:not-sr-only">· {{ labels.limit }} ·</span>
           {{ usage.limit === null ? labels.unlimited : format(usage.limit) }}
         </p>
         <UiButton
           v-if="policy.edit && selected"
           type="button"
           variant="link"
-          class="px-0"
+          class="px-0 text-xs sm:text-sm"
           :disabled="busy || exhausted"
           :aria-description="labels.cost"
           @click="testSelected"

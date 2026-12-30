@@ -16,7 +16,7 @@ defineEmits<{ open: [] }>()
 <template>
   <div
     :class="$attrs.class"
-    class="relative col-span-full grid grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)_auto] md:grid-cols-[auto_minmax(0,2fr)_minmax(0,3fr)_minmax(0,1fr)_auto] rounded-lg border bg-card group-[:where(*)]/list:grid-cols-subgrid md:group-[:where(*)]/list:grid-cols-subgrid group-[:where(*)]/list:rounded-none group-[:where(*)]/list:border-0 group-[:where(*)]/list:not-last:border-b items-center gap-y-1 p-3 has-[button:hover]:bg-accent first:rounded-t-lg last:rounded-b-lg"
+    class="relative col-span-full grid grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)_auto] md:grid-cols-[auto_minmax(0,2fr)_minmax(0,3fr)_minmax(0,1fr)_auto_auto] rounded-lg border bg-card group-[:where(*)]/list:grid-cols-subgrid md:group-[:where(*)]/list:grid-cols-subgrid group-[:where(*)]/list:rounded-none group-[:where(*)]/list:border-0 group-[:where(*)]/list:not-last:border-b items-center gap-y-1 p-3 has-[button:hover]:bg-accent first:rounded-t-lg last:rounded-b-lg"
   >
     <div v-if="$slots.mark" class="row-span-2 mr-3 md:row-span-1"><slot name="mark" /></div>
     <div v-else />
@@ -60,9 +60,8 @@ defineEmits<{ open: [] }>()
       <slot name="decision" />
     </div>
     <ChevronRight
-      v-else
       aria-hidden="true"
-      class="col-start-4 row-start-1 ml-3 size-4 justify-self-end text-muted-foreground md:col-start-5"
+      class="col-start-4 row-start-1 ml-3 size-4 justify-self-end text-muted-foreground md:col-start-6"
     />
   </div>
 </template>
