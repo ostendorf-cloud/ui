@@ -73,4 +73,6 @@ export async function checkAppParts(page: Page) {
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/\/app-parts$/)
   await expect(row).toBeFocused()
+  await expect(page.getByText('Due 5 January', { exact: true })).toBeVisible()
+  await expect(page.getByText('Category Workspace', { exact: true })).toBeVisible()
 }

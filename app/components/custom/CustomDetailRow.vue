@@ -34,7 +34,7 @@ defineEmits<{ open: [] }>()
       class="col-span-2 col-start-2 row-start-2 grid auto-cols-fr gap-2 text-sm text-muted-foreground md:col-span-1 md:col-start-3 md:row-start-1 md:grid-flow-col"
     >
       <div v-for="column in columns" :key="column.label" class="min-w-0 [overflow-wrap:anywhere]">
-        <dt class="inline md:sr-only">{{ column.label }}</dt>
+        <dt class="inline md:sr-only">{{ column.label + ' ' }}</dt>
         <dd class="inline">{{ column.value }}</dd>
       </div>
     </dl>
