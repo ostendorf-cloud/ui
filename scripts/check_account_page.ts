@@ -72,16 +72,10 @@ export async function checkAccountPage(page: Page, origin: string) {
     'account parts outside Your account: profile editor',
   )
 
-  await page.setViewportSize({ width: 390, height: 900 })
-  await page.goto(account)
+  await page.goBack()
+  await expect(page).toHaveURL(account)
+  await expect(edit).toBeVisible()
   const navigation = page.getByRole('navigation', { name: 'Main navigation' })
-  await expect(navigation).toHaveCount(0)
-  await page.getByRole('button', { name: 'Toggle navigation' }).press('Enter')
-  const library = navigation.getByRole('group', { name: 'Library' })
-  await expect(library).toBeVisible()
-  await library.getByRole('link', { name: 'App parts' }).click()
-  await expect(page).toHaveURL(origin + '/app-parts')
-  await expect(navigation).toHaveCount(0)
 
   const screenshots = process.env.UI_ACCOUNT_SCREENSHOTS
   if (screenshots) {
@@ -93,7 +87,7 @@ export async function checkAccountPage(page: Page, origin: string) {
       await page.setViewportSize({ width, height: 1000 })
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-        await page.goto(account)
+        await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${colorScheme}\\b`))
         await expect(page.getByText('Current session')).toBeVisible()
         await page.screenshot({
           animations: 'disabled',
@@ -114,9 +108,19 @@ export async function checkAccountPage(page: Page, origin: string) {
             path: join(screenshots, `account-navigation-${colorScheme}.png`),
           })
         }
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole(view === 'desktop' ? 'menu' : 'dialog')).toHaveCount(0)
       }
     }
   }
+  await page.setViewportSize({ width: 390, height: 900 })
+  await expect(navigation).toHaveCount(0)
+  await page.getByRole('button', { name: 'Toggle navigation' }).press('Enter')
+  const library = navigation.getByRole('group', { name: 'Library' })
+  await expect(library).toBeVisible()
+  await library.getByRole('link', { name: 'App parts' }).click()
+  await expect(page).toHaveURL(origin + '/app-parts')
+  await expect(navigation).toHaveCount(0)
   await page.setViewportSize(size)
   await page.emulateMedia({ colorScheme: null, reducedMotion: null })
 }
