@@ -26,7 +26,7 @@ function choose(code: string) {
   <div class="flex flex-wrap items-center gap-2">
     <UiDropdownMenu v-if="email">
       <UiDropdownMenuTrigger as-child
-        ><UiButton variant="outline" :disabled="pending"
+        ><UiButton data-layout-control="user-menu sign-out" variant="outline" :disabled="pending"
           ><CustomAvatar
             v-if="accountId"
             :account-id="accountId"

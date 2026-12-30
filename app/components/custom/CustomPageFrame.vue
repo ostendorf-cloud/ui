@@ -5,6 +5,8 @@ defineProps<{ kind: 'full' | 'split' | 'settings' | 'reading' }>()
 
 <template>
   <div
+    :data-layout-frame="kind"
+    :data-layout-reading="kind === 'reading' ? '' : undefined"
     class="@container/page-frame w-full min-w-0 [overflow-wrap:anywhere]"
     :class="{ 'mx-auto max-w-prose': kind === 'reading' }"
   >
@@ -18,7 +20,9 @@ defineProps<{ kind: 'full' | 'split' | 'settings' | 'reading' }>()
       }"
     >
       <div v-if="kind === 'settings' && $slots.aside" class="min-w-0"><slot name="aside" /></div>
-      <div class="min-w-0"><slot /></div>
+      <div class="min-w-0" :data-layout-frame="kind === 'settings' ? 'content' : undefined">
+        <slot />
+      </div>
       <div v-if="kind === 'split' && $slots.aside" class="min-w-0"><slot name="aside" /></div>
     </div>
   </div>

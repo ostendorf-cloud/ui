@@ -323,6 +323,30 @@ Live tests require backend support beyond 0.1.0. Probe the submitted draft witho
 
 Supply usage from the app. The budget store reserves and settles tokens but has no usage read method. Omit usage when unknown. A null limit means unlimited and zero blocks paid tests. Refresh usage after tests, including charged failures.
 
+## Check page layouts
+
+Run the check on each pull request that changes a page. Use its measurements for review in place of inspecting screenshots. Install Playwright in the app and pass a page from your test browser and the URLs of the views to check.
+
+```ts
+import { checkLayout } from '@ostendorf-cloud/ui/scripts/layout.mjs'
+
+await checkLayout(
+  page,
+  ['https://example.com/orders', 'https://example.com/settings'],
+  async (page) => {
+    await page.locator('main h1').waitFor()
+  },
+)
+```
+
+The optional callback waits for app data after each navigation. The check opens each URL once in light and once in dark mode and resizes to 390, 1280, 1920 and 2560 pixels. One error lists all findings. Use the system theme in the test context.
+
+The check recognizes UI cards, page frames and menus. For custom markup use `data-layout-card`, `data-layout-column` and `data-layout-frame` on the corresponding elements. Mark a wider field with a reason such as `data-layout-wide="Full path for import"`. Mark custom controls with `data-layout-control="user-menu language sign-out"` using only the functions they offer.
+
+Rows in one list or adjacent lists should use the same controls. Use `data-layout-rows` on the common parent for related lists with separate wrappers. Give each record a stable, type-specific `data-layout-record` value such as `order:7` on its row. The check also detects repeated single links to a local detail page. It does not infer identity from display text.
+
+Enable `templates` from the layer's ESLint configuration to catch buttons that change between labels such as Enable and Disable. Use a switch with a stable label.
+
 ## Settings page
 
 Open [the playground example](../.playground/app/pages/settings.vue) at `/settings?groups=10&tab=workspace#workspace-options`. Enter a note, choose General and go back. The workspace stays mounted with its draft. Use Demo controls to withdraw access to Data or show just one group.

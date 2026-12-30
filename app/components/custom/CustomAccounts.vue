@@ -267,11 +267,12 @@ function logout() {
   <section
     v-else
     ref="root"
+    :data-layout-card="settings ? '' : undefined"
     tabindex="-1"
     class="grid min-w-0 gap-4"
     :class="
       settings
-        ? 'rounded-xl bg-card px-6 py-6 text-card-foreground border shadow-sm [overflow-wrap:anywhere] @4xl/page-frame:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] @4xl/page-frame:gap-x-6 @4xl/page-frame:[&>*:not(:first-child)]:col-start-2 @4xl/page-frame:[&>*:not(:first-child)]:mr-10 @4xl/page-frame:[&>*:not(:first-child)]:ml-4 @4xl/page-frame:[&>*:not(:first-child)]:max-w-[42.5rem]'
+        ? 'rounded-xl bg-card px-6 py-6 text-card-foreground border shadow-sm [overflow-wrap:anywhere] @4xl/page-frame:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] @4xl/page-frame:gap-x-6 @4xl/page-frame:[&>*:not(:first-child)]:col-start-2 @4xl/page-frame:[&>*:not(:first-child)]:w-[calc(100%-3.5rem)] @4xl/page-frame:[&>*:not(:first-child)]:mr-10 @4xl/page-frame:[&>*:not(:first-child)]:ml-4 max-w-full [&>*:not(:first-child)]:max-w-[42.5rem] [&>*:not(:first-child)]:w-full'
         : 'max-w-xl rounded-lg border p-4'
     "
     :aria-label="labels.account"

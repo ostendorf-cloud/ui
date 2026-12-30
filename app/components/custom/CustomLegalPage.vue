@@ -40,7 +40,10 @@ const missing = computed(
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-12 wrap-anywhere sm:px-6">
+  <div
+    data-layout-reading
+    class="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-12 wrap-anywhere sm:px-6"
+  >
     <div class="flex flex-col gap-3">
       <p
         v-for="value in complete"

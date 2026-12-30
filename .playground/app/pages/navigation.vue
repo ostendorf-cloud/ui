@@ -123,14 +123,16 @@ const steps = ['Account', 'Project', 'Review']
                 <UiSidebarGroupContent>
                   <UiSidebarMenu>
                     <UiSidebarMenuItem>
-                      <UiSidebarMenuButton is-active><Home /> Inbox</UiSidebarMenuButton>
+                      <UiSidebarMenuButton is-active class="h-10"
+                        ><Home /> Inbox</UiSidebarMenuButton
+                      >
                     </UiSidebarMenuItem>
                     <UiSidebarMenuItem>
-                      <UiSidebarMenuButton><Folder /> Projects</UiSidebarMenuButton>
+                      <UiSidebarMenuButton class="h-10"><Folder /> Projects</UiSidebarMenuButton>
                       <UiSidebarMenuBadge>4</UiSidebarMenuBadge>
                     </UiSidebarMenuItem>
                     <UiSidebarMenuItem>
-                      <UiSidebarMenuButton><Settings /> Settings</UiSidebarMenuButton>
+                      <UiSidebarMenuButton class="h-10"><Settings /> Settings</UiSidebarMenuButton>
                     </UiSidebarMenuItem>
                     <UiSidebarMenuItem><UiSidebarMenuSkeleton /></UiSidebarMenuItem>
                   </UiSidebarMenu>

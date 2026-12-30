@@ -16,14 +16,14 @@ export async function checkSettingsLayout(page: Page, origin: string) {
   mkdirSync(pictures, { recursive: true })
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme })
-    for (const width of widths) {
-      await page.setViewportSize({ width, height: 900 })
-      let edges: { left: number; right: number } | undefined
-      for (const { tab, cards } of views) {
+    for (const { tab, cards } of views) {
+      await page.goto(origin + '/settings?deletion=general&groups=10&tab=' + tab, {
+        waitUntil: 'networkidle',
+      })
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 })
+        let edges: { left: number; right: number } | undefined
         const name = `${tab} at ${width}px in ${theme}`
-        await page.goto(origin + '/settings?deletion=general&groups=10&tab=' + tab, {
-          waitUntil: 'networkidle',
-        })
         await expect(page.locator('html')).toHaveCSS('color-scheme', theme)
         for (const id of cards) {
           const layout = await page.locator('#' + id).evaluate((wrapper) => {

@@ -20,6 +20,7 @@ const modelValue = defineModel<string>({ required: true })
   <UiDropdownMenu>
     <UiDropdownMenuTrigger as-child>
       <UiButton
+        data-layout-control="language"
         variant="ghost"
         :size="showName ? 'default' : 'icon'"
         :aria-label="showName ? undefined : label"

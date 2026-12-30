@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { settingButton } from './setting-button.mjs'
 const theme = 'Use CustomUserMenu, CustomThemeSwitch or CustomHeaderControls to choose a theme.'
 const preferenceAssignment = {
   selector: 'AssignmentExpression[left.type="MemberExpression"][left.property.name="preference"]',
@@ -11,7 +12,9 @@ export default {
 }
 export const templates = {
   files: ['**/*.vue'],
+  plugins: { ui: { rules: { 'setting-button': settingButton } } },
   rules: {
+    'ui/setting-button': 'error',
     'vue/no-restricted-syntax': [
       'error',
       preferenceAssignment,

@@ -263,7 +263,7 @@ function remove() {
       </div>
     </div>
     <div class="space-y-2">
-      <div class="flex items-center justify-between gap-4">
+      <div class="flex max-w-3xl items-center justify-between gap-4">
         <div class="min-w-0">
           <h3 :id="uid + 'current'" class="font-semibold">{{ labels.current }}</h3>
           <div :id="uid + 'selection'" class="text-sm text-muted-foreground">

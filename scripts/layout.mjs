@@ -1,0 +1,389 @@
+// SPDX-License-Identifier: Apache-2.0
+
+/** Visit each URL once per theme and report all measurements together. */
+export async function checkLayout(page, urls, ready) {
+  if (!urls.length) throw new Error('Provide at least one page to check')
+  const viewport = page.viewportSize()
+  const faults = []
+  try {
+    for (const url of urls) {
+      for (const theme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+        await page.setViewportSize({ width: 390, height: 900 })
+        await page.goto(url)
+        await ready?.(page, url, theme)
+        for (const width of [390, 1280, 1920, 2560]) {
+          if (width !== 390) await page.setViewportSize({ width, height: 900 })
+          const messages = await page.evaluate(measure)
+          for (const message of messages) faults.push(`${url} ${width}px ${theme} ${message}`)
+        }
+      }
+    }
+  } finally {
+    await page.emulateMedia({ colorScheme: null, reducedMotion: null })
+    if (viewport) await page.setViewportSize(viewport)
+  }
+  if (faults.length) throw new Error(faults.join('\n'))
+}
+
+async function measure() {
+  await document.fonts.ready
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  const faults = []
+  const style = (element) => getComputedStyle(element)
+  const box = (element) => element.getBoundingClientRect()
+  const px = (value) => Math.round(value * 100) / 100
+  const name = (element) => {
+    if (element.id) return '#' + element.id
+    const parent = element.parentElement
+    const slot = element.getAttribute('data-slot') || element.localName
+    return parent
+      ? name(parent) + ' > ' + slot + '[' + (Array.from(parent.children).indexOf(element) + 1) + ']'
+      : slot
+  }
+  const visible = (element) => {
+    const rect = box(element)
+    return (
+      rect.width > 1 &&
+      rect.height > 1 &&
+      element.checkVisibility({ visibilityProperty: true }) &&
+      !element.closest('[inert], [aria-hidden=true]') &&
+      style(element).opacity !== '0' &&
+      style(element).clipPath !== 'inset(50%)'
+    )
+  }
+  const all = (selector) => Array.from(document.querySelectorAll(selector)).filter(visible)
+  const card = ':is([data-slot=card], [data-layout-card], .card)'
+  const action =
+    'button, a[href], [role=link], [role=button], [role=switch], [role=combobox], input, select, textarea'
+  const row = 'li, tr, [role=row], [role=listitem], [data-layout-row], [data-layout-record]'
+  const list = 'ul, ol, table, [role=list], [role=table], [data-layout-list]'
+  const frame = '[data-layout-frame], main'
+  const content = (element) => {
+    const rect = box(element)
+    const css = style(element)
+    return {
+      left: rect.left + parseFloat(css.borderLeftWidth) + parseFloat(css.paddingLeft),
+      right: rect.right - parseFloat(css.borderRightWidth) - parseFloat(css.paddingRight),
+    }
+  }
+  const compare = (element, other, label, actual, expected) => {
+    if (Math.abs(actual - expected) > 1)
+      faults.push(
+        `${name(element)} ${label} ${px(actual)}px vs ${px(expected)}px at ${name(other)}`,
+      )
+  }
+  const groups = new Map()
+  for (const element of all(card)) {
+    const parent = element.parentElement
+    const wrapped =
+      parent.parentElement?.children.length > 1 &&
+      Array.from(parent.parentElement.children).every((child) =>
+        child.querySelector(':scope > ' + card),
+      )
+    const group =
+      element.closest('[data-layout-group]') || (wrapped ? parent.parentElement : parent)
+    if (!groups.has(group)) groups.set(group, [])
+    groups.get(group).push(element)
+  }
+  const column = (element) => {
+    const inner = element.querySelector(
+      ':scope > [data-layout-column], :scope > [data-slot=card-content]',
+    )
+    if (inner) return content(inner)
+    if (element.matches('[data-layout-card]')) {
+      const first = Array.from(element.children).slice(1).find(visible)
+      if (first) return box(first)
+    }
+    return content(element)
+  }
+  for (const [group, cards] of groups) {
+    if (cards.length < 2) continue
+    const first = cards[0]
+    const reference = style(first)
+    for (const [index, element] of cards.entries()) {
+      if (!index) continue
+      const css = style(element)
+      for (const property of [
+        'borderTop',
+        'borderRight',
+        'borderBottom',
+        'borderLeft',
+        'borderRadius',
+        'backgroundColor',
+        'backgroundImage',
+      ]) {
+        if (css[property] !== reference[property])
+          faults.push(
+            `${name(element)} ${property} ${css[property]} vs ${reference[property]} at ${name(first)}`,
+          )
+      }
+      const current = box(element)
+      const previous = cards
+        .slice(0, index)
+        .reverse()
+        .find((other) => {
+          const rect = box(other)
+          return rect.bottom > current.top + 1 && rect.top < current.bottom - 1
+        })
+      if (previous) {
+        compare(element, previous, 'top', current.top, box(previous).top)
+        compare(element, previous, 'bottom', current.bottom, box(previous).bottom)
+        compare(
+          element,
+          previous,
+          'content left inset',
+          column(element).left - current.left,
+          column(previous).left - box(previous).left,
+        )
+        compare(
+          element,
+          previous,
+          'content right inset',
+          current.right - column(element).right,
+          box(previous).right - column(previous).right,
+        )
+      } else {
+        const above =
+          cards.slice(0, index).find((other) => Math.abs(box(other).left - current.left) <= 1) ||
+          first
+        for (const edge of ['left', 'right']) {
+          compare(element, above, edge, current[edge], box(above)[edge])
+          compare(element, above, 'content ' + edge, column(element)[edge], column(above)[edge])
+        }
+      }
+    }
+    checkWidth(group, {
+      left: Math.min(...cards.map((el) => box(el).left)),
+      right: Math.max(...cards.map((el) => box(el).right)),
+    })
+  }
+
+  function checkWidth(element, bounds) {
+    if (
+      innerWidth < 1920 ||
+      element.closest(
+        'nav, aside, dialog, [role=dialog], [data-layout-reading], [data-slot=sidebar-wrapper], [data-slot=calendar], [data-slot=range-calendar]',
+      )
+    )
+      return
+    const outer = element.closest(frame)
+    if (!outer) return
+    const room = content(outer)
+    if (element === outer) return
+    for (const edge of ['left', 'right'])
+      compare(element, outer, 'frame ' + edge, bounds[edge], room[edge])
+  }
+  for (const element of all(list)) {
+    if (!element.parentElement.closest(list + ', ' + card)) checkWidth(element, box(element))
+  }
+
+  const controls = all(action)
+  for (const element of controls) {
+    const rect = box(element)
+    const field = element.matches(
+      'select, textarea, [role=combobox], input:not([type]), input:is([type=text],[type=file],[type=email],[type=search],[type=tel],[type=password],[type=url],[type=number])',
+    )
+    if (field && rect.width > 720 && !element.getAttribute('data-layout-wide')?.trim())
+      faults.push(`${name(element)} field ${px(rect.width)}px exceeds 720px`)
+    const container = element.parentElement
+    if (['absolute', 'fixed'].includes(style(element).position)) continue
+    const label =
+      element.labels?.[0] ||
+      container.querySelector(
+        ':scope > label, :scope > [data-layout-label], :scope > span, :scope > p, :scope > div, :scope > strong',
+      ) ||
+      container
+    if (label.closest(action) && label !== container) continue
+    const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.parentElement.closest(action) || !visible(node.parentElement)) continue
+      if (!node.textContent.trim()) continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      const text = range.getBoundingClientRect()
+      if (text.top >= rect.bottom || text.bottom <= rect.top) continue
+      const gap = Math.max(rect.left - text.right, text.left - rect.right)
+      if (gap > 800)
+        faults.push(`${name(element)} label gap ${px(gap)}px exceeds 800px at ${name(label)}`)
+    }
+  }
+
+  const scopes = new Map()
+  for (const element of all('[data-layout-control]')) {
+    const scope = element.closest('[data-layout-example]') || document.body
+    if (!scopes.has(scope)) scopes.set(scope, new Map())
+    const kinds = scopes.get(scope)
+    for (const kind of element.getAttribute('data-layout-control').split(/\s+/)) {
+      if (!kinds.has(kind)) kinds.set(kind, [])
+      kinds.get(kind).push(element)
+    }
+  }
+  for (const kinds of scopes.values()) {
+    for (const [kind, elements] of kinds) {
+      if (elements.length > 1)
+        faults.push(
+          `${elements.length} ${kind} controls (maximum 1) ${elements.map(name).join(', ')}`,
+        )
+    }
+  }
+
+  const records = new Map()
+  const rows = new Map()
+  for (const element of all(row)) {
+    if (
+      element.closest('nav, footer, thead') ||
+      (element.matches('tr') && element.querySelector('th'))
+    )
+      continue
+    const items = controls.filter(
+      (control) =>
+        element.contains(control) &&
+        control.closest(row) === element &&
+        !control.parentElement.closest(action),
+    )
+    const key = element.getAttribute('data-layout-record')?.trim()
+    const link = items.length === 1 && items[0].matches('a[href]') ? items[0] : null
+    const target =
+      link && !link.hash && link.pathname !== location.pathname && link.origin === location.origin
+        ? link.href
+        : null
+    const record = key ? 'key:' + key : target
+    if (record) {
+      if (records.has(record))
+        faults.push(`${name(element)} duplicate record (2) at ${name(records.get(record))}`)
+      else records.set(record, element)
+    }
+    const group =
+      element.closest('[data-layout-rows]') || element.closest(list) || element.parentElement
+    if (!rows.has(group)) rows.set(group, [])
+    const kinds = items
+      .map(
+        (control) =>
+          control.getAttribute('role') || (control.matches('a') ? 'link' : control.localName),
+      )
+      .join(', ')
+    if (kinds) rows.get(group).push({ element, kinds })
+  }
+  const neighbors = new Map()
+  for (const [group, entries] of rows) {
+    const parent = group.parentElement
+    const previous = neighbors.get(parent)
+    const reference =
+      previous?.group.nextElementSibling === group &&
+      group.matches(list) &&
+      previous.group.matches(list)
+        ? previous.reference
+        : entries[0]
+    if (!reference) continue
+    neighbors.set(parent, { group, reference })
+    for (const { element, kinds } of entries) {
+      if (kinds !== reference.kinds)
+        faults.push(
+          `${name(element)} controls ${kinds} vs ${reference.kinds} at ${name(reference.element)}`,
+        )
+    }
+  }
+
+  const root = document.documentElement
+  if (root.scrollWidth > root.clientWidth)
+    faults.push(`html scroll width ${root.scrollWidth}px exceeds ${root.clientWidth}px`)
+  const parts = []
+  function addPart(element, rect) {
+    let { left, right, top, bottom } = rect
+    for (
+      let parent = element.parentElement;
+      parent && parent !== root;
+      parent = parent.parentElement
+    ) {
+      const css = style(parent)
+      const bounds = box(parent)
+      if (css.overflowX !== 'visible') {
+        left = Math.max(left, bounds.left)
+        right = Math.min(right, bounds.right)
+      }
+      if (css.overflowY !== 'visible') {
+        top = Math.max(top, bounds.top)
+        bottom = Math.min(bottom, bounds.bottom)
+      }
+    }
+    if (right - left > 1 && bottom - top > 1)
+      parts.push({ element, rect: { left, right, top, bottom } })
+  }
+  for (const element of all('body *')) {
+    const css = style(element)
+    if (
+      css.overflowX === 'clip' ||
+      css.overflowX === 'hidden' ||
+      css.overflowY === 'hidden' ||
+      css.overflowY === 'clip'
+    ) {
+      for (const axis of ['Width', 'Height']) {
+        const overflow = axis === 'Width' ? css.overflowX : css.overflowY
+        if (
+          ['hidden', 'clip'].includes(overflow) &&
+          element['scroll' + axis] > element['client' + axis] + 1 &&
+          css.textOverflow !== 'ellipsis' &&
+          !element.matches(
+            'input, textarea, [data-slot=carousel-content], [data-slot=message-scroller]',
+          )
+        )
+          faults.push(
+            `${name(element)} clipped ${axis} ${element['scroll' + axis]}px in ${element['client' + axis]}px`,
+          )
+      }
+    }
+    if (element.matches(action + ', img, ' + card)) addPart(element, box(element))
+    if (element.closest('svg, select, ' + action)) continue
+    for (const node of element.childNodes) {
+      if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      for (const rect of range.getClientRects()) if (rect.width > 1) addPart(element, rect)
+    }
+  }
+  parts.sort((a, b) => a.rect.top - b.rect.top)
+  for (const [index, a] of parts.entries()) {
+    for (let i = index + 1; i < parts.length && parts[i].rect.top < a.rect.bottom - 1; i++) {
+      const b = parts[i]
+      const width = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left)
+      const height = Math.min(a.rect.bottom, b.rect.bottom) - b.rect.top
+      if (
+        a.element.matches(card) &&
+        a.element.parentElement.contains(b.element) &&
+        !b.element.matches(card)
+      )
+        continue
+      if (
+        b.element.matches(card) &&
+        b.element.parentElement.contains(a.element) &&
+        !a.element.matches(card)
+      )
+        continue
+      if (
+        a.element.parentElement === b.element.parentElement &&
+        a.element.parentElement.querySelector(':scope > [data-slot=increment]') &&
+        a.element.parentElement.querySelector(':scope > [data-slot=decrement]')
+      )
+        continue
+      if (
+        a.element.closest('[data-slot=sidebar-menu-item]') &&
+        a.element.closest('[data-slot=sidebar-menu-item]') ===
+          b.element.closest('[data-slot=sidebar-menu-item]') &&
+        b.element.matches('[data-slot=sidebar-menu-badge]')
+      )
+        continue
+      if (
+        width <= 1 ||
+        height <= 1 ||
+        a.element.contains(b.element) ||
+        b.element.contains(a.element)
+      )
+        continue
+      faults.push(
+        `${name(a.element)} overlaps ${name(b.element)} by ${px(width)} × ${px(height)}px`,
+      )
+    }
+  }
+  return faults
+}
