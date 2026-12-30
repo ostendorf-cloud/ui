@@ -9,3 +9,7 @@ Mit accounts-go ab v0.8.0 kannst du Vor- und Nachname getrennt bearbeiten lassen
 5. Leere beim Ereignis `logout-all` den Cache des Kontos und aktualisiere die App-Oberfläche. Das Ereignis folgt erst, wenn der Server alle App-Sitzungen einschließlich der aktuellen beendet hat.
 
 Die [Vorschau](../../.playground/app/accounts/labels.ts) enthält die Beschriftungen für Deutsch und Englisch. Das [englische Beispiel](../using-in-an-app.md#profile-names-providers-and-sessions) zeigt die Übergabe an die Einstellungskarte.
+
+Unter Einstellungen zeigt `CustomAccounts` Passwort, Zwei-Faktor-Authentifizierung und E-Mail-Bestätigung in eigenen Zeilen. Passkeys stehen mit ihrem Hinzufügedatum in einer Liste. Bei verknüpften Anmeldediensten steht die zugehörige E-Mail-Adresse, sofern sie vorliegt. Wenn Bestätigungsmails aktiviert sind, entscheidet der Server, ob er eine Mail verschickt.
+
+Die Sprache wählst du unter „Darstellung“. Zum Abmelden öffnest du das Benutzermenü der App.

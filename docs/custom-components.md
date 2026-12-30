@@ -19,6 +19,8 @@ See the [playground examples](../.playground/app/SelectExamples.vue).
 
 Mount one panel for the current person or organization. Import types from `#ui/ai-settings`. See [language model settings](using-in-an-app.md#language-model-settings) for server responsibilities and the [offline demo](../.playground/app/ai-settings/DemoAiSettings.vue) for both languages.
 
+The selected model row shows the disclosure beside an on or off switch. The switch reflects the saved selection and consent, including when a request fails.
+
 ```vue
 <CustomAiSettings
   :settings="snapshot"
@@ -141,6 +143,8 @@ Supply `labels.access` for email sign-in and the open, invitation-only and close
 `CustomAccountInvitation` uses the panel's `state`, `labels` and optional `destination`. It emits `switchAccount` to sign out. A preview shows the public inviter and purpose, the current account and any need to confirm an address. An invalid, expired, used or revoked invitation shows only its status. An existing account needs a separate acceptance click.
 
 `CustomAccountInvitations` takes `config`, `manager`, `labels` and `locale`. The panel reloads the session on `lost`. Each row shows the purpose, email address when available or ID otherwise, and local expiry time. You can retry failed reads. A permission denial clears the list and the link. Copy a new link before leaving or making another change. If copying fails, select the link and copy it manually.
+
+In shared settings, the account section lists password, two-factor authentication and email confirmation separately. The server decides whether to deliver a confirmation email when someone selects Send. Passkeys show their creation date and a readable name, and linked providers show the address returned by the server.
 
 For [scoped invitations](using-in-an-app.md#invitations-for-a-scope), `CustomAccounts` and `CustomAccountInvitations` expose the `invitation` slot with the prop `invitation` of type `Schema['InvitationMetadata']`. The slot adds content before the expiry time. Personal lists omit the slot.
 
@@ -630,7 +634,7 @@ Notifications, deletion and each export action accept a boolean `pending` and tr
 
 ## User menu and sign-in
 
-`CustomUserMenu` takes the active locale through `v-model`, the list of locales, `account-id`, `name`, an optional `picture-url`, `labels` of type `UserMenuLabels` and an optional `settings-to`. Its default slot holds extra menu items. Handle `sign-out` in the app. Use the default inside a sidebar provider or choose `variant="button"` for an avatar trigger. Pass an empty list of locales to `CustomAccounts` when the menu handles language.
+`CustomUserMenu` takes the active locale through `v-model`, the list of locales, `account-id`, `name`, an optional `picture-url`, `labels` of type `UserMenuLabels` and an optional `settings-to`. Its default slot holds extra menu items. Handle `sign-out` in the app. Use the default inside a sidebar provider or choose `variant="button"` for an avatar trigger. Inside `CustomSettingsPage`, `CustomAccounts` starts with its heading and fills the card. Use Appearance for language and the app’s user menu for sign-out. Outside settings, pass an empty list of locales when the app’s menu handles language.
 
 `CustomLanguageOptions` and `CustomThemeOptions` are the radio groups used by both the menu and the switches. Language takes the same model and locales as the menu. Theme takes light, dark and system labels. Set `show-name` on either switch to display the active choice as in settings.
 

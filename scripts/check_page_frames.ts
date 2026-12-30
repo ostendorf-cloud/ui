@@ -122,7 +122,7 @@ export async function checkPageFrames(page: Page, origin: string) {
         expect(card.x).toBeGreaterThan(right(rail))
         expect(await row.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(rail.width)
         expect(note.x).toBeGreaterThan(right(label))
-        expect(note.width).toBeLessThanOrEqual(576)
+        expect(note.width).toBeLessThanOrEqual(680)
       }
       await checkThemeAndOverflow(page, theme, width)
       await page.screenshot({

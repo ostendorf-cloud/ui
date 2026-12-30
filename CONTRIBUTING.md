@@ -33,6 +33,8 @@ When Renovate updates `oc-checks`, check that it updates both `mise.toml` and `m
 
 The page check also verifies full, split, reading and settings layouts at 390, 1280, 1920, 2560 and 3440 pixels in light and dark. It writes screenshots to `.playground/.output/page-frames` or to the directory set by `UI_PAGE_FRAME_SCREENSHOTS`.
 
+The settings layout check also opens General and AI at 390, 1280, 1920 and 2560 pixels in light and dark. It checks card edges, permalink positions and overflow, and writes full-page screenshots to `.playground/.output/settings` or the directory set by `UI_SETTINGS_SCREENSHOTS`.
+
 After its playground run, `check:web-csp` builds `.playground-site` and runs `scripts/check_site.ts`. The site is a small prerendered app with the shared parts and made-up values, because the playground is a single page app and shows no hydration fault. The script starts static-server on the build with six sets of settings and fails on a console error, such as a hydration mismatch, a policy violation, a page error or a failed request.
 
 The text in `app/components/legal/` and `app/legal/` is legal text. It is taken over from a source, never invented. A changed sentence needs German and English, a comment `legal-change: <id>` in both and the confirmation of the owner. `tests/test_legal_text.py` compares the ids.

@@ -1,0 +1,22 @@
+{
+  "passwordSet": "Set",
+  "passwordMissing": "No password set",
+  "setPassword": "Set password",
+  "twoFactor": "Two-factor authentication",
+  "enabled": "Enabled",
+  "disabled": "Disabled",
+  "recoveryCodes": "Recovery codes",
+  "authenticator": "Authenticator",
+  "replaceAuthenticator": "Replace authenticator",
+  "emailConfirmation": "Email confirmation",
+  "passkeys": "Passkeys",
+  "passkey": "Passkey {number}",
+  "added": "Added {date}",
+  "providers": "Sign-in providers",
+  "linked": "Linked",
+  "unlinked": "Available to link",
+  "linkAnother": "Link another account",
+  "link": "Link",
+  "unlink": "Unlink",
+  "remove": "Remove"
+}

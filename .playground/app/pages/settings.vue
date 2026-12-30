@@ -167,7 +167,7 @@ const names = computed(() => ({
           :config="config"
           :labels="accountLabels"
           :locale="locale"
-          :locales="[]"
+          :locales="locales"
         />
         <CustomSettingsAccount
           v-else
@@ -216,7 +216,11 @@ const names = computed(() => ({
         </CustomSettingsCard>
       </template>
       <template #security-options><DemoAccounts /></template>
-      <template #models><DemoAiSettings v-model="locale" /></template>
+      <template #models>
+        <UiCard>
+          <UiCardContent><DemoAiSettings v-model="locale" /></UiCardContent>
+        </UiCard>
+      </template>
       <template #export
         ><CustomSettingsExport :labels="labels" :actions="actions" @export="run"
       /></template>

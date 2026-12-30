@@ -11,13 +11,16 @@ import {
   type AiTest,
 } from '#ui/ai-settings'
 import { english, german } from './labels'
+import { settingsActive } from '#ui/settings/panel'
 const locale = defineModel<string>({ default: 'en-US' })
+const inSettings = inject(settingsActive, null)
 const de = computed(() => locale.value === 'de-DE')
 const labels = computed(() => (de.value ? german : english))
 const scenarios = {
   active: ['Personal account', 'Persönliches Konto'],
   organization: [english.organization, german.organization],
   viewer: ['Viewer', 'Lesezugriff'],
+  viewerWithoutConsent: ['Viewer without consent', 'Lesezugriff ohne Einwilligung'],
   forbidden: ['Own models banned', 'Eigene Modelle gesperrt'],
   ownOnly: ['Only your model', 'Nur eigenes Modell'],
   missing: ['No operator', 'Kein Betreiberangebot'],
@@ -32,6 +35,7 @@ const scenarios = {
   failure: ['Changes fail', 'Änderungen scheitern'],
 }
 const mode = ref<keyof typeof scenarios>('active')
+const viewer = computed(() => mode.value === 'viewer' || mode.value === 'viewerWithoutConsent')
 const outcome = ref<(typeof diagnostics)[number]>('success')
 const presets: AiModel[] = [
   { protocol: 'openai', endpoint: 'https://north.example.com/v1', name: 'North 1' },
@@ -39,7 +43,7 @@ const presets: AiModel[] = [
 ]
 const local = 'http://localhost:8000/v1'
 const policy = computed(() => ({
-  edit: mode.value !== 'viewer',
+  edit: !viewer.value,
   allowOwn: mode.value !== 'forbidden',
   approve: ({ endpoint }: AiModel) =>
     endpoint === local || /^https:\/\/(north|west|custom)\.example\.com\/v1$/.test(endpoint),
@@ -55,7 +59,7 @@ let revision = 0
 watch(
   mode,
   (value) => {
-    const org = value === 'organization' || value === 'viewer'
+    const org = value === 'organization' || viewer.value
     const empty = ['organization', 'missing', 'unavailable', 'local'].includes(value)
     const own = empty
       ? undefined
@@ -85,7 +89,8 @@ watch(
               name: 'River 3',
               eligible: value !== 'unavailable',
             },
-      consent: own && value !== 'mismatch' ? 'saved' : undefined,
+      consent:
+        own && value !== 'mismatch' && value !== 'viewerWithoutConsent' ? 'saved' : undefined,
     }
     status.value = undefined
     receipt.value = ''
@@ -207,15 +212,15 @@ function remove(request: AiRequest) {
 </script>
 <template>
   <section aria-label="CustomAiSettings" class="space-y-5">
-    <h2 class="text-xl font-semibold">CustomAiSettings</h2>
-    <p>
+    <h2 v-if="!inSettings" class="text-xl font-semibold">CustomAiSettings</h2>
+    <p v-if="!inSettings">
       {{
         de
           ? 'Offline-Demo. Verwende nur erfundene Schlüssel. Die Demo sendet keine Daten und kostet nichts.'
           : 'Offline demo. Enter made-up keys only. No data leaves the demo and tests are free.'
       }}
     </p>
-    <div class="flex flex-wrap gap-3">
+    <div v-if="!inSettings" class="flex flex-wrap gap-3">
       <label
         >{{ de ? 'Sprache' : 'Language'
         }}<UiNativeSelect v-model="locale"
@@ -250,7 +255,9 @@ function remove(request: AiRequest) {
         {{ de ? 'Testergebnis zustellen' : 'Deliver test result' }}
       </UiButton>
     </div>
-    <p>{{ de ? 'Weitere Basisadresse' : 'Custom base address' }} · https://custom.example.com/v1</p>
+    <p v-if="!inSettings">
+      {{ de ? 'Weitere Basisadresse' : 'Custom base address' }} · https://custom.example.com/v1
+    </p>
     <p v-if="mode === 'local'">{{ local }}</p>
     <CustomAiSettings
       :settings="snapshot"
@@ -269,6 +276,6 @@ function remove(request: AiRequest) {
       @enable="enable"
       @disable="disable"
     />
-    <p class="[overflow-wrap:anywhere]" :data-actions="actions">{{ receipt }}</p>
+    <p v-if="!inSettings" class="[overflow-wrap:anywhere]" :data-actions="actions">{{ receipt }}</p>
   </section>
 </template>
