@@ -148,17 +148,21 @@ The panel emits `account` with the current account when its ID changes and with 
 
 While the first reads run, the panel announces progress. A failed read offers retry. A challenge keeps sign-in open until the user enters an authenticator or recovery code. A credential change can ask for fresh proof. Deletion always requires proof and confirmation. A successful request disables access and leaves cleanup pending. Copy recovery codes and new API keys before closing the dialog. If the account refresh fails, the dialog still shows the issued value. Close it and retry the refresh. If two identities have the same provider and email, compare their subject IDs before unlinking one. Compare key IDs before revoking a key with the same name and scope as another key.
 
-Supply `labels.editor` to enable the Profile section. Use [the English and German sets](../.playground/app/accounts/labels.ts) for the complete `ProfileLabels` keys. The panel emits `profile` with a `ProfileAccount` when the saved name or picture version changes for the same ID. Both events carry the optional `displayName`, `pictureUrl` and `pictureVersion` when available.
+Supply `labels.editor` to enable the Profile section. Use [the English and German sets](../.playground/app/accounts/labels.ts) for the complete `ProfileLabels` keys. The panel emits `profile` with a `ProfileAccount` when a saved name or the picture version changes for the same ID. Both events carry the optional `displayName`, `firstName`, `lastName`, `pictureUrl` and `pictureVersion` when available.
 
 During a provider return, `state.returning` stays true until completion or dismissal. The panel hides the profile editor and blocks profile changes during this time. A verified action sets `state.verified` and opens with empty fields. Hide verification choices, request any additional factor and wait for explicit submission. Use `dismiss` to discard the proof or close an error. Call `reload` on external session changes to discard pending state.
 
 ### Account controls
 
-`CustomAccountProfile` takes `email` when signed in and requires `pending`, `labels`, `locale` and `locales`. It emits `navigate`, `logout` and `locale`. It stores an explicit choice under `ui-locale`. Pass `accountId` for an avatar and optionally `displayName` and `pictureUrl`. The menu shows the full email once when the name is absent.
+`CustomAccountProfile` takes `email` when signed in and requires `pending`, `labels`, `locale` and `locales`. It emits `navigate`, `logout` and `locale`. It stores an explicit choice under `ui-locale`. Pass `accountId` for an avatar and optionally `displayName`, nullable `firstName` and `lastName`, and `pictureUrl`. The menu prefers the display name and falls back to the separate names joined with a space. It shows the full email once.
 
-`CustomProfileEditor` takes the signed-in `account`, the shared `state` from `useAccounts`, the editor `labels` and a translated `cancel` label. Key it by account ID. It calls `state.saveProfile` for each save. Clearing sends a null name. Choosing a picture lets the person pan and zoom locally. Only Save uploads the square.
+`CustomProfileEditor` takes the signed-in `account`, the shared `state` from `useAccounts`, the editor `labels` and a translated `cancel` label. Key it by account ID. It calls `state.saveProfile` for each save. Pass `labels.names` for the separate first and last name fields and their clear labels. Each field saves independently. Clearing sends null for that field. Choosing a picture lets the person pan and zoom locally. Only Save uploads the square.
 
 `CustomAccountActions` takes `commands`, `labels` and `pending`. It emits `choose` with an offered command. `CustomAccountForm` takes `command`, `state` and `labels` in a settings dialog or inline with the `inline` prop and emits `submit` with the fields and selected verification method. See [the panel](../app/components/custom/CustomAccounts.vue) for the bindings and [the demo](../.playground/app/accounts/DemoAccounts.vue) for two language sets.
+
+Pass `labels.manageProvider` to show trusted HTTPS links for linked provider accounts. Pass `labels.sessions` to add `CustomAccountSessions` for cookie sessions. It lists creation, last-use and expiry times in `locale`, marks the current session and loads additional pages on request. `CustomSettingsAccount` can render the same controls with `management="{ state, labels, locale }"`. Both compositions emit `logout-all` after a successful logout. See the [app integration](using-in-an-app.md#profile-names-providers-and-sessions) for cache cleanup.
+
+`CustomAccountProviders` displays linked identities and takes `unknownProvider` for identities without a provider name. Pass `manage` to label valid account links. `CustomProviderLogo` takes the optional provider `kind` and uses the same decorative icon in sign-in and link buttons.
 
 ## CustomAvatar
 

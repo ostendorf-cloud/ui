@@ -9,14 +9,14 @@ import {
   type AccountConfig,
   type Schema,
 } from './client'
-import { prepareProvider } from './provider'
+import { prepareProvider, providerAccountUrl } from './provider'
 import type {
   AccountActions,
   Command,
   Field,
   Snapshot,
   ProfileAccount,
-  ProfileChange,
+  ProfileSaveInput,
 } from './actions'
 
 export type Values = Partial<Record<Field, string>>
@@ -87,6 +87,8 @@ export function operations(
       email,
       displayName: display_name ?? undefined,
       pictureVersion: version ?? undefined,
+      ...(profile.first_name !== undefined && { firstName: profile.first_name }),
+      ...(profile.last_name !== undefined && { lastName: profile.last_name }),
     }
     const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
     if (!version || !uuid.test(version) || !uuid.test(id)) return account
@@ -115,11 +117,15 @@ export function operations(
     }
     return account
   }
-  async function saveProfile(change: ProfileChange) {
-    if ('name' in change)
-      return identity(
-        (await api.PUT(profilePath, { params, body: { display_name: change.name } })).data!,
-      )
+  async function saveProfile(change: ProfileSaveInput) {
+    if (!('picture' in change)) {
+      const body = {
+        display_name: change.name,
+        first_name: change.firstName,
+        last_name: change.lastName,
+      }
+      return identity((await api.PUT(profilePath, { params, body })).data!)
+    }
     if (!change.picture) return identity((await api.DELETE(picturePath, { params })).data!)
     return identity(
       (
@@ -167,7 +173,10 @@ export function operations(
         snapshot.methods = data!
         return data!.identities
       })
-      snapshot.methods!.identities.items = identities
+      snapshot.methods!.identities.items = identities.map(({ account_url, ...item }) => {
+        const url = providerAccountUrl(account_url)
+        return url ? { ...item, account_url: url } : item
+      })
       if (offered.passkey)
         snapshot.passkeys = await pages(
           async (cursor) =>
@@ -420,6 +429,15 @@ export function operations(
     load,
     async withdrawDeletion() {
       await api.DELETE(deletionPath, { params })
+    },
+    async sessions(cursor?: string) {
+      if (config.mobile) throw new AccountError(0, 'unsupported')
+      return (await api.GET('/v1/sessions', { params: { query: { cursor } } })).data!
+    },
+    async logoutAll() {
+      if (config.mobile) throw new AccountError(0, 'unsupported')
+      const { response } = await api.POST('/v1/sessions/logout-all', { params })
+      if (response.status !== 204) throw new AccountError(0)
     },
     run,
     verify,

@@ -26,6 +26,7 @@
 
 - The components of shadcn-vue come unmodified in `app/components/ui/` and update with the package.
 - The own components in `app/components/custom/` hold no text. You pass every label as a prop, so the app owns its language. The legal pages are the exception: they bring German and English text.
+- [Account controls](docs/using-in-an-app.md#profile-names-providers-and-sessions) support separate profile names, linked provider account links and browser session management with accounts-go v0.8.0. Apps opt in with translated labels.
 - [Shared parts of a site](docs/using-in-an-app.md#shared-parts-of-a-site) add the stored language, a start page, a header, a footer, and an imprint and a privacy page. Each one is optional.
 - Your app sets its brand by overriding the CSS variables of the tokens. It never edits a component.
 

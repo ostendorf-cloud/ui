@@ -88,9 +88,29 @@ Mount accounts-go v0.4.0 at a path on the app's HTTPS origin. For example, a mou
 
 For profile editing, pass the translated `labels.editor` group in every locale. Omit it to skip all profile requests. Use `account` for session changes and `profile` to refresh the same person's identity in the app. Clear the saved identity on sign-out. The profile read supplies the account ID and picture version. Keep the mounted path `/auth/v1/accounts/{account_id}/pictures/{picture_version}` on the same origin and send cookies so accounts-go can check access even on cache hits. With an injected `fetch`, the client reads the JPEG through that transport and supplies an in-memory data URL. Keep pictures out of persistent app storage.
 
-Names accept 1 to 100 Unicode code points after trimming and reject control characters. Use Clear to return to the full email. Choose a JPEG, PNG or static WebP up to 5 MiB, 8192 pixels per side and 16 million pixels overall. A JPEG can have up to 32 scans. The panel uploads the preview as a 256 by 256 JPEG with the current CSRF header.
+Names accept 1 to 100 Unicode code points after trimming and reject control characters. Use Clear to remove a saved name. Choose a JPEG, PNG or static WebP up to 5 MiB, 8192 pixels per side and 16 million pixels overall. A JPEG can have up to 32 scans. The panel uploads the preview as a 256 by 256 JPEG with the current CSRF header.
 
 For a separate layout, call `useAccounts(config, () => labels.value, () => actions.value)` once in setup and share the returned state in that app. It loads on mount. Bind `choices` to the action list, call `choose` with the selected command, then `submit` or `dismiss`. Use `reload` after an external session change. Password change, sign-out and accepted deletion clear the account. After a password reset, the panel reloads the session because the link can belong to another account. The lower-level `accountClient(config)` supplies typed HTTP operations without the panel's action guards.
+
+### Profile names, providers and sessions
+
+Use accounts-go v0.8.0 or later for these controls. For a display-name-only editor, keep your existing `labels.editor`. Add localized `labels.editor.names` to show separate first and last name inputs. The display name, joined first and last names, and full email are used in that order. The editor keeps each field independent. A call such as `state.saveProfile({ firstName: 'Ada', lastName: null })` saves the first name, clears the last name and preserves the display name.
+
+Set `labels.manageProvider` to a translated label such as `Manage {provider} account`. The app shows links from the signed-in account's linked identities when accounts-go supplies a valid HTTPS account destination. Local credential actions remain available alongside these links.
+
+Pass the translated `labels.sessions` group and the current locale to show the browser session list and its logout confirmation. Times use the browser's time zone. Share the same `useAccounts` state with `CustomSettingsAccount` through its `management` prop when you place the controls in a settings card. Render the controls in one place. Both compositions emit `logout-all` after the server ends all app sessions. Clear cached account-scoped data and update the app shell in the handler. For your own controls, `state.sessions.load()` reads one page at a time and `await state.logoutAll()` returns true on success.
+
+```vue
+<CustomSettingsAccount
+  :labels="settingsLabels"
+  :display-name="displayName"
+  :email="state.snapshot?.account?.email"
+  :management="{ state, labels: accountLabels, locale }"
+  @logout-all="clearAccountCache"
+/>
+```
+
+See the [English and German demo labels](../.playground/app/accounts/labels.ts) and the [German guide](de/kontoverwaltung.md).
 
 ### Account deletion
 

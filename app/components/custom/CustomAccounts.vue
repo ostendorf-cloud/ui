@@ -38,6 +38,7 @@ const emit = defineEmits<{
   locale: [code: string]
   account: [value?: ProfileAccount]
   profile: [value: ProfileAccount]
+  logoutAll: []
 }>()
 // In a hidden settings group the menu closes. The dialog returns with the group:
 // its fields are empty then, a one-time code or key is still there.
@@ -60,10 +61,16 @@ watch(
     else if (
       value &&
       (value.displayName !== previous?.displayName ||
+        value.firstName !== previous?.firstName ||
+        value.lastName !== previous?.lastName ||
         value.pictureVersion !== previous?.pictureVersion)
     )
       emit('profile', value)
   },
+)
+watch(
+  () => state.logoutAllCount,
+  () => emit('logoutAll'),
 )
 const oneTimeValue = computed(() => state.result.secret ?? state.result.codes?.join('\n'))
 const keys = computed(() =>
@@ -131,6 +138,8 @@ function logout() {
         :email="state.snapshot?.account?.email"
         :account-id="labels.editor ? state.snapshot?.account?.id : undefined"
         :display-name="state.snapshot?.account?.displayName"
+        :first-name="state.snapshot?.account?.firstName"
+        :last-name="state.snapshot?.account?.lastName"
         :picture-url="state.snapshot?.account?.pictureUrl"
         :pending="state.pending"
         :locale="locale"
@@ -185,15 +194,11 @@ function logout() {
         <p v-if="state.snapshot.methods.totp_enabled">
           {{ labels.remaining }} {{ state.snapshot.methods.recovery_codes_remaining }}
         </p>
-        <ul v-if="state.snapshot.methods.identities.items.length">
-          <li
-            v-for="(identity, i) in state.snapshot.methods.identities.items"
-            :key="i"
-            class="break-all"
-          >
-            {{ identity.provider?.display_name ?? labels.unknownProvider }} {{ identity.email }}
-          </li>
-        </ul>
+        <CustomAccountProviders
+          :identities="state.snapshot.methods.identities.items"
+          :unknown-provider="labels.unknownProvider"
+          :manage="labels.manageProvider"
+        />
         <p v-if="state.snapshot.offered.passkey && !state.snapshot.passkeys.length">
           {{ labels.emptyPasskeys }}
         </p>
@@ -203,6 +208,15 @@ function logout() {
         :labels="labels"
         :pending="state.pending"
         @choose="choose"
+      />
+      <CustomAccountSessions
+        v-if="
+          active && state.snapshot.account && !state.returning && state.sessions && labels.sessions
+        "
+        :key="state.snapshot.account.id"
+        :state="state"
+        :labels="labels.sessions"
+        :locale="locale"
       />
       <template v-if="keys.length">
         <h3 class="font-medium">{{ labels.apiKeys }}</h3>

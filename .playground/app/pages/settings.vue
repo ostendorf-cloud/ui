@@ -4,9 +4,11 @@ import { settingsLabels, type SettingsGroup } from '#ui/settings'
 import DemoAccounts from '../accounts/DemoAccounts.vue'
 import DemoAiSettings from '../ai-settings/DemoAiSettings.vue'
 import { useAccounts, accountDeletionLabels } from '#ui/accounts'
-import { english, german } from '../accounts/labels'
+import { profileName } from '#ui/accounts/actions'
+import { english, german, managementLabels } from '../accounts/labels'
 import { fixture } from '../accounts/fixture'
 const route = useRoute()
+const extendedAccount = route.query.account === 'sessions'
 const generalDeletion = ref(route.query.deletion === 'general')
 const locale = ref(route.query.lang === 'de-DE' ? 'de-DE' : 'en-US')
 const de = computed(() => locale.value === 'de-DE')
@@ -17,11 +19,15 @@ const locales = [
   { name: 'Deutsch', code: 'de-DE' },
 ]
 const accountLabels = computed(() => ({
-  ...(de.value ? german : english),
+  ...(extendedAccount ? managementLabels(locale.value) : de.value ? german : english),
   accountDeletion: accountDeletionLabels[de.value ? 'de-DE' : 'en-US'],
 }))
-const config = fixture('deleteMail', [])
+const config = fixture(extendedAccount ? 'sessions' : 'deleteMail', [])
 const account = useAccounts(config, () => accountLabels.value)
+const name = computed(() => {
+  const profile = account.snapshot?.account
+  return profile ? profileName(profile) : ''
+})
 const count = ref(Number(route.query.groups ?? 2))
 const state = ref('ready')
 const allowed = ref(true)
@@ -166,8 +172,17 @@ const names = computed(() => ({
         <CustomSettingsAccount
           v-else
           :labels="labels"
-          :display-name="identity === 'none' ? '' : 'Robin Example'"
-          :email="identity === 'both' ? 'robin@example.com' : undefined"
+          :management="
+            extendedAccount ? { state: account, labels: accountLabels, locale } : undefined
+          "
+          :display-name="extendedAccount ? name : identity === 'none' ? '' : 'Robin Example'"
+          :email="
+            extendedAccount
+              ? account.snapshot?.account?.email
+              : identity === 'both'
+                ? 'robin@example.com'
+                : undefined
+          "
           :description="
             identity === 'both'
               ? undefined

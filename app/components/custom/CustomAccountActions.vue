@@ -25,6 +25,7 @@ const passkey = computed(() => props.commands.find((c) => c.action === 'passkey'
       "
       @click="$emit('choose', command)"
     >
+      <CustomProviderLogo v-if="command.action === 'link_oidc'" :kind="command.kind" />
       {{ commandLabel(labels, command.action)
       }}<span v-if="command.detail" class="break-all">{{ command.detail }}</span>
     </UiButton>

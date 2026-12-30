@@ -1,17 +1,21 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import type { AccountLabels } from '#ui/accounts'
+import { profileName } from '#ui/accounts/actions'
 import { storeLocale } from '#ui/locale'
-defineProps<{
+const props = defineProps<{
   email?: string
   accountId?: string
   displayName?: string
+  firstName?: string | null
+  lastName?: string | null
   pictureUrl?: string
   labels: AccountLabels
   locale: string
   locales: { code: string; name: string }[]
   pending: boolean
 }>()
+const identity = computed(() => profileName(props))
 const emit = defineEmits<{ navigate: []; logout: []; locale: [value: string] }>()
 function choose(code: string) {
   storeLocale(code)
@@ -26,7 +30,7 @@ function choose(code: string) {
           ><CustomAvatar
             v-if="accountId"
             :account-id="accountId"
-            :identity="displayName || email"
+            :identity="identity || email"
             :picture-url="pictureUrl"
             decorative
           />{{ labels.profile }}</UiButton
@@ -34,7 +38,7 @@ function choose(code: string) {
       >
       <UiDropdownMenuContent align="start" class="max-w-64">
         <UiDropdownMenuLabel class="break-all whitespace-normal"
-          ><span v-if="displayName && displayName !== email" class="block">{{ displayName }}</span
+          ><span v-if="identity && identity !== email" class="block">{{ identity }}</span
           >{{ email }}</UiDropdownMenuLabel
         >
         <UiDropdownMenuItem @select="emit('navigate')">{{ labels.account }}</UiDropdownMenuItem>

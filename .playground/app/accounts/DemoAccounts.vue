@@ -11,7 +11,7 @@ import {
 } from '#ui/accounts'
 import { fixture } from './fixture'
 
-import { english, german } from './labels'
+import { english, german, managementLabels } from './labels'
 const locale = ref<string>(preferredLocale(['en-US', 'de-DE'], 'en-US'))
 const locales = [
   { code: 'en-US', name: 'English' },
@@ -66,11 +66,19 @@ const examples = [
 ]
 const redirectDeletion = ['deletion', 'waiting'].includes(sessionStorage.getItem('demo-flow') ?? '')
 const mode = ref('full')
+const extended = computed(() => mode.value.startsWith('sessions'))
+const logoutCompletions = ref(0)
 const saved = shallowRef<ProfileAccount>()
 const sessions = ref(0)
 const updates = ref(0)
 const revision = ref(0)
-const labels = computed(() => (locale.value.startsWith('de') ? german : english))
+const labels = computed(() =>
+  extended.value
+    ? managementLabels(locale.value)
+    : locale.value.startsWith('de')
+      ? german
+      : english,
+)
 function role(payload: unknown) {
   if (!payload || typeof payload !== 'object' || !('role' in payload)) return
   if (payload.role === 'admin') return 'Admin'
@@ -167,6 +175,11 @@ const panel = ref<HTMLElement>()
           'deleteBlocked',
           'legacyMail',
           ...examples,
+          'sessions',
+          'sessionsEmpty',
+          'sessionsRetry',
+          'sessionsInitialRetry',
+          'sessionsExpired',
           'profileRetry',
           'profileSlow',
           'legacy',
@@ -255,6 +268,7 @@ const panel = ref<HTMLElement>()
           updates++
         }
       "
+      @logout-all="logoutCompletions++"
       @locale="locale = $event"
       @navigate="panel?.scrollIntoView()"
     >
@@ -278,6 +292,7 @@ const panel = ref<HTMLElement>()
     <details>
       <summary>Demo requests</summary>
       <p>Sessions {{ sessions }} · Updates {{ updates }}</p>
+      <p v-if="extended">Logout completions {{ logoutCompletions }}</p>
       <ol>
         <li v-for="(request, i) in requests" :key="i">{{ request }}</li>
       </ol>

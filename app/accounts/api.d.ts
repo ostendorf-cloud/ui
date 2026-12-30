@@ -1,7 +1,71 @@
 // SPDX-License-Identifier: Apache-2.0
-// accounts-go v0.6.0 api/openapi.yaml, openapi-typescript 7.13.0 --default-non-nullable false without comments, binary images as Blob.
+// accounts-go v0.8.0 api/openapi.yaml, openapi-typescript 7.13.0 --default-non-nullable false without comments, binary images as Blob.
 
 export interface paths {
+  '/v1/mobile/authorizations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['AuthorizeMobile']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/mobile/tokens': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['ExchangeMobileCode']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/mobile/tokens/refresh': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['RefreshMobileSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/mobile/tokens/revoke': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['RevokeMobileSession']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/invitations': {
     parameters: {
       query?: never
@@ -489,7 +553,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    get?: never
+    get: operations['listSessions']
     put?: never
     post: operations['Login']
     delete?: never
@@ -509,6 +573,22 @@ export interface paths {
     put?: never
     post?: never
     delete: operations['Logout']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/sessions/logout-all': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['logoutAll']
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -760,6 +840,34 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    MobileAuthorization: {
+      response_type: 'code'
+      client_id: string
+      redirect_uri: string
+      state: string
+      code_challenge_method: 'S256'
+      code_challenge: string
+    }
+    MobileCallback: {
+      callback_url: string
+    }
+    MobileExchange: {
+      client_id: string
+      redirect_uri: string
+      code: string
+      code_verifier: string
+    }
+    MobileRefresh: {
+      client_id: string
+      refresh_token: string
+    }
+    MobilePair: {
+      token_type: 'Bearer'
+      access_token: string
+      refresh_token: string
+      access_expires_at: string
+      refresh_expires_at: string
+    }
     EmailLoginInput: {
       email: components['schemas']['Email']
       invited_signup?: components['schemas']['InvitedSignup']
@@ -826,6 +934,8 @@ export interface components {
       account_id: string
       email: string
       display_name: string | null
+      first_name?: string | null
+      last_name?: string | null
       picture_version: string | null
     }
     SignInProvider: {
@@ -842,7 +952,18 @@ export interface components {
       password_reset: boolean
       providers: components['schemas']['SignInProvider'][]
     }
+    SessionPage: {
+      items: components['schemas']['SessionInfo'][]
+      next_cursor: string
+    }
+    SessionInfo: {
+      created_at: string
+      last_used_at: string
+      expires_at: string
+      current: boolean
+    }
     LinkedIdentity: {
+      account_url?: string
       provider: components['schemas']['SignInProvider'] | null
       issuer?: string
       subject: string
@@ -983,11 +1104,12 @@ export interface components {
       recovery_code?: string
     }
     DeletionProof: {
+      expected_email_confirmation_required?: boolean
       challenge?: components['schemas']['ChallengeValue']
       current_password?: string
       totp_code?: components['schemas']['AuthenticatorCode']
       recovery_code?: string
-    }
+    } & (unknown | unknown)
     DeletionStatus: {
       email_confirmation_required: boolean
       pending: boolean
@@ -1065,6 +1187,7 @@ export interface components {
       status: number
       code:
         | 'invalid'
+        | 'invalid_grant'
         | 'unauthorized'
         | 'forbidden'
         | 'fresh_authentication_required'
@@ -1101,6 +1224,7 @@ export interface components {
     }
   }
   parameters: {
+    ProfileOrigin: string
     Origin: string
   }
   requestBodies: never
@@ -1109,6 +1233,138 @@ export interface components {
 }
 export type $defs = Record<string, never>
 export interface operations {
+  AuthorizeMobile: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MobileAuthorization']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Cache-Control'?: 'no-store'
+          'Referrer-Policy'?: 'no-referrer'
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MobileCallback']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  ExchangeMobileCode: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MobileExchange']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Cache-Control'?: 'no-store'
+          'Referrer-Policy'?: 'no-referrer'
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MobilePair']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  RefreshMobileSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MobileRefresh']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          'Cache-Control'?: 'no-store'
+          'Referrer-Policy'?: 'no-referrer'
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MobilePair']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  RevokeMobileSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MobileRefresh']
+      }
+    }
+    responses: {
+      204: {
+        headers: {
+          'Cache-Control'?: 'no-store'
+          'Referrer-Policy'?: 'no-referrer'
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      404: components['responses']['Error']
+      413: components['responses']['Error']
+      415: components['responses']['Error']
+      429: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
   ListInvitations: {
     parameters: {
       query?: {
@@ -1332,8 +1588,8 @@ export interface operations {
   SetDisplayName: {
     parameters: {
       query?: never
-      header: {
-        Origin: components['parameters']['Origin']
+      header?: {
+        Origin?: components['parameters']['ProfileOrigin']
       }
       path?: never
       cookie?: never
@@ -1341,7 +1597,9 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': {
-          display_name: string | null
+          first_name?: string | null
+          last_name?: string | null
+          display_name?: string | null
         }
       }
     }
@@ -1366,8 +1624,8 @@ export interface operations {
   PutPicture: {
     parameters: {
       query?: never
-      header: {
-        Origin: components['parameters']['Origin']
+      header?: {
+        Origin?: components['parameters']['ProfileOrigin']
       }
       path?: never
       cookie?: never
@@ -1400,8 +1658,8 @@ export interface operations {
   DeletePicture: {
     parameters: {
       query?: never
-      header: {
-        Origin: components['parameters']['Origin']
+      header?: {
+        Origin?: components['parameters']['ProfileOrigin']
       }
       path?: never
       cookie?: never
@@ -2219,6 +2477,33 @@ export interface operations {
       500: components['responses']['Error']
     }
   }
+  listSessions: {
+    parameters: {
+      query?: {
+        limit?: number
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          'Cache-Control'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SessionPage']
+        }
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
   Login: {
     parameters: {
       query?: never
@@ -2300,6 +2585,31 @@ export interface operations {
         }
         content?: never
       }
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  logoutAll: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          'Cache-Control'?: string
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
       401: components['responses']['Error']
       403: components['responses']['Error']
       500: components['responses']['Error']
