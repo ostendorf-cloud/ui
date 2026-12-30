@@ -309,6 +309,10 @@ A supplied `config.authorize(url)` takes precedence. The app owns navigation and
 
 Use [CustomAiSettings](custom-components.md#customaisettings) with a snapshot from your app. Authorize the person or organization on every request. Recheck edit rights, model eligibility, destination and budgets on the server. Send personal data only to local models or models in Germany. Verify the actual host, network address and processing location. A protocol or a preset cannot establish location.
 
+Pass `presentation` with a sentence explaining what AI does in the app. Supply readable model names, locations and receiver names. Write three short lists covering data sent, replaced before sending and never sent. Link to the full explanation in your app's documentation. Keep the selection-bound `disclosure` for the activation check. Its text appears in the confirmation for integrations that have yet to pass `presentation`.
+
+For multiple areas, pass display labels, current enabled states and any approval status the reader is allowed to see. Handle `area` with the original entry and the requested value. Check the target area and consent on the server before updating the snapshot. The switch and existing events apply to the current subject in the snapshot. The app enforces approval from every required member and invalidates consent after a model change.
+
 When own models are allowed, map ai-go 0.1.0 `Settings.Model` to `own` and `HasKey` to `hasKey`. Map `Provider` to `protocol` (`openai` or `claude`). Use the base URL, for example `https://north.example.com/v1`. The client appends `/chat/completions` or `/messages`. Require HTTPS by default. Allow local exceptions only where the backend supports them. Keep `policy.approve` local and restrict it to approved destinations. Never send credentials in the draft preview.
 
 When policy forbids own models, `Settings` returns empty settings even for an existing record. To keep Remove available, read the saved metadata separately on the server after checking access to the subject. Supply `own` with that metadata and the stored-key indicator. Set `policy.allowOwn` and `own.eligible` to false. Never return the key.

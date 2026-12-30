@@ -15,7 +15,7 @@ from pathlib import Path
 
 TOKENS = Path(__file__).resolve().parent.parent / "app" / "assets" / "css" / "tokens.css"
 # A token whose name starts with one of these has a `-foreground` partner that must contrast.
-PREFIXES = ["sign-in-", "severity-", "primary", "secondary"]
+PREFIXES = ["sign-in-", "severity-", "mark-", "primary", "secondary"]
 MINIMUM = 4.5
 MODES = {"light": ":root", "dark": ".dark"}
 
@@ -95,7 +95,11 @@ def check(css: str, prefixes: list[str] = PREFIXES) -> tuple[list[str], list[str
             if partner not in tokens:
                 failures.append(f"{mode}: --{name} has no --{partner}")
                 continue
-            ratio = contrast(tokens[name], tokens[partner])
+            foreground = tokens[partner]
+            alias = re.fullmatch(r"var\(--([\w-]+)\)", foreground)
+            if alias:
+                foreground = tokens[alias[1]]
+            ratio = contrast(tokens[name], foreground)
             ok = ratio >= MINIMUM
             lines.append(f"{mode:5} --{name:18} {ratio:5.2f}:1 {'ok' if ok else 'FAIL'}")
             if not ok:

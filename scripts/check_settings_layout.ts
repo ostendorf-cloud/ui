@@ -95,6 +95,19 @@ export async function checkSettingsLayout(page: Page, origin: string) {
           ).toBeVisible()
         } else {
           await expect(page.getByRole('switch', { name: 'Selected model' })).toBeChecked()
+          const groups = await page
+            .locator('[data-layout-frame="disclosure"]')
+            .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().left))
+          expect(groups).toHaveLength(3)
+          expect(new Set(groups).size).toBe(width === 390 ? 1 : 2)
+          if (width === 390) {
+            const test = page.getByRole('button', { name: 'Test selected model' })
+            await expect(test).toHaveCSS('font-size', '12px')
+            const button = (await test.boundingBox())!
+            const usage = (await page.getByText(/^Tokens today/).boundingBox())!
+            expect(button.x).toBeGreaterThanOrEqual(usage.x + usage.width)
+            closeTo(button.y + button.height / 2, usage.y + usage.height / 2, name)
+          }
         }
         expect(
           await page.locator('html').evaluate((el) => el.scrollWidth),

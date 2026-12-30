@@ -218,7 +218,7 @@ const names = computed(() => ({
       <template #security-options><DemoAccounts /></template>
       <template #models>
         <UiCard>
-          <UiCardContent class="max-w-3xl"><DemoAiSettings v-model="locale" /></UiCardContent>
+          <UiCardContent><DemoAiSettings v-model="locale" /></UiCardContent>
         </UiCard>
       </template>
       <template #export

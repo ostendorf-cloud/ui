@@ -117,3 +117,27 @@ export type AiLabels = Record<
   | 'updated',
   string
 >
+
+export interface AiPresentation {
+  /** A sentence describing what AI does in this app. */
+  purpose: string
+  modelHeading: string
+  connect: string
+  edit: string
+  models?: Partial<Record<'operator' | 'own', { name: string; location: string; receiver: string }>>
+  areas?: {
+    heading: string
+    onLabel?: string
+    offLabel?: string
+    entries: readonly { label: string; enabled: boolean; pending?: string }[]
+  }
+  sharing: {
+    heading: string
+    sent: { label: string; items: readonly string[] }
+    replaced: { label: string; items: readonly string[] }
+    never: { label: string; items: readonly string[] }
+    documentation: { href: string; label: string }
+  }
+  /** Short confirmation shown beside the receiver and location before enabling. */
+  consent: string
+}

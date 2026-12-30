@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { KeyRound, Sparkles } from '@lucide/vue'
 import { settingsActive } from '#ui/settings/panel'
 import {
   diagnostics,
@@ -8,6 +9,7 @@ import {
   type AiLabels,
   type AiModel,
   type AiPolicy,
+  type AiPresentation,
   type AiRequest,
   type AiSave,
   type AiSettings,
@@ -26,8 +28,10 @@ const props = defineProps<{
   draftDisclosure?: AiModel & { provider: string; data: string }
   usage?: AiUsage
   status?: AiStatus
+  presentation?: AiPresentation
 }>()
 const emit = defineEmits<{
+  area: [area: NonNullable<AiPresentation['areas']>['entries'][number], enabled: boolean]
   draft: [value: AiModel | undefined]
   test: [request: AiTest]
   save: [request: AiSave]
@@ -39,12 +43,19 @@ const uid = useId()
 const draft = reactive<AiModel>({ protocol: 'openai', endpoint: '', name: '' })
 const secret = ref('')
 const confirming = ref(false)
+const consentOpen = ref(false)
+const editorOpen = ref(false)
+const consentTarget = ref<{ subject: string; selection: string }>()
+const modelFocus = ref<HTMLElement>()
 const panelActive = inject(settingsActive, null)
 if (panelActive)
   watch(panelActive, (active) => {
-    if (!active) confirming.value = false
+    if (active) return
+    confirming.value = false
+    consentOpen.value = false
+    editorOpen.value = false
   })
-const operation = ref<{ id: string; changesModel: boolean }>()
+const operation = ref<{ id: string; kind: 'model' | 'draft' | 'selected' }>()
 const result = ref<AiStatus['result']>()
 const busy = computed(() => result.value === 'pending')
 const editable = computed(() => props.policy.edit && props.policy.allowOwn)
@@ -88,6 +99,15 @@ const validOwn = computed(
     allowed(own.value),
 )
 const selected = computed(() => (validOwn.value ? own.value : operator.value))
+const receiver = computed(() => {
+  if (!selected.value) return ''
+  return (
+    (selected.value === own.value
+      ? props.presentation?.models?.own
+      : props.presentation?.models?.operator
+    )?.receiver ?? selected.value.provider
+  )
+})
 const enabled = computed(() => !!selected.value && props.settings.consent === selected.value.id)
 const data = computed(() =>
   selected.value &&
@@ -140,11 +160,36 @@ watch(
       props.status?.result === 'updated' &&
       props.status.subject === props.settings.subject &&
       props.status.id === operation.value?.id
+    consentOpen.value = false
+    if (confirmed || !props.policy.edit) editorOpen.value = false
     reset(own.value)
     if (confirmed) result.value = 'updated'
   },
   { immediate: true },
 )
+watch(
+  () => props.settings.subject,
+  () => {
+    editorOpen.value = false
+  },
+)
+watch(editorOpen, (open) => {
+  if (!open && operation.value?.kind === 'draft') invalidate()
+  if (
+    open ||
+    (!secret.value &&
+      draft.endpoint === (own.value?.endpoint ?? '') &&
+      draft.name === (own.value?.name ?? '') &&
+      draft.protocol === (own.value?.protocol ?? 'openai'))
+  )
+    return
+  const pending = busy.value ? operation.value : undefined
+  reset(own.value)
+  if (pending) {
+    operation.value = pending
+    result.value = 'pending'
+  }
+})
 watch(
   [() => draft.protocol, () => draft.endpoint],
   () => {
@@ -175,7 +220,10 @@ watch(
       status.result === 'pending'
     )
       return
-    if (status.result === 'updated' && operation.value.changesModel) reset(own.value)
+    if (status.result === 'updated' && operation.value.kind === 'model') {
+      reset(own.value)
+      editorOpen.value = false
+    }
     result.value =
       status.result === 'updated' ||
       status.result === 'failed' ||
@@ -184,9 +232,9 @@ watch(
         : 'inconclusive'
   },
 )
-function start(changesModel = false) {
+function start(kind: 'model' | 'draft' | 'selected' = 'selected') {
   const id = crypto.randomUUID()
-  operation.value = { id, changesModel }
+  operation.value = { id, kind }
   result.value = 'pending'
   return { id, subject: props.settings.subject }
 }
@@ -195,7 +243,7 @@ function submit(test: boolean) {
   const entry: AiEntry = secret.value.trim()
     ? { ...draft, retain: false, key: secret.value }
     : { ...draft, retain: true }
-  const request = { ...start(!test), entry }
+  const request = { ...start(test ? 'draft' : 'model'), entry }
   if (test) emit('test', request)
   else emit('save', request)
 }
@@ -206,153 +254,373 @@ function testSelected() {
 function toggle() {
   if (!props.policy.edit || busy.value) return
   if (enabled.value) emit('disable', start())
-  else if (selected.value && data.value && !exhausted.value)
-    emit('enable', { ...start(), selection: selected.value.id })
+  else if (selected.value && data.value && receiver.value.trim() && !exhausted.value) {
+    consentTarget.value = { subject: props.settings.subject, selection: selected.value.id }
+    consentOpen.value = true
+  }
+}
+function enable() {
+  if (
+    !consentOpen.value ||
+    !props.policy.edit ||
+    busy.value ||
+    exhausted.value ||
+    enabled.value ||
+    !selected.value ||
+    consentTarget.value?.selection !== selected.value.id ||
+    consentTarget.value.subject !== props.settings.subject ||
+    !data.value ||
+    !receiver.value.trim()
+  )
+    return
+  consentOpen.value = false
+  emit('enable', { ...start(), selection: selected.value.id })
+}
+function closeEditor() {
+  editorOpen.value = false
+}
+function restoreConsentFocus(event: Event) {
+  event.preventDefault()
+  const toggle = document.getElementById(uid + 'switch')
+  if (toggle && !toggle.hasAttribute('disabled')) toggle.focus()
+  else modelFocus.value?.focus()
 }
 function remove() {
   if (!confirming.value || !props.policy.edit || !own.value || busy.value) return
   confirming.value = false
   secret.value = ''
-  emit('remove', start(true))
+  emit('remove', start('model'))
 }
 </script>
 <template>
-  <section class="space-y-5 [overflow-wrap:anywhere]" :aria-labelledby="uid" :lang="locale">
-    <header :class="{ 'pr-12': panelActive }">
-      <h2 :id="uid" class="text-xl font-semibold">{{ labels.title }}</h2>
-      <p>{{ labels[settings.kind] }} · {{ settings.displayName }}</p>
-      <p v-if="policy.edit" class="text-sm text-muted-foreground">{{ labels.editor }}</p>
-    </header>
-    <div class="grid gap-4 md:grid-cols-2">
-      <div class="space-y-2 rounded-lg border p-4">
-        <h3 class="font-semibold">{{ labels.operator }}</h3>
-        <p v-if="operator">
-          {{ operator.provider }} · {{ operator.country }} · {{ operator.name }}
-        </p>
-        <p v-else>{{ settings.operator ? labels.unavailable : labels.missing }}</p>
-      </div>
-      <div class="min-w-0 space-y-2 rounded-lg border p-4">
-        <h3 class="font-semibold">{{ labels.own }}</h3>
-        <template v-if="own">
-          <p>{{ own.provider }} · {{ own.country }} · {{ own.name }}</p>
-          <p class="text-sm">{{ labels[own.protocol] }} · {{ own.endpoint }}</p>
-          <p>{{ own.hasKey ? labels.stored : labels.absent }}</p>
-          <p v-if="policy.allowOwn && !validOwn">{{ labels.invalid }}</p>
-        </template>
-        <p v-else>{{ labels.empty }}</p>
-        <p v-if="!policy.allowOwn">{{ labels.forbidden }}</p>
-        <UiDialog v-if="own && policy.edit" v-model:open="confirming">
-          <UiDialogTrigger as-child>
-            <UiButton type="button" variant="outline" :disabled="busy">{{
-              labels.remove
-            }}</UiButton>
-          </UiDialogTrigger>
-          <CustomDialogContent :close-label="labels.close" class="[overflow-wrap:anywhere]">
-            <UiDialogTitle class="pr-8">{{ labels.confirm }}</UiDialogTitle>
-            <UiDialogDescription>
-              {{ own.name }} · {{ labels.fallback }} ·
-              {{ operator ? operator.provider + ' · ' + operator.name : labels.none }}
-            </UiDialogDescription>
-            <CustomDialogFooter :close-label="labels.cancel">
-              <UiButton type="button" variant="destructive" :disabled="busy" @click="remove">{{
-                labels.remove
-              }}</UiButton>
-            </CustomDialogFooter>
-          </CustomDialogContent>
-        </UiDialog>
-      </div>
-    </div>
-    <div class="space-y-2">
-      <div class="flex max-w-3xl items-center justify-between gap-4">
-        <div class="min-w-0">
-          <h3 :id="uid + 'current'" class="font-semibold">{{ labels.current }}</h3>
-          <div :id="uid + 'selection'" class="text-sm text-muted-foreground">
-            <p>{{ selected ? selected.provider + ' · ' + selected.name : labels.none }}</p>
-            <p v-if="selected">{{ data || labels.waiting }}</p>
-            <p v-if="!policy.edit">{{ labels.viewer }}</p>
-            <p v-else-if="busy">{{ labels.pending }}</p>
-            <p v-else-if="!enabled && exhausted">{{ labels.exhausted }}</p>
-          </div>
+  <section
+    class="grid min-w-0 max-w-6xl items-start gap-8 [overflow-wrap:anywhere] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+    :aria-labelledby="uid"
+    :lang="locale"
+  >
+    <div class="min-w-0 space-y-6" data-layout-frame="models">
+      <header
+        ref="modelFocus"
+        tabindex="-1"
+        class="flex items-center gap-3 rounded-lg border bg-card p-4"
+        :class="{ 'pr-14 xl:pr-4': panelActive }"
+      >
+        <CustomMark color-key="ai" tone="violet"><Sparkles class="size-5" /></CustomMark>
+        <div class="min-w-0 grow">
+          <h2 :id="uid" class="font-semibold">{{ labels.title }}</h2>
+          <p :id="uid + 'purpose'" class="text-sm text-muted-foreground">
+            {{ presentation?.purpose ?? labels.editor }}
+          </p>
+          <p v-if="!policy.edit" class="text-sm text-muted-foreground">{{ labels.viewer }}</p>
         </div>
         <UiSwitch
-          :aria-labelledby="uid + 'current'"
-          :aria-describedby="uid + 'selection'"
+          :id="uid + 'switch'"
+          :aria-label="labels.current"
+          :aria-describedby="uid + 'purpose'"
           :aria-busy="busy"
           :model-value="enabled"
-          :disabled="!policy.edit || busy || (!enabled && (!data || exhausted))"
+          :disabled="!policy.edit || busy || (!enabled && (!data || !receiver.trim() || exhausted))"
           @update:model-value="toggle"
         />
-      </div>
-      <p v-if="usage">
-        {{ labels.used }} · {{ format(usage.today) }} · {{ labels.limit }} ·
-        {{ usage.limit === null ? labels.unlimited : format(usage.limit) }}
+      </header>
+
+      <p v-if="!operator" class="text-sm text-muted-foreground">
+        {{ settings.operator ? labels.unavailable : labels.missing }}
       </p>
-      <UiAlert v-if="exhausted && (!policy.edit || enabled)"
-        ><UiAlertDescription>{{ labels.exhausted }}</UiAlertDescription></UiAlert
+      <p v-if="!policy.allowOwn" class="text-sm text-muted-foreground">{{ labels.forbidden }}</p>
+      <div v-if="operator || policy.allowOwn || (own && policy.edit)" class="space-y-3">
+        <h3 class="font-semibold">{{ presentation?.modelHeading ?? labels.current }}</h3>
+        <div class="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
+          <div
+            v-if="operator"
+            class="space-y-3 rounded-lg border bg-card p-4"
+            :class="{ 'border-primary': selected === operator }"
+          >
+            <div class="flex items-center gap-3">
+              <CustomMark
+                color-key="operator"
+                tone="green"
+                :initials="labels.operator.slice(0, 1)"
+              />
+              <div>
+                <h4 class="font-semibold">{{ labels.operator }}</h4>
+                <p class="text-sm text-muted-foreground">
+                  {{ presentation?.models?.operator?.name ?? operator.name }}
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                class="ml-auto size-5 shrink-0 rounded-full"
+                :class="
+                  selected === operator
+                    ? 'border-[5px] border-primary'
+                    : 'border-2 border-muted-foreground'
+                "
+              />
+              <span v-if="selected === operator" class="sr-only">{{ labels.current }}</span>
+            </div>
+            <UiBadge variant="outline" class="max-w-full whitespace-normal text-muted-foreground">{{
+              presentation?.models?.operator?.location ?? operator.country
+            }}</UiBadge>
+          </div>
+          <div
+            v-if="policy.allowOwn || (own && policy.edit)"
+            class="space-y-3 rounded-lg border bg-card p-4"
+            :class="{ 'border-primary': validOwn }"
+          >
+            <div class="flex items-center gap-3">
+              <CustomMark color-key="own" tone="slate"><KeyRound class="size-5" /></CustomMark>
+              <div>
+                <h4 class="font-semibold">{{ labels.own }}</h4>
+                <p class="text-sm text-muted-foreground">
+                  {{ own ? (presentation?.models?.own?.name ?? own.name) : labels.empty }}
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                class="ml-auto size-5 shrink-0 rounded-full"
+                :class="
+                  validOwn ? 'border-[5px] border-primary' : 'border-2 border-muted-foreground'
+                "
+              />
+              <span v-if="validOwn" class="sr-only">{{ labels.current }}</span>
+            </div>
+            <UiBadge
+              v-if="own"
+              variant="outline"
+              class="max-w-full whitespace-normal text-muted-foreground"
+              >{{ presentation?.models?.own?.location ?? own.country }}</UiBadge
+            >
+            <p v-if="editable && own && !validOwn" class="text-sm text-muted-foreground">
+              {{ labels.invalid }}
+            </p>
+
+            <CustomDetailPanel
+              v-if="editable || (own && policy.edit)"
+              v-model:open="editorOpen"
+              :title="editable ? labels.draft : labels.remove"
+              :close-label="labels.close"
+            >
+              <template #trigger>
+                <UiButton variant="outline" type="button" :disabled="busy && editorOpen">{{
+                  !editable
+                    ? labels.remove
+                    : own
+                      ? (presentation?.edit ?? labels.draft)
+                      : (presentation?.connect ?? labels.draft)
+                }}</UiButton>
+              </template>
+              <fieldset v-if="editable" :disabled="busy" class="min-w-0 space-y-4">
+                <p v-if="own" class="text-sm">{{ own.hasKey ? labels.stored : labels.absent }}</p>
+                <div class="flex flex-wrap gap-2">
+                  <UiButton
+                    v-for="p in presets.filter(allowed)"
+                    :key="p.protocol + p.endpoint + p.name"
+                    type="button"
+                    variant="outline"
+                    class="h-auto max-w-full whitespace-normal [overflow-wrap:anywhere]"
+                    @click="reset(p)"
+                    >{{ labels.preset }} · {{ p.name }}</UiButton
+                  >
+                </div>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div class="space-y-2">
+                    <UiLabel :for="uid + 'protocol'">{{ labels.protocol }}</UiLabel>
+                    <UiNativeSelect :id="uid + 'protocol'" v-model="draft.protocol">
+                      <option value="openai">{{ labels.openai }}</option>
+                      <option value="claude">{{ labels.claude }}</option>
+                    </UiNativeSelect>
+                  </div>
+                  <div class="space-y-2">
+                    <UiLabel :for="uid + 'endpoint'">{{ labels.endpoint }}</UiLabel>
+                    <UiInput
+                      :id="uid + 'endpoint'"
+                      v-model="draft.endpoint"
+                      autocomplete="off"
+                      type="url"
+                    />
+                    <p v-if="!allowed(draft)" class="text-sm">{{ labels.address }}</p>
+                  </div>
+                  <div class="space-y-2">
+                    <UiLabel :for="uid + 'name'">{{ labels.name }}</UiLabel>
+                    <UiInput :id="uid + 'name'" v-model="draft.name" autocomplete="off" />
+                  </div>
+                  <div class="space-y-2">
+                    <UiLabel :for="uid + 'key'">{{ labels.key }}</UiLabel>
+                    <UiInput
+                      :id="uid + 'key'"
+                      v-model="secret"
+                      type="password"
+                      autocomplete="new-password"
+                    />
+                    <p class="text-sm">{{ retain ? labels.retain : labels.required }}</p>
+                  </div>
+                </div>
+                <p v-if="draftInfo?.data && draftInfo.data !== labels.cost">{{ draftInfo.data }}</p>
+                <p class="text-sm text-muted-foreground">{{ labels.cost }}</p>
+                <div class="flex flex-wrap gap-2">
+                  <UiButton type="button" variant="outline" @click="closeEditor">{{
+                    labels.cancel
+                  }}</UiButton>
+                  <UiButton
+                    type="button"
+                    variant="secondary"
+                    :disabled="!valid || exhausted"
+                    @click="submit(true)"
+                    >{{ labels.test }}</UiButton
+                  >
+                  <UiButton type="button" :disabled="!valid" @click="submit(false)">{{
+                    labels.save
+                  }}</UiButton>
+                </div>
+              </fieldset>
+              <UiDialog v-if="own && policy.edit" v-model:open="confirming">
+                <UiDialogTrigger as-child>
+                  <UiButton type="button" variant="outline" :disabled="busy">{{
+                    labels.remove
+                  }}</UiButton>
+                </UiDialogTrigger>
+                <CustomDialogContent :close-label="labels.close" class="[overflow-wrap:anywhere]">
+                  <UiDialogTitle class="pr-8">{{ labels.confirm }}</UiDialogTitle>
+                  <UiDialogDescription
+                    >{{ presentation?.models?.own?.name ?? own.name }} · {{ labels.fallback }} ·
+                    {{
+                      operator
+                        ? (presentation?.models?.operator?.name ?? operator.name)
+                        : labels.none
+                    }}</UiDialogDescription
+                  >
+                  <CustomDialogFooter :close-label="labels.cancel">
+                    <UiButton
+                      type="button"
+                      variant="destructive"
+                      :disabled="busy"
+                      @click="remove"
+                      >{{ labels.remove }}</UiButton
+                    >
+                  </CustomDialogFooter>
+                </CustomDialogContent>
+              </UiDialog>
+              <p v-if="editorOpen" role="status" class="text-sm text-muted-foreground">
+                {{ result ? labels[result] : '' }}
+              </p>
+            </CustomDetailPanel>
+          </div>
+        </div>
+      </div>
+
+      <section
+        v-if="presentation?.areas && presentation.areas.entries.length > 1"
+        :aria-labelledby="uid + 'areas'"
+        class="space-y-3"
       >
-      <template v-if="policy.edit && selected">
-        <p class="text-sm text-muted-foreground">{{ labels.cost }}</p>
+        <h3 :id="uid + 'areas'" class="font-semibold">{{ presentation.areas.heading }}</h3>
+        <ul class="divide-y rounded-lg border bg-card">
+          <li
+            v-for="(area, index) in presentation.areas.entries"
+            :key="area.label"
+            class="flex items-center justify-between gap-3 p-4"
+          >
+            <div>
+              <p class="font-semibold">{{ area.label }}</p>
+              <p
+                v-if="area.pending"
+                :id="uid + 'pending' + index"
+                class="text-sm text-muted-foreground"
+              >
+                {{ area.pending }}
+              </p>
+            </div>
+            <UiSwitch
+              :aria-label="area.label"
+              :aria-describedby="area.pending ? uid + 'pending' + index : undefined"
+              :model-value="area.enabled"
+              :disabled="!policy.edit || busy || !!area.pending"
+              @update:model-value="emit('area', area, $event)"
+            />
+          </li>
+        </ul>
+      </section>
+      <p v-if="selected && !data" class="text-sm text-muted-foreground">{{ labels.waiting }}</p>
+      <p v-if="exhausted" class="text-sm text-muted-foreground">{{ labels.exhausted }}</p>
+    </div>
+
+    <div class="min-w-0 space-y-3">
+      <section v-if="presentation" :aria-labelledby="uid + 'sharing'" class="space-y-3">
+        <h3 :id="uid + 'sharing'" class="font-semibold">{{ presentation.sharing.heading }}</h3>
+        <div class="space-y-4 rounded-lg border bg-card p-4">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div
+              v-for="group in [
+                presentation.sharing.sent,
+                presentation.sharing.replaced,
+                presentation.sharing.never,
+              ]"
+              :key="group.label"
+              data-layout-frame="disclosure"
+            >
+              <h4
+                class="font-semibold"
+                :class="{
+                  'text-success': group === presentation.sharing.sent,
+                  'text-destructive': group === presentation.sharing.never,
+                }"
+              >
+                {{ group.label }}
+              </h4>
+              <ul class="mt-1 space-y-1 text-sm text-muted-foreground">
+                <li v-for="item in group.items" :key="item">{{ item }}</li>
+              </ul>
+            </div>
+          </div>
+          <a
+            :href="presentation.sharing.documentation.href"
+            class="text-sm underline underline-offset-4"
+            >{{ presentation.sharing.documentation.label }}</a
+          >
+        </div>
+      </section>
+      <div
+        v-if="usage || (policy.edit && selected)"
+        class="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground sm:gap-2 sm:text-sm"
+      >
+        <p v-if="usage">
+          {{ labels.used }} · {{ format(usage.today) }}
+          <span aria-hidden="true" class="sm:hidden">/</span>
+          <span class="sr-only sm:not-sr-only">· {{ labels.limit }} ·</span>
+          {{ usage.limit === null ? labels.unlimited : format(usage.limit) }}
+        </p>
         <UiButton
+          v-if="policy.edit && selected"
           type="button"
-          variant="outline"
+          variant="link"
+          class="px-0 text-xs sm:text-sm"
           :disabled="busy || exhausted"
+          :aria-description="labels.cost"
           @click="testSelected"
           >{{ labels.selected }}</UiButton
         >
-      </template>
+      </div>
+      <p v-if="!editorOpen" role="status" class="text-sm text-muted-foreground">
+        {{ result ? labels[result] : '' }}
+      </p>
     </div>
-    <fieldset v-if="editable" :disabled="busy" class="min-w-0 space-y-4 rounded-lg border p-4">
-      <legend class="px-1 font-semibold">{{ labels.draft }}</legend>
-      <div class="flex flex-wrap gap-2">
-        <UiButton
-          v-for="p in presets.filter(allowed)"
-          :key="p.protocol + p.endpoint + p.name"
-          type="button"
-          variant="outline"
-          class="h-auto max-w-full whitespace-normal [overflow-wrap:anywhere]"
-          @click="reset(p)"
-          >{{ labels.preset }} · {{ p.name }}</UiButton
+
+    <UiDialog v-model:open="consentOpen">
+      <CustomDialogContent :close-label="labels.close" @close-auto-focus="restoreConsentFocus">
+        <UiDialogTitle class="pr-8">{{ labels.enable }}</UiDialogTitle>
+        <UiDialogDescription
+          >{{ receiver }} ·
+          {{
+            (selected === own ? presentation?.models?.own : presentation?.models?.operator)
+              ?.location ?? selected?.country
+          }}</UiDialogDescription
         >
-      </div>
-      <div class="grid gap-4 md:grid-cols-2">
-        <div class="space-y-2">
-          <UiLabel :for="uid + 'protocol'">{{ labels.protocol }}</UiLabel>
-          <UiNativeSelect :id="uid + 'protocol'" v-model="draft.protocol">
-            <option value="openai">{{ labels.openai }}</option>
-            <option value="claude">{{ labels.claude }}</option>
-          </UiNativeSelect>
-        </div>
-        <div class="space-y-2">
-          <UiLabel :for="uid + 'endpoint'">{{ labels.endpoint }}</UiLabel>
-          <UiInput :id="uid + 'endpoint'" v-model="draft.endpoint" autocomplete="off" type="url" />
-          <p v-if="!allowed(draft)" class="text-sm">{{ labels.address }}</p>
-        </div>
-        <div class="space-y-2">
-          <UiLabel :for="uid + 'name'">{{ labels.name }}</UiLabel>
-          <UiInput :id="uid + 'name'" v-model="draft.name" autocomplete="off" />
-        </div>
-        <div class="space-y-2">
-          <UiLabel :for="uid + 'key'">{{ labels.key }}</UiLabel>
-          <UiInput :id="uid + 'key'" v-model="secret" type="password" autocomplete="new-password" />
-          <p class="text-sm">{{ retain ? labels.retain : labels.required }}</p>
-        </div>
-      </div>
-      <p v-if="draftInfo">{{ draftInfo.provider }} · {{ draftInfo.data }}</p>
-      <p class="text-sm text-muted-foreground">{{ labels.cost }}</p>
-      <div class="flex flex-wrap gap-2">
-        <UiButton type="button" variant="outline" @click="reset(own)">{{ labels.cancel }}</UiButton>
-        <UiButton
-          type="button"
-          variant="secondary"
-          :disabled="!valid || exhausted"
-          @click="submit(true)"
-          >{{ labels.test }}</UiButton
-        >
-        <UiButton type="button" :disabled="!valid" @click="submit(false)">{{
-          labels.save
-        }}</UiButton>
-      </div>
-    </fieldset>
-    <p role="status" aria-live="polite">{{ result ? labels[result] : '' }}</p>
+        <p class="text-sm">{{ presentation?.consent ?? data }}</p>
+        <CustomDialogFooter :close-label="labels.cancel">
+          <UiButton type="button" @click="enable">{{ labels.enable }}</UiButton>
+        </CustomDialogFooter>
+      </CustomDialogContent>
+    </UiDialog>
   </section>
 </template>

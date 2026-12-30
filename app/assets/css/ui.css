@@ -50,6 +50,16 @@
   --color-severity-medium-foreground: var(--severity-medium-foreground);
   --color-severity-low: var(--severity-low);
   --color-severity-low-foreground: var(--severity-low-foreground);
+  --color-mark-blue: var(--mark-blue);
+  --color-mark-teal: var(--mark-teal);
+  --color-mark-violet: var(--mark-violet);
+  --color-mark-amber: var(--mark-amber);
+  --color-success: var(--success);
+  --color-mark-green: var(--mark-green);
+  --color-mark-red: var(--mark-red);
+  --color-mark-slate: var(--mark-slate);
+  --color-mark-indigo: var(--mark-indigo);
+  --color-mark-foreground: var(--mark-foreground);
   --color-severity-none: var(--severity-none);
   --color-severity-none-foreground: var(--severity-none-foreground);
   --color-border: var(--border);

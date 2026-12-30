@@ -146,6 +146,7 @@ const messages = ['One', 'Two', 'Three']
         >
       </div>
     </div>
+    <NuxtLink to="/app-parts" class="underline">App layout components</NuxtLink>
     <DemoAiSettings />
     <p class="max-w-prose text-muted-foreground">
       Own components of the library. None holds a text of its own: every label is a prop. The

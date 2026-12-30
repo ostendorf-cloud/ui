@@ -8,6 +8,7 @@ import { checkCustomPageFrames, checkPageFrames } from './check_page_frames.ts'
 import { checkSettings } from './check_settings.ts'
 import { origin, paths, serve } from './playground.ts'
 import { checkSettingsLayout } from './check_settings_layout.ts'
+import { checkAppParts } from './check_app_parts.ts'
 import { checkAiSettings } from './check_ai_settings.ts'
 import {
   checkInvitations,
@@ -166,6 +167,7 @@ try {
         await checkSettingsAccountManagement(page, origin)
         await checkSettingsLayout(page, origin)
       }
+      if (path === '/app-parts') await checkAppParts(page)
       if (path === '/page-frames') await checkPageFrames(page, origin)
       if (path === '/custom') {
         await checkCustomPageFrames(page)
