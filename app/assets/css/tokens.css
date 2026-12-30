@@ -54,14 +54,23 @@
   --severity-none: oklch(0.5 0.01 260);
   --severity-none-foreground: oklch(0.985 0 0);
 
-  --mark-blue: oklch(0.44 0.1 255);
+  --success: oklch(0.43 0.12 155);
+  --mark-blue: oklch(0.45 0.15 255);
   --mark-blue-foreground: var(--mark-foreground);
-  --mark-teal: oklch(0.44 0.1 165);
+  --mark-teal: oklch(0.46 0.1 184);
   --mark-teal-foreground: var(--mark-foreground);
-  --mark-violet: oklch(0.44 0.1 300);
+  --mark-violet: oklch(0.45 0.15 300);
   --mark-violet-foreground: var(--mark-foreground);
-  --mark-amber: oklch(0.44 0.1 65);
+  --mark-amber: oklch(0.47 0.12 65);
   --mark-amber-foreground: var(--mark-foreground);
+  --mark-green: oklch(0.46 0.12 150);
+  --mark-green-foreground: var(--mark-foreground);
+  --mark-red: oklch(0.46 0.18 28);
+  --mark-red-foreground: var(--mark-foreground);
+  --mark-slate: oklch(0.43 0.04 255);
+  --mark-slate-foreground: var(--mark-foreground);
+  --mark-indigo: oklch(0.42 0.16 275);
+  --mark-indigo-foreground: var(--mark-foreground);
   --mark-foreground: oklch(0.985 0 0);
 
   --border: oklch(0.915 0.004 260);
@@ -124,15 +133,24 @@
   --severity-none: oklch(0.72 0.01 260);
   --severity-none-foreground: oklch(0.17 0.01 260);
 
-  --mark-blue: oklch(0.75 0.1 255);
+  --success: oklch(0.78 0.12 155);
+  --mark-blue: oklch(0.45 0.15 255);
   --mark-blue-foreground: var(--mark-foreground);
-  --mark-teal: oklch(0.75 0.1 165);
+  --mark-teal: oklch(0.46 0.1 184);
   --mark-teal-foreground: var(--mark-foreground);
-  --mark-violet: oklch(0.75 0.1 300);
+  --mark-violet: oklch(0.45 0.15 300);
   --mark-violet-foreground: var(--mark-foreground);
-  --mark-amber: oklch(0.75 0.1 65);
+  --mark-amber: oklch(0.47 0.12 65);
   --mark-amber-foreground: var(--mark-foreground);
-  --mark-foreground: oklch(0.17 0 0);
+  --mark-green: oklch(0.46 0.12 150);
+  --mark-green-foreground: var(--mark-foreground);
+  --mark-red: oklch(0.46 0.18 28);
+  --mark-red-foreground: var(--mark-foreground);
+  --mark-slate: oklch(0.43 0.04 255);
+  --mark-slate-foreground: var(--mark-foreground);
+  --mark-indigo: oklch(0.42 0.16 275);
+  --mark-indigo-foreground: var(--mark-foreground);
+  --mark-foreground: oklch(0.985 0 0);
 
   --border: oklch(0.3 0.006 260);
   --input: oklch(0.56 0.01 260);

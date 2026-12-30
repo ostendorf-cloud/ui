@@ -60,13 +60,16 @@ async function setOpen(next: boolean) {
     <CustomSheetContent
       :close-label="closeLabel"
       :aria-describedby="description ? undefined : null"
-      class="w-full overflow-y-auto p-5 motion-reduce:animate-none! motion-reduce:transition-none md:w-[32rem] md:max-w-[32rem]"
+      class="w-full overflow-y-auto bg-card text-card-foreground p-6 motion-reduce:animate-none! motion-reduce:transition-none md:w-[35rem] md:max-w-[35rem]"
       @close-auto-focus="restoreFocus"
     >
-      <UiSheetHeader class="p-0 pr-10 text-left">
-        <UiSheetTitle>{{ title }}</UiSheetTitle>
-        <UiSheetDescription v-if="description">{{ description }}</UiSheetDescription>
-      </UiSheetHeader>
+      <UiSheetHeader class="flex-row items-center gap-3 p-0 pr-10 text-left">
+        <slot name="mark" />
+        <div class="min-w-0 [overflow-wrap:anywhere]">
+          <UiSheetTitle class="text-lg font-semibold">{{ title }}</UiSheetTitle>
+          <UiSheetDescription v-if="description">{{ description }}</UiSheetDescription>
+        </div></UiSheetHeader
+      >
       <div class="min-w-0 space-y-4"><slot :close="() => setOpen(false)" /></div>
     </CustomSheetContent>
   </UiSheet>

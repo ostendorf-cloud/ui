@@ -19,16 +19,17 @@ See the [playground examples](../.playground/app/SelectExamples.vue).
 
 Open the [app parts playground](../.playground/app/pages/app-parts.vue) to try the components together.
 
-| Component              | Use                                                                                                                                                                                                                                     |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CustomMark`           | Pass a stable `colorKey`, plus `logo`, `initials` or an icon in the default slot. Set `tone` to blue, teal, violet or amber to override the palette choice. The adjacent heading names the item.                                        |
-| `CustomFigureStrip`    | Pass `figures` with `label`, formatted `value` and optional `detail`. The first four appear.                                                                                                                                            |
-| `CustomDetailRow`      | Pass `title`, optional `subtitle`, `columns` with label and value, `amount` and `state`. Use the `mark` slot for its mark, and `decision` for independent actions. Listen for `open` or place the row in a detail panel's trigger slot. |
-| `CustomConnectionTile` | Pass `title`, `state` and optional `lastSync` as display text. Use the `mark` slot and handle `open`.                                                                                                                                   |
-| `CustomAddTile`        | Pass `title` and optional `description`. Handle `open` and use the `mark` slot to replace the plus icon.                                                                                                                                |
-| `CustomChoiceTiles`    | Bind the chosen value with `v-model`. Pass a group `label` and `choices` with value, label, optional description and disabled state. The `mark` and `actions` slots receive the value.                                                  |
-| `CustomDetailPanel`    | Pass `title`, `closeLabel` and optional `description`. Put the control that opens it in `trigger`. The default slot receives a `close` function.                                                                                        |
-| `CustomListMenu`       | Pass `label`, `groups` with key, label and labeled options, and a `selection` keyed by group. Apply the key and value from `select`.                                                                                                    |
+| Component              | Use                                                                                                                                                                                                                                                 |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CustomMark`           | Pass a stable `colorKey`, plus `logo`, `initials` or an icon in the default slot. Set `tone` to blue, teal, violet, amber, green, red, slate or indigo to override the palette choice. The adjacent heading names the item.                         |
+| `CustomFigureStrip`    | Pass `figures` with `label`, formatted `value` and optional `detail`. The first four share one card. Set `tone` to `income` for a green value.                                                                                                      |
+| `CustomDetailList`     | Wrap rows with the same columns in one card to align them.                                                                                                                                                                                          |
+| `CustomDetailRow`      | Pass `title`, optional `subtitle`, `columns` with label and value, `amount` and `state`. Use the `mark` slot for its mark, and `decision` for independent actions. Listen for `open` or place the row in a detail panel's trigger slot.             |
+| `CustomConnectionTile` | Pass `title`, `state` and optional `access`, `accounts` and `lastSync` as display text. Set `tone` to `success` or `destructive`. Pass an `action` label to replace the arrow and handle the `action` event. Use the `mark` slot and handle `open`. |
+| `CustomAddTile`        | Pass `title` and optional `description`. Handle `open` and use the `mark` slot to replace the plus icon.                                                                                                                                            |
+| `CustomChoiceTiles`    | Bind the chosen value with `v-model`. Pass a group `label` and `choices` with value, label, optional description and disabled state. The `mark` and `actions` slots receive the value.                                                              |
+| `CustomDetailPanel`    | Pass `title`, `closeLabel` and optional `description`. Use the `mark` slot for the header. Put the control that opens it in `trigger`. The default slot receives a `close` function.                                                                |
+| `CustomListMenu`       | Pass `label`, `groups` with key, label and labeled options, and a `selection` keyed by group. Apply the key and value from `select`.                                                                                                                |
 
 For a shareable detail panel, set `address` to a query key and a public value for the item. Opening adds a history entry. Closing goes back to the previous list when opened there, or removes the query value when opened from a direct link. For a panel without an address, bind `v-model:open` if you need to close it from app code.
 
@@ -56,6 +57,7 @@ The switch reflects the saved selection and consent, including when a request fa
   :presentation="presentation"
   :usage="usage"
   :status="status"
+  @area="changeArea"
   @draft="describeDraft"
   @test="probe"
   @save="save"
@@ -76,6 +78,8 @@ The switch reflects the saved selection and consent, including when a request fa
 | `presentation`     | Optional `AiPresentation` with the purpose, display names, processing locations, receivers, area status, short disclosure lists and documentation link.                                                             |
 | `usage`            | Optional `AiUsage` with today's tokens and daily limit.                                                                                                                                                             |
 | `status`           | Optional `AiStatus`. Return a new object with the request ID, subject and result for each transition.                                                                                                               |
+
+The `area` event carries the supplied area entry and the requested boolean. The switch reflects the entry until the app updates it. Pending approval disables that switch.
 
 The `draft` event carries an approved model without credentials or `undefined` to clear the preview. All actions include `id` and `subject`. Both `save` and draft `test` carry an `entry` with either `retain: true` or `retain: false` and a replacement key. A saved `test` and `enable` carry the selection ID instead. The `disable` and `remove` events need only the request identifiers.
 

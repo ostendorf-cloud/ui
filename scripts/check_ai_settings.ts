@@ -193,13 +193,25 @@ export async function checkAiSettings(page: Page) {
     const area = (label: string) => panel.getByRole('listitem').filter({ hasText: label })
     const personal = area(en ? 'Personal area' : 'Persönlicher Bereich')
     const household = area(en ? 'Household' : 'Haushalt')
-    const off = en ? 'Off' : 'Aus'
-    const on = en ? 'On' : 'An'
+    const personalSwitch = personal.getByRole('switch', {
+      name: en ? 'Personal area' : 'Persönlicher Bereich',
+    })
+    const householdSwitch = household.getByRole('switch', { name: en ? 'Household' : 'Haushalt' })
     await toggle.click()
     await consent.getByRole('button', { name: l.enable }).click()
     await expect(toggle).toBeChecked()
-    await expect(personal).toContainText(off)
-    await expect(household).toContainText(on)
+    await expect(personalSwitch).not.toBeChecked()
+    await expect(householdSwitch).toBeChecked()
+    await householdSwitch.press('Space')
+    await expect(householdSwitch).not.toBeChecked()
+    await expect(toggle).toBeChecked()
+    await setScenario('operator')
+    await expect(householdSwitch).toBeDisabled()
+    await expect(household).toContainText('Kim')
+    await expect(personalSwitch).toBeChecked()
+    await personalSwitch.click()
+    await expect(personalSwitch).not.toBeChecked()
+    await expect(householdSwitch).not.toBeChecked()
 
     for (const [scenario, checked] of [
       ['viewer', true],
@@ -222,11 +234,11 @@ export async function checkAiSettings(page: Page) {
     await setScenario('invalid')
     await expect(panel).toContainText(l.invalid)
     await expect(toggle).not.toBeChecked()
-    await expect(personal).toContainText(off)
+    await expect(personalSwitch).not.toBeChecked()
     await setScenario('forbidden')
     await expect(panel).toContainText(l.forbidden)
     await expect(toggle).not.toBeChecked()
-    await expect(personal).toContainText(off)
+    await expect(personalSwitch).not.toBeChecked()
     await expect(launch).toHaveCount(0)
     await panel.getByRole('button', { name: l.remove }).click()
     const removal = page.getByRole('dialog', { name: l.remove, exact: true })

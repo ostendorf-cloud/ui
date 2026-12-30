@@ -31,6 +31,7 @@ const props = defineProps<{
   presentation?: AiPresentation
 }>()
 const emit = defineEmits<{
+  area: [area: NonNullable<AiPresentation['areas']>['entries'][number], enabled: boolean]
   draft: [value: AiModel | undefined]
   test: [request: AiTest]
   save: [request: AiSave]
@@ -293,7 +294,7 @@ function remove() {
 </script>
 <template>
   <section
-    class="grid min-w-0 items-start gap-6 [overflow-wrap:anywhere] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+    class="grid min-w-0 items-start gap-8 [overflow-wrap:anywhere] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
     :aria-labelledby="uid"
     :lang="locale"
   >
@@ -302,9 +303,9 @@ function remove() {
         ref="modelFocus"
         tabindex="-1"
         class="flex items-center gap-3 rounded-lg border bg-card p-4"
-        :class="{ 'mr-10': panelActive }"
+        :class="{ 'pr-14 xl:pr-4': panelActive }"
       >
-        <CustomMark color-key="ai"><Sparkles class="size-5" /></CustomMark>
+        <CustomMark color-key="ai" tone="violet"><Sparkles class="size-5" /></CustomMark>
         <div class="min-w-0 grow">
           <h2 :id="uid" class="font-semibold">{{ labels.title }}</h2>
           <p :id="uid + 'purpose'" class="text-sm text-muted-foreground">
@@ -336,18 +337,31 @@ function remove() {
             :class="{ 'border-primary': selected === operator }"
           >
             <div class="flex items-center gap-3">
-              <CustomMark color-key="operator" :initials="labels.operator.slice(0, 1)" />
+              <CustomMark
+                color-key="operator"
+                tone="green"
+                :initials="labels.operator.slice(0, 1)"
+              />
               <div>
                 <h4 class="font-semibold">{{ labels.operator }}</h4>
                 <p class="text-sm text-muted-foreground">
                   {{ presentation?.models?.operator?.name ?? operator.name }}
                 </p>
               </div>
+              <span
+                aria-hidden="true"
+                class="ml-auto size-5 shrink-0 rounded-full"
+                :class="
+                  selected === operator
+                    ? 'border-[5px] border-primary'
+                    : 'border-2 border-muted-foreground'
+                "
+              />
+              <span v-if="selected === operator" class="sr-only">{{ labels.current }}</span>
             </div>
-            <p class="text-sm text-muted-foreground">
-              {{ presentation?.models?.operator?.location ?? operator.country }}
-            </p>
-            <UiBadge v-if="selected === operator" variant="secondary">{{ labels.current }}</UiBadge>
+            <UiBadge variant="outline" class="max-w-full whitespace-normal text-muted-foreground">{{
+              presentation?.models?.operator?.location ?? operator.country
+            }}</UiBadge>
           </div>
           <div
             v-if="policy.allowOwn || (own && policy.edit)"
@@ -355,21 +369,32 @@ function remove() {
             :class="{ 'border-primary': validOwn }"
           >
             <div class="flex items-center gap-3">
-              <CustomMark color-key="own"><KeyRound class="size-5" /></CustomMark>
+              <CustomMark color-key="own" tone="slate"><KeyRound class="size-5" /></CustomMark>
               <div>
                 <h4 class="font-semibold">{{ labels.own }}</h4>
                 <p class="text-sm text-muted-foreground">
                   {{ own ? (presentation?.models?.own?.name ?? own.name) : labels.empty }}
                 </p>
               </div>
+              <span
+                aria-hidden="true"
+                class="ml-auto size-5 shrink-0 rounded-full"
+                :class="
+                  validOwn ? 'border-[5px] border-primary' : 'border-2 border-muted-foreground'
+                "
+              />
+              <span v-if="validOwn" class="sr-only">{{ labels.current }}</span>
             </div>
-            <p v-if="own" class="text-sm text-muted-foreground">
-              {{ presentation?.models?.own?.location ?? own.country }}
-            </p>
+            <UiBadge
+              v-if="own"
+              variant="outline"
+              class="max-w-full whitespace-normal text-muted-foreground"
+              >{{ presentation?.models?.own?.location ?? own.country }}</UiBadge
+            >
             <p v-if="editable && own && !validOwn" class="text-sm text-muted-foreground">
               {{ labels.invalid }}
             </p>
-            <UiBadge v-if="validOwn" variant="secondary">{{ labels.current }}</UiBadge>
+
             <CustomDetailPanel
               v-if="editable || (own && policy.edit)"
               v-model:open="editorOpen"
@@ -492,19 +517,27 @@ function remove() {
         <h3 :id="uid + 'areas'" class="font-semibold">{{ presentation.areas.heading }}</h3>
         <ul class="divide-y rounded-lg border bg-card">
           <li
-            v-for="area in presentation.areas.entries"
+            v-for="(area, index) in presentation.areas.entries"
             :key="area.label"
             class="flex items-center justify-between gap-3 p-4"
           >
             <div>
-              <p class="font-medium">{{ area.label }}</p>
-              <p v-if="area.pending" class="text-sm text-muted-foreground">{{ area.pending }}</p>
+              <p class="font-semibold">{{ area.label }}</p>
+              <p
+                v-if="area.pending"
+                :id="uid + 'pending' + index"
+                class="text-sm text-muted-foreground"
+              >
+                {{ area.pending }}
+              </p>
             </div>
-            <UiBadge :variant="area.enabled ? 'default' : 'secondary'">{{
-              area.enabled
-                ? (presentation.areas.onLabel ?? labels.on)
-                : (presentation.areas.offLabel ?? labels.off)
-            }}</UiBadge>
+            <UiSwitch
+              :aria-label="area.label"
+              :aria-describedby="area.pending ? uid + 'pending' + index : undefined"
+              :model-value="area.enabled"
+              :disabled="!policy.edit || busy || !!area.pending"
+              @update:model-value="emit('area', area, $event)"
+            />
           </li>
         </ul>
       </section>
@@ -525,7 +558,15 @@ function remove() {
               ]"
               :key="group.label"
             >
-              <h4 class="font-medium">{{ group.label }}</h4>
+              <h4
+                class="font-semibold"
+                :class="{
+                  'text-success': group === presentation.sharing.sent,
+                  'text-destructive': group === presentation.sharing.never,
+                }"
+              >
+                {{ group.label }}
+              </h4>
               <ul class="mt-1 space-y-1 text-sm text-muted-foreground">
                 <li v-for="item in group.items" :key="item">{{ item }}</li>
               </ul>

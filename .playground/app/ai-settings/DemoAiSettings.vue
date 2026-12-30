@@ -58,10 +58,12 @@ const draft = ref<AiModel>()
 const status = ref<AiStatus>()
 const receipt = ref('')
 const actions = ref(0)
+const areaStates = reactive(new Map<string, boolean>())
 let revision = 0
 watch(
   mode,
   (value) => {
+    areaStates.clear()
     const org = value === 'organization' || viewer.value
     const empty = [
       'operator',
@@ -140,6 +142,7 @@ const selection = computed(() => {
   return operator?.eligible ? operator.id : undefined
 })
 const enabled = computed(() => !!selection.value && settings.value.consent === selection.value)
+watch([selection, enabled], () => areaStates.clear())
 const organization = computed(() => settings.value.kind === 'organization')
 const disclosure = computed(() => ({
   selection: mode.value === 'mismatch' ? 'old' : (selection.value ?? ''),
@@ -187,13 +190,13 @@ const presentation = computed<AiPresentation>(() => ({
     entries: [
       {
         label: de.value ? 'Persönlicher Bereich' : 'Personal area',
-        enabled: !organization.value && enabled.value,
+        enabled: areaStates.get('personal') ?? (!organization.value && enabled.value),
       },
       ...(!viewer.value
         ? [
             {
               label: de.value ? 'Haushalt' : 'Household',
-              enabled: organization.value && enabled.value,
+              enabled: areaStates.get('household') ?? (organization.value && enabled.value),
               pending: organization.value
                 ? undefined
                 : de.value
@@ -357,6 +360,10 @@ function remove(request: AiRequest) {
       :draft-disclosure="draftDisclosure"
       :status="status"
       :presentation="presentation"
+      @area="
+        (area, value) =>
+          areaStates.set(area === presentation.areas?.entries[0] ? 'personal' : 'household', value)
+      "
       @draft="draft = $event"
       @test="test"
       @save="save"

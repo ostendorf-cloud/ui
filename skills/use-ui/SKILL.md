@@ -35,7 +35,7 @@ license: Apache-2.0
 
 ## Language models
 
-- Connect [CustomAiSettings](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#language-model-settings) to protected draft tests.
+- Connect [CustomAiSettings](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#language-model-settings) to protected draft tests. Handle `area` with the supplied entry and requested value.
 - Supply short disclosure lists, readable receiver names and a documentation link through `presentation`.
 - Bind consent to the saved destination.
 - Enforce roles, location and budgets server-side.
