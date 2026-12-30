@@ -36,6 +36,12 @@ function changesState(left, right) {
   return opposite.get(first) === second || opposite.get(second) === first
 }
 
+function labelExpressions(element) {
+  return element.children.flatMap((child) =>
+    child.type === 'VElement' ? labelExpressions(child) : [child.expression],
+  )
+}
+
 function branchText(element) {
   return element.children
     .map((child) => (child.type === 'VText' ? child.value : label(child.expression)))
@@ -64,7 +70,7 @@ export const settingButton = {
             toggles.has(node?.name) ||
             (node?.type === 'CallExpression' && check(node.arguments[0]))
           const expressions = [
-            ...element.children.map((child) => child.expression),
+            ...labelExpressions(element),
             ...element.startTag.attributes
               .filter((attr) => ['aria-label', 'title'].includes(attr.key.argument?.name))
               .map((attr) => attr.value?.expression),

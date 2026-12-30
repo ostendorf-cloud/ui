@@ -132,16 +132,16 @@ export async function checkPageFrames(page: Page, origin: string) {
         path: join(pictures, `settings-${width}-${theme}.png`),
         fullPage: true,
       })
+      await workspace.focus()
+      await page.keyboard.press('Tab')
+      const team = nav.getByRole('link', { name: 'Team' })
+      await expect(team).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(team).toHaveAttribute('aria-current', 'page')
+      await expect(page.getByRole('heading', { name: 'Team', exact: true })).toBeVisible()
+      await workspace.click()
+      await expect(workspace).toHaveAttribute('aria-current', 'page')
     }
-    const nav = page.getByRole('navigation', { name: 'Settings groups' })
-    const workspace = nav.getByRole('link', { name: 'Workspace' })
-    await workspace.focus()
-    await page.keyboard.press('Tab')
-    const team = nav.getByRole('link', { name: 'Team' })
-    await expect(team).toBeFocused()
-    await page.keyboard.press('Enter')
-    await expect(team).toHaveAttribute('aria-current', 'page')
-    await expect(page.getByRole('heading', { name: 'Team', exact: true })).toBeVisible()
   }
   console.log('check_page_frames: full, split, settings and reading at five widths in both themes')
 }

@@ -93,7 +93,7 @@ async function measure() {
     if (inner) return content(inner)
     if (element.matches('[data-layout-card]')) {
       const first = Array.from(element.children).slice(1).find(visible)
-      if (first) return box(first)
+      if (first && !first.matches(list)) return box(first)
     }
     return content(element)
   }
@@ -143,10 +143,16 @@ async function measure() {
           current.right - column(element).right,
           box(previous).right - column(previous).right,
         )
-      } else {
-        const above =
-          cards.slice(0, index).find((other) => Math.abs(box(other).left - current.left) <= 1) ||
-          first
+      }
+      const above =
+        cards
+          .slice(0, index)
+          .reverse()
+          .find((other) => {
+            const rect = box(other)
+            return rect.right > current.left + 1 && rect.left < current.right - 1
+          }) ?? (previous ? undefined : first)
+      if (above) {
         for (const edge of ['left', 'right']) {
           compare(element, above, edge, current[edge], box(above)[edge])
           compare(element, above, 'content ' + edge, column(element)[edge], column(above)[edge])
@@ -167,15 +173,16 @@ async function measure() {
       )
     )
       return
-    const outer = element.closest(frame)
+    const outer = element.matches(list)
+      ? element.closest('[data-slot=card-content], ' + card + ', ' + frame)
+      : element.closest(frame)
     if (!outer) return
-    const room = content(outer)
-    if (element === outer) return
+    const room = outer.matches(card) ? column(outer) : content(outer)
     for (const edge of ['left', 'right'])
       compare(element, outer, 'frame ' + edge, bounds[edge], room[edge])
   }
   for (const element of all(list)) {
-    if (!element.parentElement.closest(list + ', ' + card)) checkWidth(element, box(element))
+    if (!element.parentElement.closest(list)) checkWidth(element, box(element))
   }
 
   const controls = all(action)
@@ -233,7 +240,7 @@ async function measure() {
   for (const element of all(row)) {
     if (
       element.closest('nav, footer, thead') ||
-      (element.matches('tr') && element.querySelector('th'))
+      (element.matches('tr') && !element.querySelector('td, th[scope=row]'))
     )
       continue
     const items = controls.filter(
@@ -342,24 +349,24 @@ async function measure() {
       for (const rect of range.getClientRects()) if (rect.width > 1) addPart(element, rect)
     }
   }
+  function permalink(panel, link) {
+    return (
+      panel.matches(card) &&
+      link.matches('a[href]') &&
+      panel.parentElement === link.parentElement &&
+      link.hash &&
+      link.hash === '#' + panel.parentElement.id &&
+      link.origin === location.origin &&
+      link.pathname === location.pathname
+    )
+  }
   parts.sort((a, b) => a.rect.top - b.rect.top)
   for (const [index, a] of parts.entries()) {
     for (let i = index + 1; i < parts.length && parts[i].rect.top < a.rect.bottom - 1; i++) {
       const b = parts[i]
       const width = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left)
       const height = Math.min(a.rect.bottom, b.rect.bottom) - b.rect.top
-      if (
-        a.element.matches(card) &&
-        a.element.parentElement.contains(b.element) &&
-        !b.element.matches(card)
-      )
-        continue
-      if (
-        b.element.matches(card) &&
-        b.element.parentElement.contains(a.element) &&
-        !a.element.matches(card)
-      )
-        continue
+      if (permalink(a.element, b.element) || permalink(b.element, a.element)) continue
       if (
         a.element.parentElement === b.element.parentElement &&
         a.element.parentElement.querySelector(':scope > [data-slot=increment]') &&

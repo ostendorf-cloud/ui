@@ -325,6 +325,8 @@ Supply usage from the app. The budget store reserves and settles tokens but has 
 
 ## Check page layouts
 
+[Deutsch](de/layout.md)
+
 Run the check on each pull request that changes a page. Use its measurements for review in place of inspecting screenshots. Install Playwright in the app and pass a page from your test browser and the URLs of the views to check.
 
 ```ts

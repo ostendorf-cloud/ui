@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import type { Page } from '@playwright/test'
 import { checkLayout } from '../scripts/layout.mjs'
 
-const faults = `
+const styles = `
 <style>
 body { margin: 0 }
 .card { border: 1px solid; border-radius: 8px; padding: 20px; background: white }
@@ -12,8 +12,17 @@ body { margin: 0 }
 #gap { display: flex; justify-content: space-between }
 #cut { overflow: hidden; width: 40px; white-space: nowrap }
 #overlap { position: relative; left: -12px }
+#grid { display:grid; grid-template-columns: 1fr 1fr }
+#grid .card { height:40px }
+#short { margin-right:40px }
+#stack .card, #table { width:50%; box-sizing:border-box }
+#panel { position:relative }
+#panel > a, #intruder { position:absolute; top:5px; right:5px; height:20px }
+#intruder { right:100px }
 ul { width: 50% }
-</style>
+</style>`
+
+const faults = `${styles}
 <main>
 <div><div class="card" id="normal">Normal</div><div class="card" id="account">Account</div></div>
 <input id="wide"><input style="width: 900px" data-layout-wide="Long path">
@@ -24,20 +33,31 @@ ul { width: 50% }
 <button id="first">First</button><button id="overlap">Next</button>
 <button data-layout-control="user-menu language sign-out">Menu</button>
 <button data-layout-control="user-menu language sign-out">Other menu</button>
-<ul id="expenses"><li data-layout-record="contract:7"><a href="/contracts/7">Expense</a></li></ul>
-<ul><li data-layout-record="contract:7"><button>Income</button></li></ul>
+<ul id="expenses"><li id="outgoing" data-layout-record="contract:7"><a href="/contracts/7">Expense</a></li></ul>
+<ul><li id="incoming" data-layout-record="contract:7"><button>Income</button></li></ul>
 <ol><li id="one"><a href="/detail/1">Same name</a></li>
 <li id="two"><a href="/detail/2">Same name</a></li>
 <li id="repeat"><a href="/detail/1">Another name</a></li></ol>
 <div hidden><button data-layout-control="user-menu language sign-out">Hidden</button></div>
+<table style="width:100%"><tbody>
+<tr id="expense" data-layout-record="contract:8"><th scope="row">Expense</th><td><a href="/contracts/8">Details</a></td></tr>
+<tr id="income" data-layout-record="contract:8"><th scope="row">Income</th><td><button>Details</button></td></tr>
+</tbody></table>
 </main>`
+
+const panels = `
+<main id="grid"><div class="card"></div><div class="card" id="above"></div>
+<div class="card"></div><div class="card" id="short"></div></main>
+<main id="stack"><div class="card"></div><div class="card"></div></main>
+<main id="panel"><div class="card" id="base"><table id="table"><tr><td>Item</td></tr></table></div>
+<a href="#panel">Link</a><button id="intruder">Save</button></main>`
 
 export async function checkLayoutFixtures(page: Page, origin: string) {
   const url = origin + '/layout-faults'
   let loads = 0
   await page.route(url, (route) => {
     loads++
-    return route.fulfill({ contentType: 'text/html', body: faults })
+    return route.fulfill({ contentType: 'text/html', body: faults + panels })
   })
   await assert.rejects(checkLayout(page, [url]), (error: Error) => {
     const lines = error.message.split('\n')
@@ -58,15 +78,21 @@ export async function checkLayoutFixtures(page: Page, origin: string) {
           '2 user-menu controls',
           '2 language controls',
           '2 sign-out controls',
-          'controls button vs link',
-          'duplicate record (2)',
+          '#incoming controls button vs link at #outgoing',
+          '#incoming duplicate record (2) at #outgoing',
+          '#income controls button vs link at #expense',
+          '#income duplicate record (2) at #expense',
+          '#short right',
+          '#short content right',
+          '#base overlaps #intruder',
           '#repeat duplicate record (2) at #one',
           '#cut clipped Width',
           '#first overlaps #overlap',
         ])
           assert.ok(messages.includes(expected), prefix + expected)
         assert.equal(messages.includes('label gap'), width > 390)
-        assert.equal(messages.includes('#expenses frame right'), width >= 1920)
+        for (const id of ['expenses', 'stack', 'table'])
+          assert.equal(messages.includes('#' + id + ' frame right'), width >= 1920, prefix + id)
         assert.equal(messages.includes('html scroll width'), width === 390)
         assert.equal(messages.includes('field 900px'), false)
         assert.equal(messages.includes('#two duplicate record'), false)
@@ -76,5 +102,17 @@ export async function checkLayoutFixtures(page: Page, origin: string) {
   })
   assert.equal(loads, 2)
   await page.unroute(url)
+  const aligned = origin + '/layout-aligned'
+  await page.route(aligned, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body:
+        styles +
+        panels +
+        '<style>#short{margin:0} #stack .card,#table{width:100%} #intruder{display:none}</style>',
+    }),
+  )
+  await checkLayout(page, [aligned])
+  await page.unroute(aligned)
   console.log('checkLayoutFixtures: all faults reported in both themes with two loads')
 }

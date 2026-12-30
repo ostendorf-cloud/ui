@@ -3,16 +3,19 @@ import assert from 'node:assert/strict'
 import { ESLint } from 'eslint'
 import shared, { templates } from '../app/eslint.mjs'
 const lint = new ESLint({ overrideConfig: [shared, templates] })
+const repository = new ESLint()
 for (const [source, count] of [
   ["<UiButton>{{ enabled ? 'Disable' : 'Enable' }}</UiButton>", 1],
   ["<button :aria-label=\"active ? t('off') : t('on')\">Save</button>", 1],
   ['<button><span v-if="enabled">On</span><span v-else>Off</span></button>', 1],
   ['<UiButton>{{ active ? labels.disableMail : labels.enableMail }}</UiButton>', 1],
+  ["<button><span>{{ active ? 'On' : 'Off' }}</span></button>", 1],
+  ["<button><span>{{ busy ? 'Save' : 'Saving' }}</span></button>", 0],
   ["<UiSwitch>{{ enabled ? 'On' : 'Off' }}</UiSwitch>", 0],
   ["<button>{{ busy ? 'Saving' : 'Save' }}</button>", 0],
   ["<button>{{ enabled ? 'Enable email' : 'Disable calls' }}</button>", 0],
 ] as const) {
-  const [result] = await lint.lintText('<template>' + source + '</template>', {
+  const [result] = await repository.lintText('<template>' + source + '</template>', {
     filePath: 'app/Example.vue',
   })
   const messages = result!.messages.filter((m) => m.ruleId === 'ui/setting-button')
