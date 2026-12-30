@@ -9,6 +9,7 @@ const groups = [
   { to: '/charts', label: 'Charts' },
   { to: '/conversation', label: 'Conversation' },
   { to: '/custom', label: 'Custom' },
+  { to: '/app-parts', label: 'App parts' },
   { to: '/settings', label: 'Settings' },
   { to: '/legal', label: 'Legal' },
   { to: '/csp', label: 'Content policy' },

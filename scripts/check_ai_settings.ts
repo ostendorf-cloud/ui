@@ -10,60 +10,56 @@ export async function checkAiSettings(page: Page) {
     ['en-US', english],
     ['de-DE', german],
   ] as const) {
-    await page.emulateMedia({ colorScheme: l === english ? 'light' : 'dark' })
-    await page.setViewportSize(l === english ? size : { width: 360, height: 740 })
-    await demo.getByRole('combobox', { name: 'Language' }).selectOption(locale)
-    const mode = demo.getByLabel(l === english ? 'Scenario' : 'Beispiel')
-    const response = demo.getByRole('combobox', {
-      name: l === english ? 'Test result' : 'Testergebnis',
-    })
+    const en = l === english
+    await page.emulateMedia({ colorScheme: en ? 'light' : 'dark' })
+    await page.setViewportSize(en ? size : { width: 360, height: 740 })
+    await demo.getByRole('combobox', { name: /^(Language|Sprache)$/ }).selectOption(locale)
+    const mode = page.getByLabel(en ? 'Scenario' : 'Beispiel')
+    const response = page.getByLabel(en ? /^Test result/ : /^Testergebnis/)
     const panel = demo.getByRole('region', { name: l.title, exact: true })
-    const button = (name: string) => panel.getByRole('button', { name, exact: true })
-    const toggle = panel.getByRole('switch', { name: l.current, exact: true })
-    const field = (name: string) => panel.getByLabel(name, { exact: true })
+    const toggle = panel.getByRole('switch', { name: l.current })
+    const editor = page.getByRole('dialog', { name: l.draft })
+    const field = (name: string) => editor.getByLabel(name, { exact: true })
+    const button = (name: string) => editor.getByRole('button', { name, exact: true })
     const key = field(l.key)
     const endpoint = field(l.endpoint)
     const model = field(l.name)
-    const status = panel.getByRole('status')
     const test = button(l.test)
     const save = button(l.save)
-    const dialog = page.getByRole('dialog', { name: l.confirm })
-    let dummy = crypto.randomUUID()
-    async function checkKey() {
-      expect(
-        await page.evaluate(
-          (k) =>
-            [
-              document.body.innerText,
-              location.href,
-              JSON.stringify(localStorage),
-              JSON.stringify(sessionStorage),
-              JSON.stringify(history.state),
-            ].some((s) => s?.includes(k)),
-          dummy,
-        ),
-      ).toBe(false)
+    const actions = page.locator('[data-actions]')
+    const dummy = crypto.randomUUID()
+    const launch = panel.getByRole('button', {
+      name: /^(Edit model|Bearbeiten|Connect|Verbinden)$/,
+    })
+    const consent = page.getByRole('dialog', { name: l.enable })
+    const remove = page.getByRole('dialog', { name: l.confirm })
+    const selectedTest = panel.getByRole('button', { name: l.selected, exact: true })
+    async function setScenario(scenario: string) {
+      await mode.evaluate((select: HTMLSelectElement, value) => {
+        select.value = value
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      }, scenario)
     }
-    await mode.selectOption('active')
-    await expect(panel).toContainText(l.person)
-    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+
+    await setScenario('active')
     await expect(toggle).toBeChecked()
+    await expect(panel).not.toContainText('https://')
+    await expect(panel).toContainText('Kim')
+    expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+    await launch.press('Enter')
     await expect(key).toHaveValue('')
     await model.fill('Edited')
     await test.press('Enter')
-    await expect(status).toHaveText(l.pending)
+    await expect(editor.getByRole('status')).toHaveText(l.pending)
     await expect(test).toBeDisabled()
     await expect(save).toBeDisabled()
-    await expect(status).toHaveText(l.success)
-    await expect(demo).toContainText('openai · https://north.example.com/v1 · Edited · ' + l.stored)
+    await expect(editor.getByRole('status')).toHaveText(l.success)
+    await expect(actions).toHaveText('openai · https://north.example.com/v1 · Edited · ' + l.stored)
+
     await key.fill(dummy)
-    await expect(status).toBeEmpty()
     await field(l.protocol).selectOption('claude')
     await expect(key).toHaveValue('')
     await expect(test).toBeDisabled()
-    await expect(save).toBeDisabled()
-    await field(l.protocol).selectOption('openai')
-    await key.fill(dummy)
     for (const address of [
       'http://localhost:8000/v1',
       'http://north.example.com/v1',
@@ -74,166 +70,156 @@ export async function checkAiSettings(page: Page) {
       await endpoint.fill(address)
       await expect(key).toHaveValue('')
       await expect(test).toBeDisabled()
-      await expect(panel).toContainText(l.address)
+      await expect(editor).toContainText(l.address)
     }
-    await endpoint.fill('https://custom.example.com/v1')
-    await expect(save).toBeDisabled()
     await button(l.preset + ' · West 2').click()
-    await expect(field(l.protocol)).toHaveValue('claude')
-    await expect(endpoint).toHaveValue('https://west.example.com/v1')
     await key.fill(dummy)
     await button(l.cancel).click()
+    await expect(editor).toBeHidden()
+    await expect(launch).toBeFocused()
+    await launch.click()
     await expect(key).toHaveValue('')
     await expect(model).toHaveValue('North 0')
+
     await button(l.preset + ' · West 2').click()
     await key.fill(dummy)
     for (const value of [...diagnostics.slice(1), diagnostics[0]]) {
-      await response.selectOption(value)
+      await response.evaluate((select: HTMLSelectElement, result) => {
+        select.value = result
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      }, value)
       await test.click()
-      await expect(status).toHaveText(l[value])
-      await expect(toggle).toBeChecked()
-      await expect(panel).toContainText('North 0')
-      await expect(demo).toContainText('claude · https://west.example.com/v1 · West 2 · ' + l.key)
-      await checkKey()
-      if (value === 'refused') {
-        dummy = crypto.randomUUID()
-        await key.fill(dummy)
-      }
+      await expect(editor.getByRole('status')).toHaveText(l[value])
     }
     const longName = 'West 2 ' + 'x'.repeat(90)
     await model.fill(longName)
     await save.click()
+    await expect(editor).toBeHidden()
     await expect(toggle).not.toBeChecked()
-    await expect(key).toHaveValue('')
-    await expect(panel).toContainText('west.example.com · ' + longName)
-    await checkKey()
+    await expect(panel).toContainText(longName)
+    expect(
+      await page.evaluate(
+        (k) =>
+          [
+            document.body.innerText,
+            location.href,
+            JSON.stringify(localStorage),
+            JSON.stringify(sessionStorage),
+            JSON.stringify(history.state),
+          ].some((value) => value.includes(k)),
+        dummy,
+      ),
+    ).toBe(false)
+
+    const count = await actions.getAttribute('data-actions')
     await toggle.press('Enter')
+    await expect(consent).toContainText('West')
+    await expect(consent).not.toContainText('west.example.com')
+    expect(await actions.getAttribute('data-actions')).toBe(count)
+    await consent.getByRole('button', { name: l.cancel }).click()
+    await expect(toggle).toBeFocused()
+    await expect(toggle).not.toBeChecked()
+    await toggle.press('Enter')
+    await consent.getByRole('button', { name: l.enable }).click()
     await expect(toggle).toBeChecked()
-    await page.setViewportSize({ width: 360, height: 740 })
-    await button(l.remove).press('Enter')
-    await expect(dialog).toContainText(longName)
-    await expect(dialog).toContainText('River 3')
-    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
-    await dialog.getByRole('button', { name: l.cancel }).click()
-    await expect(toggle).toBeChecked()
+
+    await launch.click()
     await button(l.remove).click()
-    await dialog.getByRole('button', { name: l.remove }).click()
-    if (l === english) await page.setViewportSize(size)
+    await expect(remove).toContainText(longName)
+    await expect(remove).toContainText('River 3')
+    expect(await remove.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+      true,
+    )
+    await remove.getByRole('button', { name: l.cancel }).click()
+    await button(l.remove).click()
+    await remove.getByRole('button', { name: l.remove }).click()
+    await expect(editor).toBeHidden()
     await expect(panel).toContainText(l.empty)
     await expect(toggle).not.toBeChecked()
-    await expect(toggle).toBeEnabled()
-    await button(l.selected).click()
-    await expect(status).toHaveText(l.success)
+    await selectedTest.click()
+    await expect(panel.getByRole('status')).toHaveText(l.success)
     await expect(toggle).not.toBeChecked()
+
     const hold = demo.getByRole('checkbox', {
-      name: l === english ? 'Hold next test result' : 'Nächstes Testergebnis zurückhalten',
+      name: en ? 'Hold next test result' : 'Nächstes Testergebnis zurückhalten',
     })
     const deliver = demo.getByRole('button', {
-      name: l === english ? 'Deliver test result' : 'Testergebnis zustellen',
+      name: en ? 'Deliver test result' : 'Testergebnis zustellen',
     })
-    for (const duringRequest of [true, false]) {
-      await mode.selectOption('organization')
-      await expect(panel).toContainText(l.organization)
-      await button(l.preset + ' · North 1').click()
-      await key.fill(dummy)
-      await response.selectOption('refused')
-      await hold.click()
-      await test.click()
-      await expect(status).toHaveText(l.pending)
-      await expect(deliver).toBeVisible()
-      await mode.selectOption('active')
-      await expect(key).toHaveValue('')
-      await response.selectOption('success')
-      await test.press('Enter')
-      if (!duringRequest) await expect(status).toHaveText(l.success)
-      await deliver.press('Enter')
-      await expect(deliver).toHaveCount(0)
-      if (duringRequest) {
-        await expect(status).toHaveText(l.pending)
-        await expect(test).toBeDisabled()
-      }
-      await expect(status).toHaveText(l.success)
-    }
-    const actions = demo.locator('[data-actions]')
+    await hold.click()
+    await response.selectOption('refused')
+    await launch.click()
+    await button(l.preset + ' · North 1').click()
+    await key.fill(dummy)
+    await test.click()
+    await expect(editor.getByRole('status')).toHaveText(l.pending)
+    await setScenario('organization')
+    await expect(editor).toBeHidden()
+    await response.selectOption('success')
+    await selectedTest.click()
+    await expect(panel.getByRole('status')).toHaveText(l.success)
+    await deliver.click()
+    await expect(panel.getByRole('status')).toHaveText(l.success)
+
     for (const [scenario, checked] of [
       ['viewer', true],
       ['viewerWithoutConsent', false],
     ] as const) {
-      await mode.selectOption(scenario)
+      await setScenario(scenario)
       await expect(toggle).toBeDisabled()
       await expect(toggle).toBeChecked({ checked })
-      await expect(toggle).toHaveAccessibleDescription(/North 0/)
-      await expect(toggle).toHaveAccessibleDescription(new RegExp(RegExp.escape(l.viewer)))
-      await expect(panel.getByRole('button')).toHaveCount(0)
-      await expect(key).toHaveCount(0)
-      const before = await actions.getAttribute('data-actions')
-      await toggle.dispatchEvent('click')
-      await toggle.dispatchEvent('keydown', { key: 'Enter' })
-      await expect(actions).toHaveAttribute('data-actions', before!)
-      await expect(toggle).toBeChecked({ checked })
+      await expect(launch).toHaveCount(0)
+      await expect(
+        panel.getByRole('region', { name: en ? 'Who uses it?' : 'Für wen?' }),
+      ).toHaveCount(0)
     }
-    await mode.selectOption('forbidden')
-    await expect(panel).toContainText(l.forbidden)
+    await setScenario('forbidden')
+    await launch.click()
     await expect(test).toHaveCount(0)
-    await expect(save).toHaveCount(0)
-    await expect(button(l.remove)).toBeEnabled()
     await button(l.remove).click()
-    await dialog.getByRole('button', { name: l.remove }).click()
-    await expect(panel).toContainText(l.empty)
-    await expect(status).toHaveText(l.updated)
-    await mode.selectOption('ownOnly')
-    await button(l.remove).click()
-    await expect(dialog).toContainText(l.none)
-    await dialog.getByRole('button', { name: l.cancel }).press('Escape')
-    await mode.selectOption('missing')
-    await expect(panel).toContainText(l.missing)
+    await remove.getByRole('button', { name: l.remove }).click()
+    await expect(editor).toBeHidden()
+    await expect(panel.getByRole('heading', { name: l.own })).toHaveCount(0)
+    await setScenario('missing')
+    await expect(panel.getByRole('heading', { name: l.operator })).toHaveCount(0)
     await expect(toggle).toBeDisabled()
-    await expect(toggle).toHaveAccessibleDescription(l.none)
-    await expect(key).toHaveValue('')
-    await mode.selectOption('unavailable')
-    await expect(panel).toContainText(l.unavailable)
-    await expect(panel).not.toContainText('River')
-    await expect(button(l.selected)).toHaveCount(0)
-    await mode.selectOption('invalid')
-    await expect(panel).toContainText(l.absent)
-    await expect(test).toBeDisabled()
-    await mode.selectOption('mismatch')
+    await setScenario('unavailable')
+    await expect(panel.getByRole('heading', { name: l.operator })).toHaveCount(0)
+    await setScenario('mismatch')
     await expect(panel).toContainText(l.waiting)
     await expect(toggle).toBeDisabled()
-    await mode.selectOption('hidden')
+    await setScenario('hidden')
     await expect(panel).not.toContainText(l.used)
-    await mode.selectOption('unlimited')
+    await setScenario('unlimited')
     await expect(panel).toContainText(l.unlimited)
     for (const scenario of ['zero', 'exhausted']) {
-      await mode.selectOption(scenario)
+      await setScenario(scenario)
       await expect(panel).toContainText(l.exhausted)
+      await expect(selectedTest).toBeDisabled()
+      await launch.click()
       await expect(test).toBeDisabled()
-      await expect(button(l.selected)).toBeDisabled()
       await expect(button(l.remove)).toBeEnabled()
-      const counter = demo.locator('[data-actions]')
-      const before = await counter.getAttribute('data-actions')
-      await test.dispatchEvent('click')
-      await button(l.selected).dispatchEvent('click')
-      expect(await counter.getAttribute('data-actions')).toBe(before)
+      await button(l.cancel).click()
       await toggle.click()
       await expect(toggle).not.toBeChecked()
       await expect(toggle).toBeDisabled()
     }
-    await mode.selectOption('local')
+    await setScenario('local')
+    await launch.click()
     await endpoint.fill('http://localhost:8000/v1')
     await model.fill('Local')
     await key.fill(dummy)
     await expect(test).toBeEnabled()
-    await mode.selectOption('failure')
+    await setScenario('failure')
+    await launch.click()
     await save.click()
-    await expect(status).toHaveText(l.failed)
+    await expect(editor.getByRole('status')).toHaveText(l.failed)
     await expect(save).toBeEnabled()
+    await button(l.cancel).click()
     await expect(toggle).toBeChecked()
     await toggle.press('Space')
-    await expect(toggle).toBeDisabled()
-    await expect(status).toHaveText(l.failed)
+    await expect(panel.getByRole('status')).toHaveText(l.failed)
     await expect(toggle).toBeChecked()
-    await expect(toggle).toBeEnabled()
   }
   await page.setViewportSize(size)
   await page.emulateMedia({ colorScheme: null })

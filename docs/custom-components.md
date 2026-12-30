@@ -15,11 +15,28 @@ Pass translated `label`, `searchLabel` (the search placeholder), and `emptyText`
 Pass `hint` and `error` for field feedback and `disabled` to disable the whole field.
 See the [playground examples](../.playground/app/SelectExamples.vue).
 
+## App layouts
+
+Open the [app parts playground](../.playground/app/pages/app-parts.vue) to try the components together.
+
+| Component              | Use                                                                                                                                                                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CustomMark`           | Pass a stable `colorKey`, plus `logo`, `initials` or an icon in the default slot. Set `tone` to blue, teal, violet or amber to override the palette choice. The adjacent heading names the item.                                        |
+| `CustomFigureStrip`    | Pass `figures` with `label`, formatted `value` and optional `detail`. The first four appear.                                                                                                                                            |
+| `CustomDetailRow`      | Pass `title`, optional `subtitle`, `columns` with label and value, `amount` and `state`. Use the `mark` slot for its mark, and `decision` for independent actions. Listen for `open` or place the row in a detail panel's trigger slot. |
+| `CustomConnectionTile` | Pass `title`, `state` and optional `lastSync` as display text. Use the `mark` slot and handle `open`.                                                                                                                                   |
+| `CustomAddTile`        | Pass `title` and optional `description`. Handle `open` and use the `mark` slot to replace the plus icon.                                                                                                                                |
+| `CustomChoiceTiles`    | Bind the chosen value with `v-model`. Pass a group `label` and `choices` with value, label, optional description and disabled state. The `mark` and `actions` slots receive the value.                                                  |
+| `CustomDetailPanel`    | Pass `title`, `closeLabel` and optional `description`. Put the control that opens it in `trigger`. The default slot receives a `close` function.                                                                                        |
+| `CustomListMenu`       | Pass `label`, `groups` with key, label and labeled options, and a `selection` keyed by group. Apply the key and value from `select`.                                                                                                    |
+
+For a shareable detail panel, set `address` to a query key and a public value for the item. Opening adds a history entry. Closing goes back to the previous list when opened there, or removes the query value when opened from a direct link. For a panel without an address, bind `v-model:open` if you need to close it from app code.
+
 ## CustomAiSettings
 
 Mount one panel for the current person or organization. Import types from `#ui/ai-settings`. See [language model settings](using-in-an-app.md#language-model-settings) for server responsibilities and the [offline demo](../.playground/app/ai-settings/DemoAiSettings.vue) for both languages.
 
-The selected model row shows the disclosure beside an on or off switch. The switch reflects the saved selection and consent, including when a request fails.
+The switch reflects the saved selection and consent, including when a request fails. Turning it on opens a confirmation that names the receiver. Connect, edit, test a draft and remove in the own model panel.
 
 ```vue
 <CustomAiSettings
@@ -36,6 +53,7 @@ The selected model row shows the disclosure beside an on or off switch. The swit
         : 'The provider receives your question and the selected text.',
   }"
   :draft-disclosure="draftDisclosure"
+  :presentation="presentation"
   :usage="usage"
   :status="status"
   @draft="describeDraft"
@@ -55,6 +73,7 @@ The selected model row shows the disclosure beside an on or off switch. The swit
 | `labels`, `locale` | [English and German AiLabels](../.playground/app/ai-settings/labels.ts) and the tag for number formatting, such as `en-US` or `de-DE`.                                                                              |
 | `disclosure`       | Optional `AiDisclosure`. Enabling requires the selected ID, provider name and a description of the data sent.                                                                                                       |
 | `draftDisclosure`  | Optional copy of the draft model with provider and data description. The panel hides stale descriptions.                                                                                                            |
+| `presentation`     | Optional `AiPresentation` with the purpose, display names, processing locations, receivers, area status, short disclosure lists and documentation link.                                                             |
 | `usage`            | Optional `AiUsage` with today's tokens and daily limit.                                                                                                                                                             |
 | `status`           | Optional `AiStatus`. Return a new object with the request ID, subject and result for each transition.                                                                                                               |
 

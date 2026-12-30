@@ -54,6 +54,16 @@
   --severity-none: oklch(0.5 0.01 260);
   --severity-none-foreground: oklch(0.985 0 0);
 
+  --mark-blue: oklch(0.44 0.1 255);
+  --mark-blue-foreground: var(--mark-foreground);
+  --mark-teal: oklch(0.44 0.1 165);
+  --mark-teal-foreground: var(--mark-foreground);
+  --mark-violet: oklch(0.44 0.1 300);
+  --mark-violet-foreground: var(--mark-foreground);
+  --mark-amber: oklch(0.44 0.1 65);
+  --mark-amber-foreground: var(--mark-foreground);
+  --mark-foreground: oklch(0.985 0 0);
+
   --border: oklch(0.915 0.004 260);
   --input: oklch(0.62 0.01 260);
   --ring: oklch(0.22 0.08 255);
@@ -113,6 +123,16 @@
   --severity-low-foreground: oklch(0.17 0.01 260);
   --severity-none: oklch(0.72 0.01 260);
   --severity-none-foreground: oklch(0.17 0.01 260);
+
+  --mark-blue: oklch(0.75 0.1 255);
+  --mark-blue-foreground: var(--mark-foreground);
+  --mark-teal: oklch(0.75 0.1 165);
+  --mark-teal-foreground: var(--mark-foreground);
+  --mark-violet: oklch(0.75 0.1 300);
+  --mark-violet-foreground: var(--mark-foreground);
+  --mark-amber: oklch(0.75 0.1 65);
+  --mark-amber-foreground: var(--mark-foreground);
+  --mark-foreground: oklch(0.17 0 0);
 
   --border: oklch(0.3 0.006 260);
   --input: oklch(0.56 0.01 260);

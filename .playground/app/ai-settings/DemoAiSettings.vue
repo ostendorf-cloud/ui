@@ -4,6 +4,7 @@ import {
   diagnostics,
   type AiModel,
   type AiRequest,
+  type AiPresentation,
   type AiSave,
   type AiSettings,
   type AiStatus,
@@ -18,6 +19,7 @@ const de = computed(() => locale.value === 'de-DE')
 const labels = computed(() => (de.value ? german : english))
 const scenarios = {
   active: ['Personal account', 'Persönliches Konto'],
+  operator: ['Operator model', 'Betreibermodell'],
   organization: [english.organization, german.organization],
   viewer: ['Viewer', 'Lesezugriff'],
   viewerWithoutConsent: ['Viewer without consent', 'Lesezugriff ohne Einwilligung'],
@@ -34,7 +36,7 @@ const scenarios = {
   invalid: ['Missing key', 'Fehlender Schlüssel'],
   failure: ['Changes fail', 'Änderungen scheitern'],
 }
-const mode = ref<keyof typeof scenarios>('active')
+const mode = ref<keyof typeof scenarios>(inSettings ? 'operator' : 'active')
 const viewer = computed(() => mode.value === 'viewer' || mode.value === 'viewerWithoutConsent')
 const outcome = ref<(typeof diagnostics)[number]>('success')
 const presets: AiModel[] = [
@@ -60,7 +62,7 @@ watch(
   mode,
   (value) => {
     const org = value === 'organization' || viewer.value
-    const empty = ['organization', 'missing', 'unavailable', 'local'].includes(value)
+    const empty = ['operator', 'organization', 'missing', 'unavailable', 'local'].includes(value)
     const own = empty
       ? undefined
       : {
@@ -90,7 +92,11 @@ watch(
               eligible: value !== 'unavailable',
             },
       consent:
-        own && value !== 'mismatch' && value !== 'viewerWithoutConsent' ? 'saved' : undefined,
+        value === 'operator'
+          ? 'default'
+          : own && value !== 'mismatch' && value !== 'viewerWithoutConsent'
+            ? 'saved'
+            : undefined,
     }
     status.value = undefined
     receipt.value = ''
@@ -142,6 +148,68 @@ const draftDisclosure = computed(
         : 'The test sends only made-up questions.',
     },
 )
+const presentation = computed<AiPresentation>(() => ({
+  purpose: de.value
+    ? 'Ordnet Notizen Themen zu und beantwortet Fragen dazu.'
+    : 'Suggests topics for your notes and answers questions about them.',
+  modelHeading: de.value ? 'Welches Modell?' : 'Which model?',
+  connect: de.value ? 'Verbinden' : 'Connect',
+  edit: de.value ? 'Bearbeiten' : 'Edit model',
+  models: {
+    operator: { name: 'River 3', location: country.value, receiver: 'River' },
+    ...(settings.value.own && {
+      own: {
+        name: settings.value.own.name,
+        location: country.value,
+        receiver: settings.value.own.protocol === 'claude' ? 'West' : 'North',
+      },
+    }),
+  },
+  areas: {
+    heading: de.value ? 'Für wen?' : 'Who uses it?',
+    onLabel: de.value ? 'An' : 'On',
+    offLabel: de.value ? 'Aus' : 'Off',
+    entries: [
+      {
+        label: de.value ? 'Persönlicher Bereich' : 'Personal area',
+        enabled: !!settings.value.consent,
+      },
+      ...(!viewer.value
+        ? [
+            {
+              label: de.value ? 'Haushalt' : 'Household',
+              enabled: false,
+              pending: de.value ? 'Wartet auf Zustimmung von Kim' : 'Waiting for Kim to agree',
+            },
+          ]
+        : []),
+    ],
+  },
+  sharing: {
+    heading: de.value ? 'Was wird gesendet?' : 'What is sent?',
+    sent: {
+      label: de.value ? 'Gesendet' : 'Sent',
+      items: de.value
+        ? ['Deine Fragen', 'Ausgewählte Notizen']
+        : ['Your questions', 'Selected notes'],
+    },
+    replaced: {
+      label: de.value ? 'Vorher ersetzt' : 'Replaced before sending',
+      items: de.value ? ['Bekannte Namen'] : ['Known names'],
+    },
+    never: {
+      label: de.value ? 'Nie gesendet' : 'Never sent',
+      items: de.value ? ['Passwörter', 'Anhänge'] : ['Passwords', 'Attachments'],
+    },
+    documentation: {
+      href: 'https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#language-model-settings',
+      label: de.value ? 'Mehr zur Datenverarbeitung' : 'Read about data sharing',
+    },
+  },
+  consent: de.value
+    ? 'Das Modell erhält die unter „Was wird gesendet?“ genannten Daten. Nach einem Modellwechsel ist eine neue Zustimmung nötig.'
+    : 'The model receives the data listed under “What is sent?”. A model change requires fresh consent.',
+}))
 const holdNext = ref(false)
 const held = ref<AiStatus>()
 function release() {
@@ -269,6 +337,7 @@ function remove(request: AiRequest) {
       :disclosure="disclosure"
       :draft-disclosure="draftDisclosure"
       :status="status"
+      :presentation="presentation"
       @draft="draft = $event"
       @test="test"
       @save="save"

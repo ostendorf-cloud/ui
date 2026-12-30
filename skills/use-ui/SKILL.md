@@ -21,6 +21,8 @@ license: Apache-2.0
 - Use `CustomPageFrame` for [page layouts](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md#custompageframe). Let the shell size it.
 - Compose settings with `CustomSettingsPage`, card slots and `settingsLink` from `#ui/settings`. Follow the [localized example](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#settings-page). Keep the page key stable across group changes.
 
+- Use the [app layout components](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md#app-layouts) for marks, comparable rows, figures, tiles, detail panels and list menus.
+
 ## Layout checks
 
 - Run [checkLayout](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#check-page-layouts) with the Playwright page and the app's list of URLs.
@@ -34,6 +36,7 @@ license: Apache-2.0
 ## Language models
 
 - Connect [CustomAiSettings](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#language-model-settings) to protected draft tests.
+- Supply short disclosure lists, readable receiver names and a documentation link through `presentation`.
 - Bind consent to the saved destination.
 - Enforce roles, location and budgets server-side.
 

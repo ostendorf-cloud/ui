@@ -73,7 +73,12 @@ class CheckTest(unittest.TestCase):
         css = check_contrast.TOKENS.read_text(encoding="utf-8")
         lines, failures = check_contrast.check(css)
         self.assertEqual(failures, [])
-        self.assertEqual(len(lines), 18)
+        for mode in ("light", "dark"):
+            for tone in ("blue", "teal", "violet", "amber"):
+                with self.subTest(mode=mode, tone=tone):
+                    self.assertTrue(
+                        any(line.split()[:2] == [mode, f"--mark-{tone}"] for line in lines)
+                    )
 
 
 if __name__ == "__main__":
