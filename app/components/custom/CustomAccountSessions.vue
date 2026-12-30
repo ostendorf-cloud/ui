@@ -1,7 +1,12 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import type { AccountState, SessionLabels } from '#ui/accounts'
-const props = defineProps<{ state: AccountState; labels: SessionLabels; locale: string }>()
+const props = defineProps<{
+  state: AccountState
+  labels: SessionLabels
+  locale: string
+  compact?: boolean
+}>()
 const id = useId()
 const confirm = ref(false)
 const heading = ref<HTMLElement>()
@@ -59,8 +64,15 @@ async function logout() {
 }
 </script>
 <template>
-  <section v-if="state.sessions" class="grid min-w-0 gap-2" :aria-labelledby="id">
-    <h3 :id="id" ref="heading" tabindex="-1" class="font-medium">{{ labels.heading }}</h3>
+  <section
+    v-if="state.sessions"
+    data-ui-account-part="signed-in devices"
+    class="grid min-w-0 gap-2"
+    :aria-labelledby="id"
+  >
+    <h3 :id="id" ref="heading" tabindex="-1" :class="compact ? 'sr-only' : 'font-medium'">
+      {{ labels.heading }}
+    </h3>
     <p v-if="state.sessions.pending" role="status">{{ labels.loading }}</p>
     <p v-else-if="state.sessions.failed" role="alert">{{ labels.loadError }}</p>
     <p v-else-if="state.sessions.items?.length === 0" role="status">{{ labels.empty }}</p>

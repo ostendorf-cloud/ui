@@ -7,3 +7,6 @@ export function checkLayout(
   urls: readonly string[],
   ready?: (page: Page, url: string, theme: 'light' | 'dark') => Promise<void>,
 ): Promise<void>
+
+/** Report account parts rendered outside CustomAccountPage or its panels. */
+export function checkAccountPlacement(page: Page): Promise<void>

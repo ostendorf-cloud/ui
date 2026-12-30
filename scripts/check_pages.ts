@@ -4,6 +4,7 @@ import {
   checkSettingsAccountManagement,
 } from '../tests/account-management.ts'
 import { checkUserMenu } from './check_user_menu.ts'
+import { checkAccountPage } from './check_account_page.ts'
 import { checkCustomPageFrames, checkPageFrames } from './check_page_frames.ts'
 import { checkSettings } from './check_settings.ts'
 import { origin, paths, serve } from './playground.ts'
@@ -168,6 +169,7 @@ try {
         await checkSettingsLayout(page, origin)
       }
       if (path === '/app-parts') await checkAppParts(page)
+      if (path === '/account') await checkAccountPage(page, origin)
       if (path === '/page-frames') await checkPageFrames(page, origin)
       if (path === '/custom') {
         await checkCustomPageFrames(page)

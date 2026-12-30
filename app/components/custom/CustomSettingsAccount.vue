@@ -33,7 +33,7 @@ watch(
 )
 </script>
 <template>
-  <CustomSettingsCard :title="labels.account">
+  <CustomSettingsCard data-ui-account-part="profile" :title="labels.account">
     <div v-if="displayName || email">
       <p v-if="displayName" class="font-medium">{{ displayName }}</p>
       <p v-if="email" class="text-sm text-muted-foreground">{{ email }}</p>

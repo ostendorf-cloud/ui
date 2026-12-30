@@ -21,7 +21,7 @@ const linked = computed(() =>
 )
 </script>
 <template>
-  <ul v-if="linked.length" class="grid gap-1">
+  <ul v-if="linked.length" data-ui-account-part="linked sign-ins" class="grid gap-1">
     <li v-for="(identity, i) in linked" :key="i" class="wrap-anywhere">
       {{ identity.name }} {{ identity.email }}
       <UiButton

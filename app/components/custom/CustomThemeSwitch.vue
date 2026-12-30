@@ -32,6 +32,7 @@ const options = computed(() => [
   <UiDropdownMenu>
     <UiDropdownMenuTrigger as-child>
       <UiButton
+        data-ui-account-part="appearance"
         variant="ghost"
         :size="showName ? 'default' : 'icon'"
         :aria-label="showName ? undefined : label"

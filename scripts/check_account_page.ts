@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: Apache-2.0
+import { expect, type Page } from '@playwright/test'
+import { checkAccountPlacement } from './layout.mjs'
+import { mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import axe from 'axe-core'
+
+export async function checkAccountPage(page: Page, origin: string) {
+  const size = page.viewportSize()!
+  const account = origin + '/account'
+  const edit = page.getByRole('button', { name: 'Edit profile' })
+  const panel = page.getByRole('dialog', { name: 'Edit profile' })
+  await expect(edit).toBeVisible()
+  await expect(page.getByText('Current session')).toBeVisible()
+  await checkAccountPlacement(page)
+  await page.addScriptTag({ content: axe.source })
+  expect(
+    await page.evaluate(async () =>
+      (await window.axe.run()).violations.map(({ id, nodes }) => [
+        id,
+        nodes.map(({ target }) => target),
+      ]),
+    ),
+  ).toEqual([])
+  await edit.press('Enter')
+  await expect(page).toHaveURL(account + '?panel=profile')
+  await expect(panel).toBeVisible()
+  await checkAccountPlacement(page)
+  await page.keyboard.press('Escape')
+  await expect(edit).toBeFocused()
+  await page.goForward()
+  await expect(panel).toBeVisible()
+
+  await page.goto(origin + '/profile?panel=profile&keep=1#heading')
+  await expect(page).toHaveURL(account + '?panel=profile&keep=1#heading')
+  await expect(panel).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(account + '?keep=1#heading')
+
+  const devices = page.getByRole('heading', { name: 'Signed-in devices' })
+  await expect(devices).toBeVisible()
+  await expect(page.getByText('Current session')).toBeVisible()
+  await page.getByRole('button', { name: 'Load more sessions' }).click()
+  const retry = page.getByRole('button', { name: 'Retry loading sessions' })
+  await expect(retry).toBeVisible()
+  await expect(page.getByText('Current session')).toHaveCount(1)
+  await retry.click()
+  await expect(retry).toBeHidden()
+  const sessions = page.getByRole('region', { name: 'Active sessions' }).getByRole('listitem')
+  await expect(sessions).toHaveCount(2)
+  await expect(page.getByText('Current session')).toHaveCount(1)
+
+  await page.goto(account + '?capabilities=profile&panel=api-keys')
+  await expect(edit).toBeVisible()
+  for (const name of ['Sign-in', 'Signed-in devices', 'Language and appearance', 'Access and data'])
+    await expect(page.getByRole('heading', { name, exact: true })).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const send = panel.getByRole('button', { name: 'Send confirmation email' })
+  await edit.click()
+  await expect(panel).toBeVisible()
+  await expect(send).toHaveCount(0)
+
+  await page.goto(account + '?mail=rejected')
+  await edit.click()
+  await send.click()
+  const status = panel.getByRole('status')
+  await expect(status).toHaveText('Request failed. Try again.')
+  const nameInput = panel.getByLabel('Display name')
+  const save = panel.getByRole('button', { name: 'Save name' }).first()
+  await nameInput.fill('Ada Demo')
+  await save.click()
+  await expect(status).toHaveText('Request succeeded.')
+  await expect(panel).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('main').getByText('Ada Demo', { exact: true })).toBeVisible()
+
+  await page.goto(account + '?capabilities=example')
+  const appearance = page.getByRole('heading', { name: 'Language and appearance' })
+  await expect(devices).toBeVisible()
+  await expect(appearance).toBeVisible()
+  const toggle = page.getByRole('button', { name: 'Toggle sections' })
+  await toggle.click()
+  await expect(devices).toHaveCount(0)
+  await expect(appearance).toHaveCount(0)
+  await toggle.click()
+  await expect(devices).toBeVisible()
+  await expect(appearance).toBeVisible()
+  await checkAccountPlacement(page)
+
+  const pictures = page.locator('img[src^="data:image/jpeg"]')
+  await expect(pictures).toHaveCount(2)
+  await edit.click()
+  await send.click()
+  await expect(status).toHaveText('Request succeeded.')
+  await nameInput.fill('Ada Demo')
+  await save.click()
+  await expect(status).toContainText('100')
+  await expect(nameInput).toHaveValue('Ada Demo')
+  await save.click()
+  await expect(nameInput).toHaveAttribute('aria-invalid', 'false')
+  await panel.getByRole('button', { name: 'Remove picture' }).click()
+  await expect(pictures).toHaveCount(0)
+  const png = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1]!)
+  await panel.locator('input[type=file]').setInputFiles({
+    name: 'profile.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(png, 'base64'),
+  })
+  await panel.getByRole('button', { name: 'Save picture' }).click()
+  await expect(panel.getByRole('button', { name: 'Remove picture' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(pictures).toHaveCount(2)
+
+  await page.getByRole('button', { name: 'Passkeys' }).click()
+  const dialog = page.getByRole('dialog')
+  const unnamed = dialog.getByRole('button', { name: /Remove passkey Passkey 1 · Added .*2031/ })
+  const named = dialog.getByRole('button', { name: /Remove passkey Laptop · Added .*2031/ })
+  await expect(unnamed).toBeVisible()
+  await expect(dialog).not.toContainText(/AQID|BAUG/)
+  await named.click()
+  await dialog.getByRole('button', { name: 'Remove passkey', exact: true }).click()
+  await expect(unnamed).toBeVisible()
+  await expect(named).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Linked sign-ins' }).click()
+  const unlink = (name: RegExp) => dialog.getByRole('button', { name })
+  const first = unlink(
+    /^Unlink provider Example ID · reader@example.com · Sign-in 1 · Linked .*2031$/,
+  )
+  const second = unlink(
+    /^Unlink provider Example ID · reader@example.com · Sign-in 2 · Linked .*2031$/,
+  )
+  const third = unlink(
+    /^Unlink provider Example ID · reader@example.com · Sign-in 3 · Linked .*2030$/,
+  )
+  await expect(first).toBeVisible()
+  await expect(second).toBeVisible()
+  await expect(third).toBeVisible()
+  await expect(dialog).not.toContainText(/sample|unsafe|missing/)
+  const chosenLabel = (await second.innerText()).replace(/^Unlink provider\s+/, '')
+  await second.click()
+  await expect(dialog.getByText(chosenLabel, { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Unlink provider', exact: true }).click()
+  await expect(first).toBeVisible()
+  await expect(second).toHaveCount(0)
+  await expect(third).toHaveCount(0)
+  await expect(
+    unlink(/^Unlink provider Example ID · reader@example.com · Sign-in 2 · Linked .*2030$/),
+  ).toBeVisible()
+  await expect(dialog.getByRole('link', { name: 'Manage Example ID account' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'API keys' }).click()
+  await expect(
+    dialog.getByRole('button', { name: 'Revoke key Reports · read', exact: true }),
+  ).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  for (const name of [/^Language /, /^Theme /]) {
+    await page
+      .getByRole('button', { name })
+      .evaluate((button) => document.querySelector('main')!.append(button))
+  }
+  await expect(checkAccountPlacement(page)).rejects.toThrow(
+    'account parts outside Your account: language, appearance',
+  )
+
+  await page.goto(account)
+  const menu = page.getByRole('button', { name: 'Ada Example' })
+  await menu.press('Enter')
+  await expect(page.getByRole('menuitem')).toHaveText(['Your account', 'Settings', 'Sign out'])
+  await page.getByRole('menuitem', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Notifications' })).toBeVisible()
+  await expect(page.getByText('Hidden example')).toHaveCount(0)
+  await checkAccountPlacement(page)
+  await page.getByRole('main').evaluate((main) => {
+    const misplaced = document.createElement('div')
+    misplaced.dataset.uiAccountPart = 'profile editor'
+    main.append(misplaced)
+  })
+  await expect(checkAccountPlacement(page)).rejects.toThrow(
+    'account parts outside Your account: profile editor',
+  )
+
+  await page.goBack()
+  await expect(page).toHaveURL(account)
+  await expect(edit).toBeVisible()
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
+
+  const screenshots = process.env.UI_ACCOUNT_SCREENSHOTS
+  if (screenshots) {
+    await mkdir(screenshots, { recursive: true })
+    for (const [view, width] of [
+      ['desktop', 1440],
+      ['phone', 390],
+    ] as const) {
+      await page.setViewportSize({ width, height: 1000 })
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+        await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${colorScheme}\\b`))
+        await expect(page.getByText('Current session')).toBeVisible()
+        await page.screenshot({
+          animations: 'disabled',
+          path: join(screenshots, `account-${view}-${colorScheme}.png`),
+          fullPage: true,
+        })
+        if (view === 'desktop') {
+          await menu.press('Enter')
+          await page.screenshot({
+            animations: 'disabled',
+            path: join(screenshots, `account-menu-${colorScheme}.png`),
+          })
+        } else {
+          await page.getByRole('button', { name: 'Toggle navigation' }).press('Enter')
+          await expect(navigation).toBeVisible()
+          await page.screenshot({
+            animations: 'disabled',
+            path: join(screenshots, `account-navigation-${colorScheme}.png`),
+          })
+        }
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole(view === 'desktop' ? 'menu' : 'dialog')).toHaveCount(0)
+      }
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 900 })
+  await expect(navigation).toHaveCount(0)
+  await page.getByRole('button', { name: 'Toggle navigation' }).press('Enter')
+  const library = navigation.getByRole('group', { name: 'Library' })
+  await expect(library).toBeVisible()
+  await library.getByRole('link', { name: 'App parts' }).click()
+  await expect(page).toHaveURL(origin + '/app-parts')
+  await expect(navigation).toHaveCount(0)
+  await page.setViewportSize(size)
+  await page.emulateMedia({ colorScheme: null, reducedMotion: null })
+}

@@ -17,6 +17,8 @@ See the [playground examples](../.playground/app/SelectExamples.vue).
 
 ## App layouts
 
+Use [the account page migration guide](account-page-migration.md) to compose `CustomAccountPage` with existing profile and security controls and add `CustomSidebarNavigation` to an app shell.
+
 Open the [app parts playground](../.playground/app/pages/app-parts.vue) to try the components together.
 
 | Component              | Use                                                                                                                                                                                                                                                 |

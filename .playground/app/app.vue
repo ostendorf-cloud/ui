@@ -24,7 +24,8 @@ const locales = [
 
 <template>
   <UiTooltipProvider>
-    <div class="min-h-screen">
+    <NuxtPage v-if="$route.path === '/account'" />
+    <div v-else class="min-h-screen">
       <header
         v-if="$route.path !== '/sign-in'"
         :class="{ 'lg:sticky': $route.path !== '/settings' }"

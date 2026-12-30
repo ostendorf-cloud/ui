@@ -27,7 +27,9 @@ const passkey = computed(() => props.commands.find((c) => c.action === 'passkey'
     >
       <CustomProviderLogo v-if="command.action === 'link_oidc'" :kind="command.kind" />
       {{ commandLabel(labels, command.action)
-      }}<span v-if="command.detail" class="break-all">{{ command.detail }}</span>
+      }}<span v-if="command.detail" class="break-all"
+        ><slot name="detail" :command="command">{{ command.detail }}</slot></span
+      >
     </UiButton>
     <CustomSignInButtons
       v-if="providers.length || passkey"

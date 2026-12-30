@@ -11,6 +11,7 @@ import {
 const props = defineProps<{
   labels: SettingsLabels
   groups: readonly SettingsGroup[]
+  appOnly?: boolean
   loading?: boolean
   error?: string
   cardLabels?: Record<string, string>
@@ -24,7 +25,30 @@ function permalink(card: string) {
   return props.labels.link.replace('{card}', () => name)
 }
 const frame = ref<HTMLElement>()
-const groups = computed(() => orderedGroups(props.groups))
+const accountCards = new Set([
+  'account',
+  'profile',
+  'sessions',
+  'language',
+  'appearance',
+  'export',
+  'delete',
+  'passkeys',
+  'password',
+  'second-factor',
+  'linked-sign-ins',
+  'api-keys',
+])
+const groups = computed(() =>
+  orderedGroups(
+    props.appOnly
+      ? props.groups.map((group) => ({
+          ...group,
+          cards: group.cards.filter((card) => !accountCards.has(card)),
+        }))
+      : props.groups,
+  ),
+)
 const selection = computed(() => resolveSettings(groups.value, route.hash, route.query.tab))
 const active = computed(() => (props.loading || props.error ? undefined : selection.value.group))
 const showNavigation = computed(() => !!active.value && groups.value.length > 1)
