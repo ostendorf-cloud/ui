@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.18.0](https://github.com/ostendorf-cloud/ui/compare/v0.17.0...v0.18.0) (2026-12-30)
+
+### Features
+
+- **ui:** add shared account page and grouped navigation ([#95](https://github.com/ostendorf-cloud/ui/pull/95))
+- **legal:** add consumer dispute resolution to the imprint ([#94](https://github.com/ostendorf-cloud/ui/pull/94))
+- **ui:** ship Inter as the default app typeface ([#92](https://github.com/ostendorf-cloud/ui/pull/92))
+
 ## [v0.17.0](https://github.com/ostendorf-cloud/ui/compare/v0.16.0...v0.17.0) (2026-12-30)
 
 ### Features
