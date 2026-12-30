@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import './inter.css';
 @import './tokens.css';
 
 /* An app that extends the layer from node_modules gets the classes used by the components. */
@@ -96,6 +97,10 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  :where(table) {
+    font-variant-numeric: tabular-nums;
   }
 }
 

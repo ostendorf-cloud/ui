@@ -76,6 +76,14 @@ export default defineNuxtConfig({
 
 `UiSidebarProvider` brings its own provider, so tooltips inside it work without this one.
 
+## Typeface
+
+The layer uses Inter, with a variable weight from 100 to 900. The app serves the Latin and Latin Extended font files from its own origin. The layer starts loading Latin before rendering the app. The browser requests Latin Extended when the page uses characters from that subset. While Inter loads, a metric-adjusted Arial face reduces movement during the swap. Tables use equal-width digits.
+
+To keep your own typeface, set `--ui-font-sans` on `:root` in your global stylesheet after the layer CSS. The browser then uses your stack and skips the Inter requests. The static-server policy already allows these fonts through `font-src 'self'`.
+
+The font uses the [SIL Open Font License 1.1](../licenses/Inter-OFL-1.1.txt). See also the [German guide](de/schrift.md).
+
 ## Accounts
 
 Mount accounts-go v0.4.0 at a path on the app's HTTPS origin. For example, a mount of `/auth` places the public methods read at `/auth/v1/sign-in-methods`. Set `csrfCookie` to the readable CSRF cookie name configured in the handler. The client reads it again for each protected write and copies the value to `X-CSRF-Token`. The browser manages the HttpOnly session cookie.
