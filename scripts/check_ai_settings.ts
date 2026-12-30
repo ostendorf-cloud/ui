@@ -146,6 +146,35 @@ export async function checkAiSettings(page: Page) {
     const deliver = demo.getByRole('button', {
       name: en ? 'Deliver test result' : 'Testergebnis zustellen',
     })
+    await setScenario('operator')
+    for (const protocol of ['openai', 'claude']) {
+      await launch.click()
+      await field(l.protocol).selectOption(protocol)
+      await endpoint.fill('https://custom.example.com/v1')
+      await model.fill('Notes')
+      await key.fill(dummy)
+      await save.click()
+      await expect(editor).toBeHidden()
+      await toggle.click()
+      await expect(consent).toContainText('Custom ·')
+      await expect(consent).not.toContainText('custom.example.com')
+      await consent.getByRole('button', { name: l.cancel }).click()
+    }
+
+    await setScenario('active')
+    await hold.click()
+    await launch.click()
+    await button(l.preset + ' · West 2').click()
+    await key.fill(dummy)
+    await test.click()
+    await expect(editor.getByRole('status')).toHaveText(l.pending)
+    await page.keyboard.press('Escape')
+    await expect(editor).toBeHidden()
+    await deliver.click()
+    await expect(panel).toContainText('North 0')
+    await expect(panel.getByRole('status')).toBeEmpty()
+    await expect(selectedTest).toBeEnabled()
+
     await hold.click()
     await response.selectOption('refused')
     await launch.click()
@@ -161,6 +190,17 @@ export async function checkAiSettings(page: Page) {
     await deliver.click()
     await expect(panel.getByRole('status')).toHaveText(l.success)
 
+    const area = (label: string) => panel.getByRole('listitem').filter({ hasText: label })
+    const personal = area(en ? 'Personal area' : 'Persönlicher Bereich')
+    const household = area(en ? 'Household' : 'Haushalt')
+    const off = en ? 'Off' : 'Aus'
+    const on = en ? 'On' : 'An'
+    await toggle.click()
+    await consent.getByRole('button', { name: l.enable }).click()
+    await expect(toggle).toBeChecked()
+    await expect(personal).toContainText(off)
+    await expect(household).toContainText(on)
+
     for (const [scenario, checked] of [
       ['viewer', true],
       ['viewerWithoutConsent', false],
@@ -173,14 +213,30 @@ export async function checkAiSettings(page: Page) {
         panel.getByRole('region', { name: en ? 'Who uses it?' : 'Für wen?' }),
       ).toHaveCount(0)
     }
+    await setScenario('restricted')
+    await expect(toggle).toBeDisabled()
+    await expect(panel).toContainText(l.unavailable)
+    await expect(panel).toContainText(l.forbidden)
+    await expect(panel.getByRole('heading', { name: l.operator })).toHaveCount(0)
+    await expect(panel.getByRole('heading', { name: l.own })).toHaveCount(0)
+    await setScenario('invalid')
+    await expect(panel).toContainText(l.invalid)
+    await expect(toggle).not.toBeChecked()
+    await expect(personal).toContainText(off)
     await setScenario('forbidden')
-    await launch.click()
-    await expect(test).toHaveCount(0)
-    await button(l.remove).click()
+    await expect(panel).toContainText(l.forbidden)
+    await expect(toggle).not.toBeChecked()
+    await expect(personal).toContainText(off)
+    await expect(launch).toHaveCount(0)
+    await panel.getByRole('button', { name: l.remove }).click()
+    const removal = page.getByRole('dialog', { name: l.remove, exact: true })
+    await expect(removal.getByRole('button', { name: l.test })).toHaveCount(0)
+    await removal.getByRole('button', { name: l.remove }).click()
     await remove.getByRole('button', { name: l.remove }).click()
     await expect(editor).toBeHidden()
     await expect(panel.getByRole('heading', { name: l.own })).toHaveCount(0)
     await setScenario('missing')
+    await expect(panel).toContainText(l.missing)
     await expect(panel.getByRole('heading', { name: l.operator })).toHaveCount(0)
     await expect(toggle).toBeDisabled()
     await setScenario('unavailable')

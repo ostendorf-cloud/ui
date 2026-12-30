@@ -54,7 +54,7 @@ if (panelActive)
     consentOpen.value = false
     editorOpen.value = false
   })
-const operation = ref<{ id: string; changesModel: boolean }>()
+const operation = ref<{ id: string; kind: 'model' | 'draft' | 'selected' }>()
 const result = ref<AiStatus['result']>()
 const busy = computed(() => result.value === 'pending')
 const editable = computed(() => props.policy.edit && props.policy.allowOwn)
@@ -173,6 +173,7 @@ watch(
   },
 )
 watch(editorOpen, (open) => {
+  if (!open && operation.value?.kind === 'draft') invalidate()
   if (
     open ||
     (!secret.value &&
@@ -218,7 +219,7 @@ watch(
       status.result === 'pending'
     )
       return
-    if (status.result === 'updated' && operation.value.changesModel) {
+    if (status.result === 'updated' && operation.value.kind === 'model') {
       reset(own.value)
       editorOpen.value = false
     }
@@ -230,9 +231,9 @@ watch(
         : 'inconclusive'
   },
 )
-function start(changesModel = false) {
+function start(kind: 'model' | 'draft' | 'selected' = 'selected') {
   const id = crypto.randomUUID()
-  operation.value = { id, changesModel }
+  operation.value = { id, kind }
   result.value = 'pending'
   return { id, subject: props.settings.subject }
 }
@@ -241,7 +242,7 @@ function submit(test: boolean) {
   const entry: AiEntry = secret.value.trim()
     ? { ...draft, retain: false, key: secret.value }
     : { ...draft, retain: true }
-  const request = { ...start(!test), entry }
+  const request = { ...start(test ? 'draft' : 'model'), entry }
   if (test) emit('test', request)
   else emit('save', request)
 }
@@ -287,7 +288,7 @@ function remove() {
   if (!confirming.value || !props.policy.edit || !own.value || busy.value) return
   confirming.value = false
   secret.value = ''
-  emit('remove', start(true))
+  emit('remove', start('model'))
 }
 </script>
 <template>
@@ -322,6 +323,10 @@ function remove() {
         />
       </header>
 
+      <p v-if="!operator" class="text-sm text-muted-foreground">
+        {{ settings.operator ? labels.unavailable : labels.missing }}
+      </p>
+      <p v-if="!policy.allowOwn" class="text-sm text-muted-foreground">{{ labels.forbidden }}</p>
       <div v-if="operator || policy.allowOwn || (own && policy.edit)" class="space-y-3">
         <h3 class="font-semibold">{{ presentation?.modelHeading ?? labels.current }}</h3>
         <div class="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
@@ -361,18 +366,23 @@ function remove() {
             <p v-if="own" class="text-sm text-muted-foreground">
               {{ presentation?.models?.own?.location ?? own.country }}
             </p>
+            <p v-if="editable && own && !validOwn" class="text-sm text-muted-foreground">
+              {{ labels.invalid }}
+            </p>
             <UiBadge v-if="validOwn" variant="secondary">{{ labels.current }}</UiBadge>
             <CustomDetailPanel
               v-if="editable || (own && policy.edit)"
               v-model:open="editorOpen"
-              :title="labels.draft"
+              :title="editable ? labels.draft : labels.remove"
               :close-label="labels.close"
             >
               <template #trigger>
                 <UiButton variant="outline" type="button" :disabled="busy && editorOpen">{{
-                  own
-                    ? (presentation?.edit ?? labels.draft)
-                    : (presentation?.connect ?? labels.draft)
+                  !editable
+                    ? labels.remove
+                    : own
+                      ? (presentation?.edit ?? labels.draft)
+                      : (presentation?.connect ?? labels.draft)
                 }}</UiButton>
               </template>
               <fieldset v-if="editable" :disabled="busy" class="min-w-0 space-y-4">

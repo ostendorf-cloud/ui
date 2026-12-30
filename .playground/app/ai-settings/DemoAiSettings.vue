@@ -27,6 +27,7 @@ const scenarios = {
   ownOnly: ['Only your model', 'Nur eigenes Modell'],
   missing: ['No operator', 'Kein Betreiberangebot'],
   unavailable: ['Operator unavailable', 'Betreiberangebot gesperrt'],
+  restricted: ['No permitted model', 'Kein erlaubtes Modell'],
   exhausted: ['Budget exhausted', 'Budget aufgebraucht'],
   zero: ['Zero budget', 'Kein Budget'],
   unlimited: ['Unlimited', 'Unbegrenzt'],
@@ -46,7 +47,7 @@ const presets: AiModel[] = [
 const local = 'http://localhost:8000/v1'
 const policy = computed(() => ({
   edit: !viewer.value,
-  allowOwn: mode.value !== 'forbidden',
+  allowOwn: !['forbidden', 'restricted'].includes(mode.value),
   approve: ({ endpoint }: AiModel) =>
     endpoint === local || /^https:\/\/(north|west|custom)\.example\.com\/v1$/.test(endpoint),
   localEndpoints: mode.value === 'local' ? [local] : [],
@@ -62,7 +63,14 @@ watch(
   mode,
   (value) => {
     const org = value === 'organization' || viewer.value
-    const empty = ['operator', 'organization', 'missing', 'unavailable', 'local'].includes(value)
+    const empty = [
+      'operator',
+      'organization',
+      'missing',
+      'unavailable',
+      'restricted',
+      'local',
+    ].includes(value)
     const own = empty
       ? undefined
       : {
@@ -89,7 +97,7 @@ watch(
               endpoint: 'https://river.example.com/v1',
               country: country.value,
               name: 'River 3',
-              eligible: value !== 'unavailable',
+              eligible: !['unavailable', 'restricted'].includes(value),
             },
       consent:
         value === 'operator'
@@ -126,18 +134,25 @@ const usage = computed(() =>
                 : 5000,
       },
 )
+const selection = computed(() => {
+  const { own, operator } = settings.value
+  if (policy.value.allowOwn && own?.eligible && own.hasKey) return own.id
+  return operator?.eligible ? operator.id : undefined
+})
+const enabled = computed(() => !!selection.value && settings.value.consent === selection.value)
+const organization = computed(() => settings.value.kind === 'organization')
 const disclosure = computed(() => ({
-  selection:
-    mode.value === 'mismatch'
-      ? 'old'
-      : policy.value.allowOwn && settings.value.own?.hasKey
-        ? settings.value.own.id
-        : 'default',
+  selection: mode.value === 'mismatch' ? 'old' : (selection.value ?? ''),
   data: de.value
     ? 'Der Anbieter erhält deine Frage und den ausgewählten Text.'
     : 'The provider receives your question and the selected text.',
 }))
-const provider = (model: AiModel) => new URL(model.endpoint).hostname
+function provider(model: AiModel) {
+  const host = new URL(model.endpoint).hostname
+  if (host === 'localhost') return de.value ? 'Lokales Modell' : 'Local model'
+  const name = host.split('.')[0]!
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
 const draftDisclosure = computed(
   () =>
     draft.value && {
@@ -161,7 +176,7 @@ const presentation = computed<AiPresentation>(() => ({
       own: {
         name: settings.value.own.name,
         location: country.value,
-        receiver: settings.value.own.protocol === 'claude' ? 'West' : 'North',
+        receiver: provider(settings.value.own),
       },
     }),
   },
@@ -172,14 +187,18 @@ const presentation = computed<AiPresentation>(() => ({
     entries: [
       {
         label: de.value ? 'Persönlicher Bereich' : 'Personal area',
-        enabled: !!settings.value.consent,
+        enabled: !organization.value && enabled.value,
       },
       ...(!viewer.value
         ? [
             {
               label: de.value ? 'Haushalt' : 'Household',
-              enabled: false,
-              pending: de.value ? 'Wartet auf Zustimmung von Kim' : 'Waiting for Kim to agree',
+              enabled: organization.value && enabled.value,
+              pending: organization.value
+                ? undefined
+                : de.value
+                  ? 'Wartet auf Zustimmung von Kim'
+                  : 'Waiting for Kim to agree',
             },
           ]
         : []),
