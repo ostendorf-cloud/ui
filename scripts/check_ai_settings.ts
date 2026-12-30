@@ -154,11 +154,24 @@ export async function checkAiSettings(page: Page) {
       }
       await expect(status).toHaveText(l.success)
     }
-    await mode.selectOption('viewer')
-    await expect(panel).toContainText(l.viewer)
-    await expect(panel.getByRole('button')).toHaveCount(0)
-    await expect(toggle).toHaveCount(0)
-    await expect(key).toHaveCount(0)
+    const actions = demo.locator('[data-actions]')
+    for (const [scenario, checked] of [
+      ['viewer', true],
+      ['viewerWithoutConsent', false],
+    ] as const) {
+      await mode.selectOption(scenario)
+      await expect(toggle).toBeDisabled()
+      await expect(toggle).toBeChecked({ checked })
+      await expect(toggle).toHaveAccessibleDescription(/North 0/)
+      await expect(toggle).toHaveAccessibleDescription(new RegExp(RegExp.escape(l.viewer)))
+      await expect(panel.getByRole('button')).toHaveCount(0)
+      await expect(key).toHaveCount(0)
+      const before = await actions.getAttribute('data-actions')
+      await toggle.dispatchEvent('click')
+      await toggle.dispatchEvent('keydown', { key: 'Enter' })
+      await expect(actions).toHaveAttribute('data-actions', before!)
+      await expect(toggle).toBeChecked({ checked })
+    }
     await mode.selectOption('forbidden')
     await expect(panel).toContainText(l.forbidden)
     await expect(test).toHaveCount(0)

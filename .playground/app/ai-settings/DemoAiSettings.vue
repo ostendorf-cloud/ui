@@ -20,6 +20,7 @@ const scenarios = {
   active: ['Personal account', 'Persönliches Konto'],
   organization: [english.organization, german.organization],
   viewer: ['Viewer', 'Lesezugriff'],
+  viewerWithoutConsent: ['Viewer without consent', 'Lesezugriff ohne Einwilligung'],
   forbidden: ['Own models banned', 'Eigene Modelle gesperrt'],
   ownOnly: ['Only your model', 'Nur eigenes Modell'],
   missing: ['No operator', 'Kein Betreiberangebot'],
@@ -34,6 +35,7 @@ const scenarios = {
   failure: ['Changes fail', 'Änderungen scheitern'],
 }
 const mode = ref<keyof typeof scenarios>('active')
+const viewer = computed(() => mode.value === 'viewer' || mode.value === 'viewerWithoutConsent')
 const outcome = ref<(typeof diagnostics)[number]>('success')
 const presets: AiModel[] = [
   { protocol: 'openai', endpoint: 'https://north.example.com/v1', name: 'North 1' },
@@ -41,7 +43,7 @@ const presets: AiModel[] = [
 ]
 const local = 'http://localhost:8000/v1'
 const policy = computed(() => ({
-  edit: mode.value !== 'viewer',
+  edit: !viewer.value,
   allowOwn: mode.value !== 'forbidden',
   approve: ({ endpoint }: AiModel) =>
     endpoint === local || /^https:\/\/(north|west|custom)\.example\.com\/v1$/.test(endpoint),
@@ -57,7 +59,7 @@ let revision = 0
 watch(
   mode,
   (value) => {
-    const org = value === 'organization' || value === 'viewer'
+    const org = value === 'organization' || viewer.value
     const empty = ['organization', 'missing', 'unavailable', 'local'].includes(value)
     const own = empty
       ? undefined
@@ -87,7 +89,8 @@ watch(
               name: 'River 3',
               eligible: value !== 'unavailable',
             },
-      consent: own && value !== 'mismatch' ? 'saved' : undefined,
+      consent:
+        own && value !== 'mismatch' && value !== 'viewerWithoutConsent' ? 'saved' : undefined,
     }
     status.value = undefined
     receipt.value = ''

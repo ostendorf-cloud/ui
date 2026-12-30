@@ -221,7 +221,7 @@ function remove() {
     <header :class="{ 'pr-12': panelActive }">
       <h2 :id="uid" class="text-xl font-semibold">{{ labels.title }}</h2>
       <p>{{ labels[settings.kind] }} · {{ settings.displayName }}</p>
-      <p class="text-sm text-muted-foreground">{{ policy.edit ? labels.editor : labels.viewer }}</p>
+      <p v-if="policy.edit" class="text-sm text-muted-foreground">{{ labels.editor }}</p>
     </header>
     <div class="grid gap-4 md:grid-cols-2">
       <div class="space-y-2 rounded-lg border p-4">
@@ -269,17 +269,17 @@ function remove() {
           <div :id="uid + 'selection'" class="text-sm text-muted-foreground">
             <p>{{ selected ? selected.provider + ' · ' + selected.name : labels.none }}</p>
             <p v-if="selected">{{ data || labels.waiting }}</p>
-            <p v-if="policy.edit && busy">{{ labels.pending }}</p>
-            <p v-else-if="policy.edit && !enabled && exhausted">{{ labels.exhausted }}</p>
+            <p v-if="!policy.edit">{{ labels.viewer }}</p>
+            <p v-else-if="busy">{{ labels.pending }}</p>
+            <p v-else-if="!enabled && exhausted">{{ labels.exhausted }}</p>
           </div>
         </div>
         <UiSwitch
-          v-if="policy.edit"
           :aria-labelledby="uid + 'current'"
           :aria-describedby="uid + 'selection'"
           :aria-busy="busy"
           :model-value="enabled"
-          :disabled="busy || (!enabled && (!data || exhausted))"
+          :disabled="!policy.edit || busy || (!enabled && (!data || exhausted))"
           @update:model-value="toggle"
         />
       </div>

@@ -189,7 +189,7 @@ export async function checkSettings(page: Page, origin: string) {
   await expect(button('Profile')).toHaveCount(0)
   await expect(button('Sign out')).toHaveCount(0)
   const language = button('Language English')
-  await expect(page.getByRole('button', { name: /^Language(?: |$)/ })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /^(?:Account )?Language(?: |$)/i })).toHaveCount(1)
   await expect(page.getByRole('button', { name: /^Theme(?: |$)/ })).toHaveCount(1)
   const removePasskey = main.getByRole('button', { name: 'Remove passkey · Passkey 1' })
   await removePasskey.press('Enter')
