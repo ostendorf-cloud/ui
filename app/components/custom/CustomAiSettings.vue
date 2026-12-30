@@ -294,11 +294,11 @@ function remove() {
 </script>
 <template>
   <section
-    class="grid min-w-0 items-start gap-8 [overflow-wrap:anywhere] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+    class="grid min-w-0 max-w-6xl items-start gap-8 [overflow-wrap:anywhere] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
     :aria-labelledby="uid"
     :lang="locale"
   >
-    <div class="min-w-0 space-y-6">
+    <div class="min-w-0 space-y-6" data-layout-frame="models">
       <header
         ref="modelFocus"
         tabindex="-1"
@@ -557,6 +557,7 @@ function remove() {
                 presentation.sharing.never,
               ]"
               :key="group.label"
+              data-layout-frame="disclosure"
             >
               <h4
                 class="font-semibold"

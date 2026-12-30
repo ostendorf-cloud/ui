@@ -27,7 +27,7 @@ const locales = [
     <div class="min-h-screen">
       <header
         v-if="$route.path !== '/sign-in'"
-        :class="{ sticky: $route.path !== '/settings' }"
+        :class="{ 'lg:sticky': $route.path !== '/settings' }"
         class="top-0 z-40 border-b bg-background"
       >
         <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
