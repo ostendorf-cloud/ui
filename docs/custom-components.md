@@ -306,6 +306,8 @@ The frame: the line above the heading, the `h1`, the note on the binding German 
 
 The operator, with one line for each optional value that is set.
 
+With `kind="imprint"`, `CustomLegalOperator` automatically displays `LegalDisputeResolution` in the selected `locale` directly below the contact details. The notice states that the operator is neither obliged nor willing to take part in consumer dispute resolution proceedings.
+
 | Prop       | Type                        | Description                                                |
 | ---------- | --------------------------- | ---------------------------------------------------------- |
 | `kind`     | `'imprint' \| 'controller'` | The sections of an imprint, or the block of the controller |
