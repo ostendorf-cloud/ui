@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.17.0](https://github.com/ostendorf-cloud/ui/compare/v0.16.0...v0.17.0) (2026-12-30)
+
+### Features
+
+- **ui:** add shared app layouts and simplify AI settings ([#90](https://github.com/ostendorf-cloud/ui/pull/90))
+- **ui:** check page layouts and setting controls in CI ([#91](https://github.com/ostendorf-cloud/ui/pull/91))
+- **accounts:** add profile names and session management ([#87](https://github.com/ostendorf-cloud/ui/pull/87))
+
+### Bug Fixes
+
+- **settings:** use model switch and tidy account controls ([#89](https://github.com/ostendorf-cloud/ui/pull/89))
+
 ## [v0.16.0](https://github.com/ostendorf-cloud/ui/compare/v0.15.0...v0.16.0) (2026-12-29)
 
 ### Features
