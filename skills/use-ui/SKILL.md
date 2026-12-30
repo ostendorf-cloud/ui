@@ -20,6 +20,7 @@ license: Apache-2.0
 - Put Cancel first in dialogs. Pass `closeLabel` to `CustomDialogFooter`.
 - Use `CustomPageFrame` for [page layouts](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md#custompageframe). Let the shell size it.
 - Compose settings with `CustomSettingsPage`, card slots and `settingsLink` from `#ui/settings`. Follow the [localized example](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#settings-page). Keep the page key stable across group changes.
+- For an app with separate account and settings pages, follow the [account page migration guide](https://github.com/ostendorf-cloud/ui/blob/main/docs/account-page-migration.md). Use `CustomAccountPage` for personal controls and `CustomSidebarNavigation` for named navigation groups.
 
 - Use the [app layout components](https://github.com/ostendorf-cloud/ui/blob/main/docs/custom-components.md#app-layouts) for marks, comparable rows, figures, tiles, detail panels and list menus.
 

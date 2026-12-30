@@ -268,6 +268,9 @@ function logout() {
     v-else
     ref="root"
     :data-layout-card="settings ? '' : undefined"
+    :data-ui-account-part="
+      state.snapshot?.account && !state.returning ? 'account management' : undefined
+    "
     tabindex="-1"
     class="grid min-w-0 gap-4"
     :class="

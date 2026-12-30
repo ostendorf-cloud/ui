@@ -11,7 +11,7 @@ defineProps<{
 defineEmits<{ review: [] }>()
 </script>
 <template>
-  <CustomSettingsCard :title="labels.delete">
+  <CustomSettingsCard data-ui-account-part="deletion" :title="labels.delete">
     <p>{{ consequences }}</p>
     <slot
       ><UiButton

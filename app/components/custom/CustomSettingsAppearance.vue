@@ -10,7 +10,7 @@ const active = inject(
 )
 </script>
 <template>
-  <CustomSettingsCard :title="labels.appearance">
+  <CustomSettingsCard data-ui-account-part="language and appearance" :title="labels.appearance">
     <div v-if="active" class="divide-y [&_button]:min-h-11">
       <div class="flex flex-wrap items-center justify-between gap-2">
         {{ labels.language }}

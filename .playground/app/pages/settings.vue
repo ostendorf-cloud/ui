@@ -148,7 +148,25 @@ const names = computed(() => ({
 }))
 </script>
 <template>
-  <div :lang="locale">
+  <CustomSettingsPage
+    v-if="route.query.demo === 'account'"
+    app-only
+    :labels="labels"
+    :groups="[{ id: 'general', label: labels.general, cards: ['account', 'notifications'] }]"
+  >
+    <template #account
+      ><CustomSettingsAccount :labels="labels" :display-name="'Hidden example'"
+    /></template>
+    <template #notifications
+      ><CustomSettingsNotifications
+        :labels="labels"
+        :model-value="enabled"
+        :available="true"
+        permission="default"
+        @update:model-value="run('browser', $event)"
+    /></template>
+  </CustomSettingsPage>
+  <div v-else :lang="locale">
     <CustomSettingsPage
       :labels="labels"
       :groups="visible"

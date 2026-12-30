@@ -42,6 +42,7 @@ const message = computed(() =>
 <template>
   <CustomSettingsCard
     v-if="text && (command || waiting)"
+    data-ui-account-part="deletion"
     :title="labels.deletion"
     :description="text.hint"
   >

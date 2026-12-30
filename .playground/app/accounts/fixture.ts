@@ -25,7 +25,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   const extended = mode.startsWith('sessions')
   let sessionReads = 0
   let logoutAttempts = 0
-  const deletion = mobile || mode.startsWith('delete') || mode === 'legacyMail'
+  const deletion =
+    mode === 'sessionsAccount' || mobile || mode.startsWith('delete') || mode === 'legacyMail'
 
   let pageCount = 0
   let reads = 0
@@ -559,7 +560,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             return problem(401, 'unauthorized')
           }
           if (
-            ((mode === 'sessionsRetry' && cursor === second) ||
+            (((mode === 'sessionsRetry' || mode === 'sessionsAccount') && cursor === second) ||
               (mode === 'sessionsInitialRetry' && !cursor)) &&
             ++sessionReads === 1
           )

@@ -134,7 +134,11 @@ async function savePicture(remove = false) {
 }
 </script>
 <template>
-  <fieldset class="grid min-w-0 gap-4" :disabled="state.pending">
+  <fieldset
+    data-ui-account-part="profile editor"
+    class="grid min-w-0 gap-4"
+    :disabled="state.pending"
+  >
     <div class="flex items-center gap-3">
       <CustomAvatar
         :account-id="account.id"

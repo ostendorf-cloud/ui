@@ -420,3 +420,15 @@ async function measure() {
   }
   return faults
 }
+
+/** Check the current page after its signed-in content has loaded. */
+export async function checkAccountPlacement(page) {
+  const misplaced = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('[data-ui-account-part]'))
+      .filter((element) => !element.closest('[data-ui-account-page], [data-ui-account-panel]'))
+      .map((element) => element.getAttribute('data-ui-account-part')),
+  )
+  if (misplaced.length) {
+    throw new Error(`${page.url()}: account parts outside Your account: ${misplaced.join(', ')}`)
+  }
+}

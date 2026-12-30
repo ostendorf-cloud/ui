@@ -15,7 +15,7 @@ defineProps<{
 defineEmits<{ export: [id: string] }>()
 </script>
 <template>
-  <CustomSettingsCard :title="labels.export">
+  <CustomSettingsCard data-ui-account-part="export" :title="labels.export">
     <div v-for="action in actions" :key="action.id" class="space-y-2">
       <p>{{ action.description }}</p>
       <UiButton
