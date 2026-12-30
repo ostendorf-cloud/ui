@@ -669,6 +669,8 @@ A footer link shows when its address is set. A deployment with its own imprint a
 
 ### 4. Imprint and privacy page
 
+In the imprint, `CustomLegalOperator` includes the consumer dispute resolution notice directly below the contact details. It uses the same language as the page.
+
 `pages/imprint.vue`:
 
 ```vue

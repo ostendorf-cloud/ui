@@ -62,6 +62,7 @@ const mail = 'text-primary underline underline-offset-4'
           >{{ words.email }} <a :class="mail" :href="`mailto:${o.email}`">{{ o.email }}</a>
         </p>
       </section>
+      <LegalDisputeResolution :locale="locale" />
       <section
         v-for="value in o.registers"
         :key="value"

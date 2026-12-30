@@ -647,6 +647,32 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     for (const value of [required.operator_name, required.operator_email]) {
       expect(text.includes(value), `${where}: ${value} is missing`)
     }
+    const notice = main.locator('#consumer-dispute-resolution')
+    if (kind === 'imprint') {
+      const heading = german
+        ? 'Verbraucherstreitbeilegung/Universalschlichtungsstelle'
+        : 'Consumer dispute resolution'
+      const paragraph = german
+        ? 'Wir sind weder verpflichtet noch bereit, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.'
+        : 'We are neither obliged nor willing to take part in dispute resolution proceedings before a consumer arbitration board.'
+      expect((await notice.count()) === 1, `${where}: expected one dispute resolution notice`)
+      expect(
+        (await notice.getByRole('heading').innerText()) === heading,
+        `${where}: notice heading`,
+      )
+      expect((await notice.locator('p').innerText()) === paragraph, `${where}: notice text`)
+      expect((await notice.getByRole('link').count()) === 0, `${where}: link in the notice`)
+      const previous = notice.locator('xpath=../preceding-sibling::*[1]')
+      expect(
+        (await previous.getByRole('link').innerText()) === required.operator_email,
+        `${where}: the notice must follow the contact details`,
+      )
+    } else {
+      expect(
+        (await notice.count()) === 0,
+        `${where}: dispute resolution notice on the privacy page`,
+      )
+    }
     const all = Object.keys(test.variables).some((name) => name in optional)
     if (!all) {
       for (const label of optionalLabels) {

@@ -41,7 +41,7 @@ class LegalText(unittest.TestCase):
                 self.assertTrue(paragraph.strip())
 
     def test_the_components_exist(self):
-        self.assertEqual(len(FILES), 10)
+        self.assertEqual(len(FILES), 11)
 
     def test_both_languages_have_the_same_sections_and_changes(self):
         for path in FILES:
@@ -102,6 +102,7 @@ class LegalText(unittest.TestCase):
             "LegalCopies": ["copies-at-hetzner"],
             "LegalEncryption": ["tls-in-transit", "tls-cloudflare", "tls-private-network"],
             "LegalContact": ["contact-recipients", "mail-rented-server"],
+            "LegalDisputeResolution": ["consumer-dispute-resolution"],
             "LegalController": ["recipients-named"],
         }
         for component, changes in expected.items():
