@@ -11,6 +11,7 @@ export async function checkAccountPage(page: Page, origin: string) {
   const edit = page.getByRole('button', { name: 'Edit profile' })
   const panel = page.getByRole('dialog', { name: 'Edit profile' })
   await expect(edit).toBeVisible()
+  await expect(page.getByText('Current session')).toBeVisible()
   await checkAccountPlacement(page)
   await page.addScriptTag({ content: axe.source })
   expect(
@@ -54,6 +55,85 @@ export async function checkAccountPage(page: Page, origin: string) {
   for (const name of ['Sign-in', 'Signed-in devices', 'Language and appearance', 'Access and data'])
     await expect(page.getByRole('heading', { name, exact: true })).toHaveCount(0)
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  const send = panel.getByRole('button', { name: 'Send confirmation email' })
+  await edit.click()
+  await expect(panel).toBeVisible()
+  await expect(send).toHaveCount(0)
+
+  await page.goto(account + '?capabilities=example')
+  const appearance = page.getByRole('heading', { name: 'Language and appearance' })
+  await expect(devices).toBeVisible()
+  await expect(appearance).toBeVisible()
+  const toggle = page.getByRole('button', { name: 'Toggle sections' })
+  await toggle.click()
+  await expect(devices).toHaveCount(0)
+  await expect(appearance).toHaveCount(0)
+  await toggle.click()
+  await expect(devices).toBeVisible()
+  await expect(appearance).toBeVisible()
+  await checkAccountPlacement(page)
+
+  const pictures = page.locator('img[src^="data:image/jpeg"]')
+  await expect(pictures).toHaveCount(2)
+  await edit.click()
+  await send.click()
+  const status = panel.getByRole('status')
+  await expect(status).toHaveText('Request succeeded.')
+  const nameInput = panel.getByLabel('Display name')
+  await nameInput.fill('Ada Demo')
+  const save = panel.getByRole('button', { name: 'Save name' }).first()
+  await save.click()
+  await expect(status).toContainText('100')
+  await expect(nameInput).toHaveValue('Ada Demo')
+  await save.click()
+  await expect(nameInput).toHaveAttribute('aria-invalid', 'false')
+  await panel.getByRole('button', { name: 'Remove picture' }).click()
+  await expect(pictures).toHaveCount(0)
+  const png = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1]!)
+  await panel.locator('input[type=file]').setInputFiles({
+    name: 'profile.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(png, 'base64'),
+  })
+  await panel.getByRole('button', { name: 'Save picture' }).click()
+  await expect(panel.getByRole('button', { name: 'Remove picture' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(pictures).toHaveCount(2)
+
+  await page.getByRole('button', { name: 'Passkeys' }).click()
+  const dialog = page.getByRole('dialog')
+  const unnamed = dialog.getByRole('button', { name: /Remove passkey Passkey 1 · Added .*2031/ })
+  const named = dialog.getByRole('button', { name: /Remove passkey Laptop · Added .*2031/ })
+  await expect(unnamed).toBeVisible()
+  await expect(dialog).not.toContainText(/AQID|BAUG/)
+  await named.click()
+  await dialog.getByRole('button', { name: 'Remove passkey', exact: true }).click()
+  await expect(unnamed).toBeVisible()
+  await expect(named).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Linked sign-ins' }).click()
+  await expect(
+    dialog
+      .getByRole('button', { name: /Unlink provider Example ID · reader@example.com$/ })
+      .first(),
+  ).toBeVisible()
+  await expect(dialog).not.toContainText(/sample|unsafe|missing/)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'API keys' }).click()
+  await expect(
+    dialog.getByRole('button', { name: 'Revoke key Reports · read', exact: true }),
+  ).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  for (const name of [/^Language /, /^Theme /]) {
+    await page
+      .getByRole('button', { name })
+      .evaluate((button) => document.querySelector('main')!.append(button))
+  }
+  await expect(checkAccountPlacement(page)).rejects.toThrow(
+    'account parts outside Your account: language, appearance',
+  )
 
   await page.goto(account)
   const menu = page.getByRole('button', { name: 'Ada Example' })

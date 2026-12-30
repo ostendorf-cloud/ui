@@ -23,10 +23,14 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   const alternate = { id: 'alternate', display_name: 'Alternate ID' }
   const mobile = mode.startsWith('mobile')
   const extended = mode.startsWith('sessions')
+  const accountExample = mode === 'sessionsAccountExample'
   let sessionReads = 0
   let logoutAttempts = 0
   const deletion =
-    mode === 'sessionsAccount' || mobile || mode.startsWith('delete') || mode === 'legacyMail'
+    mode.startsWith('sessionsAccount') ||
+    mobile ||
+    mode.startsWith('delete') ||
+    mode === 'legacyMail'
 
   let pageCount = 0
   let reads = 0
@@ -55,6 +59,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             : [],
   )
   let keys: { id: string; name: string; scope: string }[] = []
+  let named = accountExample
+  if (accountExample) keys.push({ id: 'private-id', name: 'Reports', scope: 'read' })
   let picture: Blob | undefined
   let invitationFailures = 0
   let rejected = false
@@ -473,7 +479,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         case 'GET accounts/current/profile':
           return json(profile)
         case 'PUT accounts/current/profile': {
-          if (mode === 'profileRetry' && !rejected) {
+          if ((mode === 'profileRetry' || accountExample) && !rejected) {
             rejected = true
             return problem(400, 'invalid')
           }
@@ -560,7 +566,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             return problem(401, 'unauthorized')
           }
           if (
-            (((mode === 'sessionsRetry' || mode === 'sessionsAccount') && cursor === second) ||
+            (((mode === 'sessionsRetry' || mode.startsWith('sessionsAccount')) &&
+              cursor === second) ||
               (mode === 'sessionsInitialRetry' && !cursor)) &&
             ++sessionReads === 1
           )
@@ -676,12 +683,20 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           return json({ key, secret: 'demo-once' }, 201)
         }
         case 'GET accounts/current/passkeys':
-          return json(page(passkey ? [{ id: 'AQID', created_at: challenge.expires_at }] : []))
+          return json(
+            page([
+              ...(passkey ? [{ id: 'AQID', created_at: challenge.expires_at }] : []),
+              ...(named ? [{ id: 'BAUG', name: 'Laptop', created_at: challenge.expires_at }] : []),
+            ]),
+          )
         case 'POST accounts/current/passkeys/registration/finish':
           passkey = true
           return json({ id: 'AQID' }, 201)
         case 'POST sessions/passkeys/finish':
           return session()
+        case 'DELETE accounts/current/passkeys/BAUG':
+          named = false
+          return empty()
         case 'DELETE accounts/current/passkeys/AQID':
           passkey = false
           return empty()

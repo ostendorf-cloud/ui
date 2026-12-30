@@ -61,7 +61,7 @@ const sections = [
     ],
   },
 ] as const
-const visibleSections = computed(() =>
+const visibleSections = () =>
   sections
     .map(({ id, items }) => ({
       id,
@@ -72,8 +72,7 @@ const visibleSections = computed(() =>
     }))
     .filter(
       ({ id, items }) => items.length || ((id === 'devices' || id === 'appearance') && slots[id]),
-    ),
-)
+    )
 </script>
 
 <template>
@@ -91,7 +90,7 @@ const visibleSections = computed(() =>
         <p role="alert">{{ error }}</p>
         <UiButton class="min-h-11" @click="$emit('retry')">{{ labels.retry }}</UiButton>
       </div>
-      <div v-else-if="!profile && !visibleSections.length">
+      <div v-else-if="!profile && !visibleSections().length">
         <slot name="empty"
           ><p>{{ labels.empty }}</p></slot
         >
@@ -134,11 +133,11 @@ const visibleSections = computed(() =>
           </UiCardContent>
         </UiCard>
         <div
-          v-if="visibleSections.length"
+          v-if="visibleSections().length"
           class="grid gap-4 @3xl/page-frame:grid-cols-2"
           data-layout-group
         >
-          <UiCard v-for="section in visibleSections" :key="section.id" class="gap-2 py-4">
+          <UiCard v-for="section in visibleSections()" :key="section.id" class="gap-2 py-4">
             <UiCardHeader
               ><h2 class="font-semibold">{{ labels[section.id] }}</h2></UiCardHeader
             >

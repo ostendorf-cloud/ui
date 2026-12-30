@@ -3,6 +3,8 @@
 import { ChartColumn, Folder, House, Wallet } from '@lucide/vue'
 import { accountPath, settingsPath, type AccountPanel } from '#ui/account-page'
 import { accountDeletionLabels, useAccounts, type Command } from '#ui/accounts'
+import english from '#ui/accounts/settings.en-US.json'
+import german from '#ui/accounts/settings.de-DE.json'
 import { profileName } from '#ui/accounts/actions'
 import { settingsLabels } from '#ui/settings'
 import { fixture } from '../accounts/fixture'
@@ -28,10 +30,66 @@ const labels = computed(() => ({
   ...managementLabels(locale.value),
   accountDeletion: accountDeletionLabels[locale.value === 'de-DE' ? 'de-DE' : 'en-US'],
 }))
-const state = useAccounts(fixture('sessionsAccount', []), () => labels.value)
+const example = route.query.capabilities === 'example'
+const extras = ref(true)
+const state = useAccounts(
+  fixture(example ? 'sessionsAccountExample' : 'sessionsAccount', []),
+  () => labels.value,
+  () => ({ confirmationMail: !sparse.value }),
+)
+const mail = computed(() => state.choices.find((c) => c.action === 'sendMail'))
+function sendMail() {
+  if (!mail.value) return
+  state.choose(mail.value)
+  if (state.selected?.action === 'sendMail') void state.submit({})
+}
+function detail(command: Command) {
+  const snapshot = state.snapshot
+  if (command.action === 'remove_passkey') {
+    const rows = locale.value === 'de-DE' ? german : english
+    const keys = snapshot?.passkeys ?? []
+    const index = keys.findIndex((key) => key.id === command.target)
+    const key = keys[index]
+    if (!key) return
+    const name =
+      ('name' in key && typeof key.name === 'string' && key.name.trim()) ||
+      rows.passkey.replace('{number}', (index + 1).toLocaleString(locale.value))
+    const date = new Date(key.created_at)
+    return Number.isFinite(date.getTime())
+      ? [
+          name,
+          rows.added.replace(
+            '{date}',
+            date.toLocaleDateString(locale.value, { dateStyle: 'medium' }),
+          ),
+        ].join(' · ')
+      : name
+  }
+  if (command.action === 'unlink_oidc') {
+    const identity = snapshot?.methods?.identities.items.find(
+      (i) =>
+        i.provider?.id === command.target &&
+        i.subject === command.subject &&
+        i.issuer === command.issuer,
+    )
+    return [identity?.provider?.display_name, identity?.email].filter(Boolean).join(' · ')
+  }
+  if (command.action === 'revoke') {
+    const key = snapshot?.keys.find((k) => k.id === command.target)
+    return [key?.name, key?.scope].filter(Boolean).join(' · ')
+  }
+  return command.detail
+}
 const profile = computed(() => {
   const account = state.snapshot?.account
-  return account && { id: account.id, name: profileName(account), email: account.email }
+  return (
+    account && {
+      id: account.id,
+      name: profileName(account),
+      email: account.email,
+      pictureUrl: account.pictureUrl,
+    }
+  )
 })
 const choices = {
   passkeys: ['register_passkey', 'remove_passkey'],
@@ -113,6 +171,7 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
           v-if="profile"
           :account-id="profile.id"
           :name="profile.name"
+          :picture-url="profile.pictureUrl"
           :account-navigation="{
             accountTo: accountPath,
             settingsTo: { path: settingsPath, query: { demo: 'account' } },
@@ -125,6 +184,7 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
     </UiSidebar>
     <UiSidebarInset id="account-main" tabindex="-1" class="min-w-0 px-4 py-4 md:px-8 md:py-8">
       <CustomSidebarTrigger class="mb-3 min-h-11 min-w-11 md:hidden" :label="'Toggle navigation'" />
+      <UiButton v-if="example" @click="extras = !extras">{{ 'Toggle sections' }}</UiButton>
       <CustomAccountPage
         :labels="{
           title: 'Your account',
@@ -145,6 +205,7 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
         @retry="state.reload()"
       >
         <template #profile>
+          <p v-if="state.message" role="status">{{ state.message }}</p>
           <CustomProfileEditor
             v-if="state.snapshot?.account && labels.editor"
             :account="state.snapshot.account"
@@ -152,8 +213,11 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
             :labels="labels.editor"
             :cancel="labels.cancel"
           />
+          <UiButton v-if="mail" :disabled="state.pending" @click="sendMail">{{
+            labels.sendMail
+          }}</UiButton>
         </template>
-        <template v-if="!sparse && state.sessions && labels.sessions && profile" #devices>
+        <template v-if="extras && !sparse && state.sessions && labels.sessions && profile" #devices>
           <CustomAccountSessions
             :key="profile.id"
             compact
@@ -162,7 +226,7 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
             :locale="locale"
           />
         </template>
-        <template v-if="!sparse && profile" #appearance>
+        <template v-if="extras && !sparse && profile" #appearance>
           <div class="max-w-3xl divide-y">
             <div class="flex flex-wrap items-center justify-between gap-2 py-2">
               {{ settings.language }}
@@ -206,7 +270,7 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
               :key="state.selected.action"
               inline
               :state="state"
-              :command="state.selected"
+              :command="{ ...state.selected, detail: detail(state.selected) }"
               :labels="labels"
               @submit="state.submit"
             />
@@ -216,7 +280,10 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
               :labels="labels"
               :pending="state.pending"
               @choose="state.choose"
-            />
+              ><template #detail="{ command }">{{
+                detail(command)
+              }}</template></CustomAccountActions
+            >
           </div>
         </template>
         <template #export>

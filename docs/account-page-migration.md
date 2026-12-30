@@ -7,6 +7,7 @@ Your app uses one account page for personal controls and one settings page for a
    | Current control                                               | Destination                                    |
    | ------------------------------------------------------------- | ---------------------------------------------- |
    | Profile details and editing                                   | Your account, profile card and `profile` panel |
+   | Request a confirmation email (`sendMail`)                     | Your account, `profile` panel                  |
    | Passkeys, password, second factor and linked sign-ins         | Your account, Sign-in                          |
    | Sessions and session termination                              | Your account, Signed-in devices                |
    | Language and theme                                            | Your account, Language and appearance          |
