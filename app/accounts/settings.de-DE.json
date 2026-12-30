@@ -12,6 +12,8 @@
   "passkeys": "Passkeys",
   "passkey": "Passkey {number}",
   "added": "Hinzugefügt am {date}",
+  "linkedSignIn": "Anmeldung {number}",
+  "linkedOn": "Verknüpft am {date}",
   "providers": "Anmeldedienste",
   "linked": "Verknüpft",
   "unlinked": "Kann verknüpft werden",

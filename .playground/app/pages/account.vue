@@ -33,20 +33,22 @@ const labels = computed(() => ({
 const example = route.query.capabilities === 'example'
 const extras = ref(true)
 const state = useAccounts(
-  fixture(example ? 'sessionsAccountExample' : 'sessionsAccount', []),
+  fixture(
+    example
+      ? 'sessionsAccountExample'
+      : route.query.mail === 'rejected'
+        ? 'sessionsAccountMailRejected'
+        : 'sessionsAccount',
+    [],
+  ),
   () => labels.value,
   () => ({ confirmationMail: !sparse.value }),
 )
 const mail = computed(() => state.choices.find((c) => c.action === 'sendMail'))
-function sendMail() {
-  if (!mail.value) return
-  state.choose(mail.value)
-  if (state.selected?.action === 'sendMail') void state.submit({})
-}
 function detail(command: Command) {
   const snapshot = state.snapshot
+  const rows = locale.value === 'de-DE' ? german : english
   if (command.action === 'remove_passkey') {
-    const rows = locale.value === 'de-DE' ? german : english
     const keys = snapshot?.passkeys ?? []
     const index = keys.findIndex((key) => key.id === command.target)
     const key = keys[index]
@@ -66,13 +68,26 @@ function detail(command: Command) {
       : name
   }
   if (command.action === 'unlink_oidc') {
-    const identity = snapshot?.methods?.identities.items.find(
+    const identities = snapshot?.methods?.identities.items ?? []
+    const index = identities.findIndex(
       (i) =>
         i.provider?.id === command.target &&
         i.subject === command.subject &&
         i.issuer === command.issuer,
     )
-    return [identity?.provider?.display_name, identity?.email].filter(Boolean).join(' · ')
+    const identity = identities[index]
+    if (!identity) return
+    const number = rows.linkedSignIn.replace('{number}', (index + 1).toLocaleString(locale.value))
+    const date = new Date(identity.linked_at)
+    const linked = Number.isFinite(date.getTime())
+      ? rows.linkedOn.replace(
+          '{date}',
+          date.toLocaleDateString(locale.value, { dateStyle: 'medium' }),
+        )
+      : undefined
+    return [identity.provider?.display_name, identity.email, number, linked]
+      .filter(Boolean)
+      .join(' · ')
   }
   if (command.action === 'revoke') {
     const key = snapshot?.keys.find((k) => k.id === command.target)
@@ -80,6 +95,7 @@ function detail(command: Command) {
   }
   return command.detail
 }
+const selectedDetail = computed(() => state.selected && detail(state.selected))
 const profile = computed(() => {
   const account = state.snapshot?.account
   return (
@@ -213,7 +229,7 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
             :labels="labels.editor"
             :cancel="labels.cancel"
           />
-          <UiButton v-if="mail" :disabled="state.pending" @click="sendMail">{{
+          <UiButton v-if="mail" :disabled="state.pending" @click="state.sendConfirmationMail()">{{
             labels.sendMail
           }}</UiButton>
         </template>
@@ -270,10 +286,14 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
               :key="state.selected.action"
               inline
               :state="state"
-              :command="{ ...state.selected, detail: detail(state.selected) }"
+              :command="{ ...state.selected, detail: selectedDetail }"
               :labels="labels"
               @submit="state.submit"
-            />
+            >
+              <p v-if="state.selected.action === 'unlink_oidc'" class="wrap-anywhere">
+                {{ selectedDetail }}
+              </p>
+            </CustomAccountForm>
             <CustomAccountActions
               v-else
               :commands="commands(panel)"

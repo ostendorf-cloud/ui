@@ -517,6 +517,16 @@ export function useAccounts(
     clear()
     void leave()
   }
+  async function sendConfirmationMail() {
+    const command = choices.value.find((choice) => choice.action === 'sendMail')
+    if (!command || selected.value) return
+    choose(command)
+    if (selected.value !== command) return
+    const version = generation
+    await submit({})
+    if (version === generation && selected.value === command && !pending.value)
+      selected.value = undefined
+  }
   async function retryReturn() {
     if (pending.value || !returning.value) return
     if (completed || rejectedChallenge) return reload()
@@ -854,6 +864,7 @@ export function useAccounts(
     choose,
     dismiss,
     submit,
+    sendConfirmationMail,
     saveProfile,
     sessions,
     logoutAll,

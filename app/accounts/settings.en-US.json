@@ -12,6 +12,8 @@
   "passkeys": "Passkeys",
   "passkey": "Passkey {number}",
   "added": "Added {date}",
+  "linkedSignIn": "Sign-in {number}",
+  "linkedOn": "Linked {date}",
   "providers": "Sign-in providers",
   "linked": "Linked",
   "unlinked": "Available to link",

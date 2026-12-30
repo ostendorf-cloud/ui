@@ -617,7 +617,10 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
                 issuer: redirect || subject === 'second' ? issuer : undefined,
                 email: account.email,
                 removable: true,
-                linked_at: challenge.expires_at,
+                linked_at:
+                  accountExample && subject === 'missing'
+                    ? '2030-01-01T00:00:00Z'
+                    : challenge.expires_at,
               })),
             ),
           })
@@ -654,6 +657,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         case 'POST email-confirmations/confirm':
           return body.token ? empty() : problem(400, 'invalid')
         case 'POST accounts/current/email-confirmation':
+          return mode === 'sessionsAccountMailRejected' ? problem(500, 'internal') : empty(202)
         case 'POST password-resets':
           return empty(202)
         case 'POST accounts/current/totp-enrollments':

@@ -60,6 +60,20 @@ export async function checkAccountPage(page: Page, origin: string) {
   await expect(panel).toBeVisible()
   await expect(send).toHaveCount(0)
 
+  await page.goto(account + '?mail=rejected')
+  await edit.click()
+  await send.click()
+  const status = panel.getByRole('status')
+  await expect(status).toHaveText('Request failed. Try again.')
+  const nameInput = panel.getByLabel('Display name')
+  const save = panel.getByRole('button', { name: 'Save name' }).first()
+  await nameInput.fill('Ada Demo')
+  await save.click()
+  await expect(status).toHaveText('Request succeeded.')
+  await expect(panel).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('main').getByText('Ada Demo', { exact: true })).toBeVisible()
+
   await page.goto(account + '?capabilities=example')
   const appearance = page.getByRole('heading', { name: 'Language and appearance' })
   await expect(devices).toBeVisible()
@@ -77,11 +91,8 @@ export async function checkAccountPage(page: Page, origin: string) {
   await expect(pictures).toHaveCount(2)
   await edit.click()
   await send.click()
-  const status = panel.getByRole('status')
   await expect(status).toHaveText('Request succeeded.')
-  const nameInput = panel.getByLabel('Display name')
   await nameInput.fill('Ada Demo')
-  const save = panel.getByRole('button', { name: 'Save name' }).first()
   await save.click()
   await expect(status).toContainText('100')
   await expect(nameInput).toHaveValue('Ada Demo')
@@ -113,12 +124,31 @@ export async function checkAccountPage(page: Page, origin: string) {
   await expect(named).toHaveCount(0)
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Linked sign-ins' }).click()
-  await expect(
-    dialog
-      .getByRole('button', { name: /Unlink provider Example ID · reader@example.com$/ })
-      .first(),
-  ).toBeVisible()
+  const unlink = (name: RegExp) => dialog.getByRole('button', { name })
+  const first = unlink(
+    /^Unlink provider Example ID · reader@example.com · Sign-in 1 · Linked .*2031$/,
+  )
+  const second = unlink(
+    /^Unlink provider Example ID · reader@example.com · Sign-in 2 · Linked .*2031$/,
+  )
+  const third = unlink(
+    /^Unlink provider Example ID · reader@example.com · Sign-in 3 · Linked .*2030$/,
+  )
+  await expect(first).toBeVisible()
+  await expect(second).toBeVisible()
+  await expect(third).toBeVisible()
   await expect(dialog).not.toContainText(/sample|unsafe|missing/)
+  const chosenLabel = (await second.innerText()).replace(/^Unlink provider\s+/, '')
+  await second.click()
+  await expect(dialog.getByText(chosenLabel, { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Unlink provider', exact: true }).click()
+  await expect(first).toBeVisible()
+  await expect(second).toHaveCount(0)
+  await expect(third).toHaveCount(0)
+  await expect(
+    unlink(/^Unlink provider Example ID · reader@example.com · Sign-in 2 · Linked .*2030$/),
+  ).toBeVisible()
+  await expect(dialog.getByRole('link', { name: 'Manage Example ID account' })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'API keys' }).click()
   await expect(
