@@ -651,14 +651,29 @@ export async function checkAccounts(page: Page) {
     'Die Anfrage ist fehlgeschlagen. Versuche es erneut.',
   )
   await close()
-  await page.reload({ waitUntil: 'networkidle' })
-  await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible()
+  const reloadInGerman = async () => {
+    await page.reload({ waitUntil: 'networkidle' })
+    await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible()
+    // Lazy tooltip imports can start after networkidle and the next reload would abort them.
+    const mounted = Date.now()
+    await expect
+      .poll(async () => {
+        const cutoff = Date.now() - 500
+        if (mounted > cutoff) return false
+        return (await page.requests()).every((request) => {
+          if (request.resourceType() !== 'script') return true
+          const { startTime, responseEnd } = request.timing()
+          return responseEnd >= 0 && startTime + responseEnd <= cutoff
+        })
+      })
+      .toBe(true)
+  }
+  await reloadInGerman()
   await page.evaluate(() => localStorage.removeItem('ui-locale'))
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'languages', { value: ['de-AT'], configurable: true }),
   )
-  await page.reload({ waitUntil: 'networkidle' })
-  await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible()
+  await reloadInGerman()
   expect(await page.evaluate(() => localStorage.getItem('ui-locale'))).toBeNull()
   await page.addInitScript(() => {
     const get = Storage.prototype.getItem
@@ -1815,6 +1830,9 @@ export async function checkMobile(page: Page) {
   await button('Delete account').press('Enter')
   await dialog.getByRole('combobox').selectOption('passkey')
   await dialog.getByRole('button', { name: 'Send link' }).press('Enter')
+  await expect(dialog).toHaveCount(0)
+  await expect(panel.getByRole('status').filter({ hasText: 'We sent an email' })).toBeFocused()
+  await expect(button('Withdraw request')).toBeEnabled()
   await button('Withdraw request').press('Enter')
   await expect(panel).toContainText(deletionEnglish.withdrawn)
   await button('Profile').press('Enter')
