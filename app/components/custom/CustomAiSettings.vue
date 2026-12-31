@@ -293,17 +293,15 @@ function remove() {
 }
 </script>
 <template>
-  <section
-    class="grid min-w-0 max-w-6xl items-start gap-8 [overflow-wrap:anywhere] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
-    :aria-labelledby="uid"
-    :lang="locale"
-  >
+  <section class="min-w-0 space-y-3 [overflow-wrap:anywhere]" :aria-labelledby="uid" :lang="locale">
+    <div v-if="$slots.scope" :class="{ 'min-h-12 pr-14': panelActive }"><slot name="scope" /></div>
     <div class="min-w-0 space-y-6" data-layout-frame="models">
       <header
         ref="modelFocus"
         tabindex="-1"
-        class="rounded-lg border bg-card p-4"
-        :class="{ 'pr-14 xl:pr-4': panelActive }"
+        class="rounded-xl border bg-card p-5"
+        :class="{ 'pt-12': panelActive && !$slots.scope }"
+        data-slot="card"
       >
         <CustomSettingsRow>
           <div class="flex items-center gap-3">
@@ -313,6 +311,13 @@ function remove() {
               <p :id="uid + 'purpose'" class="text-sm text-muted-foreground">
                 {{ presentation?.purpose ?? labels.editor }}
               </p>
+              <div
+                v-if="$slots['consent-status']"
+                :id="uid + 'consent-status'"
+                class="text-sm text-muted-foreground"
+              >
+                <slot name="consent-status" />
+              </div>
               <p v-if="!policy.edit" class="text-sm text-muted-foreground">{{ labels.viewer }}</p>
             </div>
           </div>
@@ -320,7 +325,9 @@ function remove() {
             <UiSwitch
               :id="uid + 'switch'"
               :aria-label="labels.current"
-              :aria-describedby="uid + 'purpose'"
+              :aria-describedby="
+                $slots['consent-status'] ? uid + 'consent-status' : uid + 'purpose'
+              "
               :aria-busy="busy"
               :model-value="enabled"
               :disabled="
@@ -331,6 +338,48 @@ function remove() {
           </template>
         </CustomSettingsRow>
       </header>
+
+      <section v-if="presentation" :aria-labelledby="uid + 'sharing'" class="space-y-3">
+        <h3 :id="uid + 'sharing'" class="font-semibold">{{ presentation.sharing.heading }}</h3>
+        <div class="space-y-3 rounded-lg border bg-card p-4">
+          <div class="grid grid-cols-3 gap-3">
+            <div
+              v-for="group in [
+                presentation.sharing.sent,
+                presentation.sharing.replaced,
+                presentation.sharing.never,
+              ]"
+              :key="group.label"
+              data-layout-frame="disclosure"
+            >
+              <h4
+                class="text-sm font-semibold"
+                :class="{
+                  'text-success': group === presentation.sharing.sent,
+                  'text-destructive': group === presentation.sharing.never,
+                }"
+              >
+                {{ group.label }}
+              </h4>
+              <ul class="mt-1 space-y-1 text-sm text-muted-foreground">
+                <li v-for="item in group.items" :key="item">{{ item }}</li>
+              </ul>
+            </div>
+          </div>
+          <details
+            v-if="$slots['sharing-details'] && presentation.sharing.detailsLabel"
+            class="text-sm"
+          >
+            <summary class="cursor-pointer">{{ presentation.sharing.detailsLabel }}</summary>
+            <div class="mt-2"><slot name="sharing-details" /></div>
+          </details>
+          <a
+            :href="presentation.sharing.documentation.href"
+            class="text-sm underline underline-offset-4"
+            >{{ presentation.sharing.documentation.label }}</a
+          >
+        </div>
+      </section>
 
       <p v-if="!operator" class="text-sm text-muted-foreground">
         {{ settings.operator ? labels.unavailable : labels.missing }}
@@ -367,9 +416,31 @@ function remove() {
               />
               <span v-if="selected === operator" class="sr-only">{{ labels.current }}</span>
             </div>
+            <p class="text-sm text-muted-foreground">{{ operator.endpoint }}</p>
             <UiBadge variant="outline" class="max-w-full whitespace-normal text-muted-foreground">{{
               presentation?.models?.operator?.location ?? operator.country
             }}</UiBadge>
+            <div
+              v-if="selected === operator && (usage || policy.edit)"
+              class="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground sm:gap-2 sm:text-sm"
+            >
+              <p v-if="usage">
+                {{ labels.used }} · {{ format(usage.today) }}
+                <span aria-hidden="true" class="sm:hidden">/</span>
+                <span class="sr-only sm:not-sr-only">· {{ labels.limit }} ·</span>
+                {{ usage.limit === null ? labels.unlimited : format(usage.limit) }}
+              </p>
+              <UiButton
+                v-if="policy.edit && selected === operator"
+                type="button"
+                variant="link"
+                class="px-0 text-xs sm:text-sm"
+                :disabled="busy || exhausted"
+                :aria-description="labels.cost"
+                @click="testSelected"
+                >{{ labels.selected }}</UiButton
+              >
+            </div>
           </div>
           <div
             v-if="policy.allowOwn || (own && policy.edit)"
@@ -403,6 +474,27 @@ function remove() {
               {{ labels.invalid }}
             </p>
 
+            <div
+              v-if="(usage && selected === own) || (policy.edit && selected === own)"
+              class="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground sm:gap-2 sm:text-sm"
+            >
+              <p v-if="usage && selected === own">
+                {{ labels.used }} · {{ format(usage.today) }}
+                <span aria-hidden="true" class="sm:hidden">/</span>
+                <span class="sr-only sm:not-sr-only">· {{ labels.limit }} ·</span>
+                {{ usage.limit === null ? labels.unlimited : format(usage.limit) }}
+              </p>
+              <UiButton
+                v-if="policy.edit && selected === own"
+                type="button"
+                variant="link"
+                class="px-0 text-xs sm:text-sm"
+                :disabled="busy || exhausted"
+                :aria-description="labels.cost"
+                @click="testSelected"
+                >{{ labels.selected }}</UiButton
+              >
+            </div>
             <CustomDetailPanel
               v-if="editable || (own && policy.edit)"
               v-model:open="editorOpen"
@@ -523,94 +615,42 @@ function remove() {
         class="space-y-3"
       >
         <h3 :id="uid + 'areas'" class="font-semibold">{{ presentation.areas.heading }}</h3>
-        <ul class="divide-y rounded-lg border bg-card">
-          <li
-            v-for="(area, index) in presentation.areas.entries"
-            :key="area.label"
-            class="px-4 py-2"
-          >
-            <CustomSettingsRow>
-              <p class="font-semibold">{{ area.label }}</p>
-              <p
-                v-if="area.pending"
-                :id="uid + 'pending' + index"
-                class="text-sm text-muted-foreground"
-              >
-                {{ area.pending }}
-              </p>
-              <template #control>
-                <UiSwitch
-                  :aria-label="area.label"
-                  :aria-describedby="area.pending ? uid + 'pending' + index : undefined"
-                  :model-value="area.enabled"
-                  :disabled="!policy.edit || busy || !!area.pending"
-                  @update:model-value="emit('area', area, $event)"
-                />
-              </template>
-            </CustomSettingsRow>
-          </li>
-        </ul>
+        <div data-slot="card" class="rounded-lg border bg-card px-4">
+          <ul class="divide-y">
+            <li v-for="(area, index) in presentation.areas.entries" :key="area.label" class="py-2">
+              <CustomSettingsRow>
+                <p class="font-semibold">{{ area.label }}</p>
+                <p
+                  v-if="area.pending"
+                  :id="uid + 'pending' + index"
+                  class="text-sm text-muted-foreground"
+                >
+                  {{ area.pending }}
+                </p>
+                <template #control>
+                  <UiSwitch
+                    :aria-label="area.label"
+                    :aria-describedby="area.pending ? uid + 'pending' + index : undefined"
+                    :model-value="area.enabled"
+                    :disabled="!policy.edit || busy || !!area.pending"
+                    @update:model-value="emit('area', area, $event)"
+                  />
+                </template>
+              </CustomSettingsRow>
+            </li>
+          </ul>
+        </div>
       </section>
+      <div v-if="!operator && !own && usage" class="text-sm text-muted-foreground">
+        {{ labels.used }} · {{ format(usage.today) }} · {{ labels.limit }} ·
+        {{ usage.limit === null ? labels.unlimited : format(usage.limit) }}
+      </div>
+      <slot name="automation" />
       <p v-if="selected && !data" class="text-sm text-muted-foreground">{{ labels.waiting }}</p>
       <p v-if="exhausted" class="text-sm text-muted-foreground">{{ labels.exhausted }}</p>
     </div>
 
-    <div class="min-w-0 space-y-3">
-      <section v-if="presentation" :aria-labelledby="uid + 'sharing'" class="space-y-3">
-        <h3 :id="uid + 'sharing'" class="font-semibold">{{ presentation.sharing.heading }}</h3>
-        <div class="space-y-4 rounded-lg border bg-card p-4">
-          <div class="grid gap-4 sm:grid-cols-2">
-            <div
-              v-for="group in [
-                presentation.sharing.sent,
-                presentation.sharing.replaced,
-                presentation.sharing.never,
-              ]"
-              :key="group.label"
-              data-layout-frame="disclosure"
-            >
-              <h4
-                class="font-semibold"
-                :class="{
-                  'text-success': group === presentation.sharing.sent,
-                  'text-destructive': group === presentation.sharing.never,
-                }"
-              >
-                {{ group.label }}
-              </h4>
-              <ul class="mt-1 space-y-1 text-sm text-muted-foreground">
-                <li v-for="item in group.items" :key="item">{{ item }}</li>
-              </ul>
-            </div>
-          </div>
-          <a
-            :href="presentation.sharing.documentation.href"
-            class="text-sm underline underline-offset-4"
-            >{{ presentation.sharing.documentation.label }}</a
-          >
-        </div>
-      </section>
-      <div
-        v-if="usage || (policy.edit && selected)"
-        class="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground sm:gap-2 sm:text-sm"
-      >
-        <p v-if="usage">
-          {{ labels.used }} · {{ format(usage.today) }}
-          <span aria-hidden="true" class="sm:hidden">/</span>
-          <span class="sr-only sm:not-sr-only">· {{ labels.limit }} ·</span>
-          {{ usage.limit === null ? labels.unlimited : format(usage.limit) }}
-        </p>
-        <UiButton
-          v-if="policy.edit && selected"
-          type="button"
-          variant="link"
-          class="px-0 text-xs sm:text-sm"
-          :disabled="busy || exhausted"
-          :aria-description="labels.cost"
-          @click="testSelected"
-          >{{ labels.selected }}</UiButton
-        >
-      </div>
+    <div class="min-w-0">
       <p v-if="!editorOpen" role="status" class="text-sm text-muted-foreground">
         {{ result ? labels[result] : '' }}
       </p>

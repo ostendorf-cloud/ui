@@ -78,7 +78,7 @@ const visibleSections = () =>
 
 <template>
   <div data-ui-account-page>
-    <CustomPageFrame kind="full">
+    <CustomPageFrame kind="settings">
       <template #header>
         <h1 tabindex="-1" class="text-2xl font-semibold">{{ labels.title }}</h1>
         <p v-if="labels.description" class="mt-1 text-muted-foreground">{{ labels.description }}</p>

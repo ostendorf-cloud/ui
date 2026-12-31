@@ -355,6 +355,12 @@ await checkLayout(
 
 The optional callback waits for app data after each navigation. The check opens each URL once in light and once in dark mode and resizes to 390, 1280, 1920 and 2560 pixels. One error lists all findings. Use the system theme in the test context.
 
+Use `checkLayoutCoverage('app/pages', urls)` before `checkLayout` to require a measured URL for each Nuxt page file. An `index.vue` maps to its directory route. For dynamic or custom routes supply a concrete pathname in `routes`, keyed by the relative page file. Use `exceptions` with the same keys and give each excluded file a reason.
+
+At 1920 and 2560 pixels the maximum page width is 1280 pixels, or 880 pixels for settings and account. The check measures the content, including content outside page frames, and allows one pixel of tolerance for width and centering in the space beside navigation. Reading frames keep their prose width. Lists fill the available content column inside the page frame.
+
+Settings tabs sit above the content. Mark custom group navigation with `data-layout-settings-tabs`. In a settings card, use `data-layout-settings-row` and `data-layout-label` for custom rows. At the two wide viewports the trailing control aligns with the right edge of the card’s content area. A row can have an amount field before its switch. A switch may sit at most one card width from its label.
+
 The check recognizes UI cards, page frames and menus. For custom markup use `data-layout-card`, `data-layout-column` and `data-layout-frame` on the corresponding elements. Mark a wider field with a reason such as `data-layout-wide="Full path for import"`. Mark custom controls with `data-layout-control="user-menu language sign-out"` using only the functions they offer.
 
 Rows in one list or adjacent lists should use the same controls. Use `data-layout-rows` on the common parent for related lists with separate wrappers. Give each record a stable, type-specific `data-layout-record` value such as `order:7` on its row. The check also detects repeated single links to a local detail page. It does not infer identity from display text.

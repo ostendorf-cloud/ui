@@ -8,6 +8,66 @@ import { profileName } from '#ui/accounts/actions'
 import { english, german, managementLabels } from '../accounts/labels'
 import { fixture } from '../accounts/fixture'
 const route = useRoute()
+const review = route.query.layout === 'review'
+const balanceAmount = ref(100)
+const balanceSaved = ref(false)
+function saveBalanceAmount(value: string | number) {
+  balanceAmount.value = Number(value)
+  balanceSaved.value = true
+}
+const notifications = reactive({
+  bank: true,
+  repeat: false,
+  higher: true,
+  duplicate: true,
+  cancellation: true,
+  fixed: true,
+  rate: false,
+})
+const notificationGroups = [
+  {
+    id: 'bank',
+    en: 'Accounts and banks',
+    de: 'Konten und Bank',
+    entries: [
+      {
+        id: 'bank',
+        en: 'Bank consent expires soon',
+        de: 'Bank-Zustimmung endet bald',
+        hint: ['14 days before', '14 Tage vorher'],
+      },
+      { id: 'repeat', en: 'Bank sync fails repeatedly', de: 'Bankabruf schlägt wiederholt fehl' },
+    ],
+  },
+  {
+    id: 'debits',
+    en: 'Debits',
+    de: 'Abbuchungen',
+    entries: [
+      { id: 'higher', en: 'Much higher than usual', de: 'Viel höher als sonst' },
+      { id: 'duplicate', en: 'Possible duplicate', de: 'Vielleicht doppelt' },
+    ],
+  },
+  {
+    id: 'dates',
+    en: 'Deadlines',
+    de: 'Fristen',
+    entries: [
+      {
+        id: 'cancellation',
+        en: 'Cancellation deadline is close',
+        de: 'Letzter Tag zum Kündigen ist nah',
+      },
+      { id: 'fixed', en: 'Fixed deposit matures soon', de: 'Festgeld läuft bald aus' },
+      { id: 'rate', en: 'Promotional rate ends soon', de: 'Aktionszins läuft bald aus' },
+    ],
+  },
+] as const
+const notificationSaved = ref('')
+function saveNotification(id: keyof typeof notifications, value: boolean) {
+  notifications[id] = value
+  notificationSaved.value = id
+}
 const extendedAccount = route.query.account === 'sessions'
 const generalDeletion = ref(route.query.deletion === 'general')
 const locale = ref(route.query.lang === 'de-DE' ? 'de-DE' : 'en-US')
@@ -93,6 +153,15 @@ const extras = computed(() =>
 const groups = computed<SettingsGroup[]>(() => {
   if (state.value === 'empty') return []
   const l = labels.value
+  if (review)
+    return [
+      {
+        id: 'general',
+        label: de.value ? 'Mitteilungen' : 'Notifications',
+        cards: ['notifications', ...notificationGroups.map(({ id }) => id)],
+      },
+      { id: 'ai', label: l.ai, cards: ['models'] },
+    ]
   return [
     {
       id: 'data',
@@ -171,6 +240,9 @@ const names = computed(() => ({
     <CustomSettingsPage
       :labels="labels"
       :groups="visible"
+      :description="
+        review ? (de ? 'Änderungen gelten sofort' : 'Changes apply immediately') : undefined
+      "
       :card-labels="names"
       :loading="state === 'loading'"
       :error="
@@ -225,7 +297,7 @@ const names = computed(() => ({
           v-bind="feedback.browser"
           @update:model-value="run('browser', $event)"
         >
-          <CustomSettingsRow v-if="route.query.layout === 'demo'" class="border-t pt-3">
+          <CustomSettingsRow v-if="review || route.query.layout === 'demo'" class="border-t pt-3">
             <label for="balance-alert" class="text-sm font-medium">{{
               de ? 'Niedriger Kontostand' : 'Low balance'
             }}</label>
@@ -240,14 +312,24 @@ const names = computed(() => ({
               <UiInput
                 type="number"
                 min="0"
-                :model-value="100"
+                :model-value="balanceAmount"
+                @update:model-value="saveBalanceAmount"
                 :aria-label="de ? 'Betrag' : 'Amount'"
                 class="w-24"
               />
-              <UiSwitch id="balance-alert" v-model="balanceAlert" aria-describedby="balance-hint" />
+              <UiSwitch
+                id="balance-alert"
+                v-model="balanceAlert"
+                aria-describedby="balance-hint"
+                @update:model-value="balanceSaved = true"
+              />
             </template>
-          </CustomSettingsRow> </CustomSettingsNotifications
-      ></template>
+          </CustomSettingsRow>
+          <p v-if="balanceSaved" role="status" class="text-sm text-muted-foreground">
+            {{ labels.success }}
+          </p>
+        </CustomSettingsNotifications></template
+      >
       <template
         v-for="group in extras.filter(({ id }) => id !== 'security')"
         :key="group.id"
@@ -257,11 +339,37 @@ const names = computed(() => ({
           <label class="grid max-w-2xl gap-2">{{ de ? 'Notiz' : 'Note' }}<UiInput /></label>
         </CustomSettingsCard>
       </template>
+      <template v-for="group in notificationGroups" :key="group.id" #[group.id]>
+        <CustomSettingsCard :title="de ? group.de : group.en">
+          <div class="divide-y">
+            <CustomSettingsRow v-for="entry in group.entries" :key="entry.id" class="py-2">
+              <label :for="'demo-notification-' + entry.id" class="text-sm font-medium">{{
+                de ? entry.de : entry.en
+              }}</label>
+              <p v-if="'hint' in entry" class="text-sm text-muted-foreground">
+                {{ entry.hint[de ? 1 : 0] }}
+              </p>
+              <template #control>
+                <UiSwitch
+                  :id="'demo-notification-' + entry.id"
+                  :model-value="notifications[entry.id]"
+                  @update:model-value="saveNotification(entry.id, $event)"
+                />
+              </template>
+            </CustomSettingsRow>
+          </div>
+          <p
+            v-if="group.entries.some(({ id }) => id === notificationSaved)"
+            role="status"
+            class="text-sm text-muted-foreground"
+          >
+            {{ labels.success }}
+          </p>
+        </CustomSettingsCard>
+      </template>
       <template #security-options><DemoAccounts /></template>
       <template #models>
-        <UiCard>
-          <UiCardContent><DemoAiSettings v-model="locale" /></UiCardContent>
-        </UiCard>
+        <DemoAiSettings v-model="locale" />
       </template>
       <template #export
         ><CustomSettingsExport :labels="labels" :actions="actions" @export="run"
@@ -307,7 +415,7 @@ const names = computed(() => ({
         </UiDialog>
       </template>
     </CustomSettingsPage>
-    <details lang="en-US" class="mt-12 max-w-3xl border-t py-4 text-sm">
+    <details v-if="!review" lang="en-US" class="mx-auto mt-12 max-w-3xl border-t py-4 text-sm">
       <summary class="cursor-pointer">Demo controls</summary>
       <div class="mt-4 flex flex-wrap gap-4">
         <label

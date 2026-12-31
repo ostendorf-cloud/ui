@@ -10,3 +10,10 @@ export function checkLayout(
 
 /** Report account parts rendered outside CustomAccountPage or its panels. */
 export function checkAccountPlacement(page: Page): Promise<void>
+
+/** Require one measured URL or a reason for every Nuxt page file. */
+export function checkLayoutCoverage(
+  directory: string,
+  urls: readonly string[],
+  options?: { routes?: Record<string, string>; exceptions?: Record<string, string> },
+): void

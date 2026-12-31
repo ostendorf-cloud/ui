@@ -17,7 +17,7 @@ const state = useAccounts(
 )
 </script>
 <template>
-  <div class="grid min-h-dvh items-center px-5 py-16">
+  <div class="mx-auto grid min-h-dvh max-w-[1280px] items-center px-5 py-16">
     <div class="justify-self-end">
       <UiNativeSelect v-model="locale" data-layout-control="language" :aria-label="labels.language"
         ><option value="de-DE">Deutsch</option>

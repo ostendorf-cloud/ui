@@ -14,8 +14,6 @@ defineProps<{ kind: 'full' | 'split' | 'settings' | 'reading' }>()
     <div
       class="grid min-w-0 grid-cols-1 items-start gap-6"
       :class="{
-        '@xl/page-frame:grid-cols-[minmax(0,12.5rem)_minmax(0,1fr)]':
-          kind === 'settings' && $slots.aside,
         '@3xl/page-frame:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]': kind === 'split' && $slots.aside,
       }"
     >

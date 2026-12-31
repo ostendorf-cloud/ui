@@ -41,6 +41,8 @@ For a shareable detail panel, set `address` to a query key and a public value fo
 
 Mount one panel for the current person or organization. Import types from `#ui/ai-settings`. See [language model settings](using-in-an-app.md#language-model-settings) for server responsibilities and the [offline demo](../.playground/app/ai-settings/DemoAiSettings.vue) for both languages.
 
+Use the optional `scope` slot for the person and household links and `consent-status` for the consent status beside the selected household’s switch. The `sharing-details` slot opens under the three disclosure columns with `presentation.sharing.detailsLabel` as its summary. The operator tile displays the endpoint, model, location, usage and test from the supplied model, usage and labels. Use `automation` for app-owned controls such as a minimum score slider. Save each change through the app and report the result in that slot.
+
 The switch reflects the saved selection and consent, including when a request fails. Turning it on opens a confirmation that names the receiver. Connect, edit, test a draft and remove in the own model panel.
 
 ```vue
@@ -631,20 +633,20 @@ Place one frame inside the shell’s main region and give the main region the sp
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `full`     | Centered content up to 1280 pixels wide.                                                                                                            |
 | `split`    | Centered content up to 1280 pixels wide with an optional `aside` for a summary, preview or detail. The aside follows the content on narrow screens. |
-| `settings` | Centered content up to 1040 pixels wide with an optional `aside` for group navigation. `CustomSettingsPage` supplies this frame.                    |
+| `settings` | Centered content up to 880 pixels wide. The optional `aside` sits above the content. Settings and account pages use this frame.                     |
 | `reading`  | A centered column for running text.                                                                                                                 |
 
-The frame switches split and settings layouts based on available space inside the shell. To override the frame limit, pass a maximum-width class such as `max-w-5xl` to `CustomPageFrame`. Size individual controls for their content. For example, wrap a short form in `max-w-md` while its preview uses the space alongside it.
+The split frame adapts to the available space inside the shell. To override the frame limit, pass a maximum-width class such as `max-w-5xl` to `CustomPageFrame`. Size individual controls for their content. For example, wrap a short form in `max-w-md` while its preview uses the space alongside it.
 
 ## CustomSettingsPage
 
-Place one page inside the shell’s main region. It supplies the heading. Pass `labels` from `settingsLabels['en-US']` or `settingsLabels['de-DE']` and an array of `SettingsGroup` from `#ui/settings`. Each group has a stable string `id`, a translated `label` and an ordered `cards` array of page-unique fragment IDs. Use URL-safe IDs that also work as slot names. Reserve `empty` for the empty state. Pass `cardLabels` keyed by ID for translated permalink names. Standard cards use their titles by default. Other names fall back to the ID.
+Place one page inside the shell’s main region. It supplies the heading and shows an optional `description`. Pass `labels` from `settingsLabels['en-US']` or `settingsLabels['de-DE']` and an array of `SettingsGroup` from `#ui/settings`. Each group has a stable string `id`, a translated `label` and an ordered `cards` array of page-unique fragment IDs. Use URL-safe IDs that also work as slot names. Reserve `empty` for the empty state. Pass `cardLabels` keyed by ID for translated permalink names. Standard cards use their titles by default. Other names fall back to the ID.
 
 Only supply available cards. Empty groups disappear. General (`general`) starts with `account`, `appearance`, `notifications`. App groups follow in input order, then `ai`, then `data` with `export` before `delete`. One group needs no navigation. Set `loading` while checking access or pass a translated `error` on failure. Handle `retry` for errors and the default empty state, or supply an `empty` slot with a next action.
 
 Use one named slot per card. A visible fragment wins over a single valid `tab` query value, followed by the first available group. The page leaves the URL intact as availability changes. `settingsLink(route, groupId, cardId?)` keeps the path and other query values and clears the fragment without a card. A fragment inside a card does not select its group, so add `tab` to such a link. See the [app example](using-in-an-app.md#settings-page).
 
-The group links form a vertical navigation rail when the settings frame has room. On narrow screens the links stay in a horizontally scrollable row.
+The group links sit above the cards. The row scrolls horizontally when the links exceed its width.
 
 ### Settings cards
 

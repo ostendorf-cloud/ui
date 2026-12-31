@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict'
 import type { Page } from '@playwright/test'
-import { checkLayout } from '../scripts/layout.mjs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { checkLayout, checkLayoutCoverage } from '../scripts/layout.mjs'
 
 const styles = `
 <style>
@@ -74,6 +77,99 @@ const settings = `
   </div>
 </div>`
 
+async function checkPageLimits(page: Page, origin: string) {
+  const cases = [
+    [
+      'wide',
+      '<div id="wide-frame" data-layout-frame="full" style="max-width:1500px;margin:auto">Content</div>',
+      '#wide-frame full frame 1500px exceeds 1280px',
+    ],
+    [
+      'percent',
+      '<div id="percent" data-layout-frame="full" style="max-width:90%;margin:auto">Content</div>',
+      '#percent full frame',
+    ],
+    ['unframed', '<div id="unframed">Content</div>', '#unframed full frame'],
+    [
+      'account',
+      '<div data-ui-account-page><div id="account-frame" data-layout-frame="full" style="max-width:1000px;margin:auto">Account</div></div>',
+      '#account-frame settings frame 1000px exceeds 880px',
+    ],
+    [
+      'center',
+      '<div id="left-frame" data-layout-frame="full" style="max-width:1200px">Content</div>',
+      '#left-frame page center',
+    ],
+    [
+      'tabs',
+      '<div data-layout-frame="settings" style="display:flex;max-width:880px;margin:auto"><nav id="old-tabs">Settings tabs</nav><div data-layout-frame="content">Settings card</div></div>',
+      '#old-tabs settings tabs must be above',
+    ],
+    ...['<button role="switch">Off</button>', '<input>', '<button>Save</button>'].map(
+      (control, index) => [
+        'control-' + index,
+        `<div data-layout-frame="settings" style="max-width:880px;margin:auto"><div class="card"><div data-layout-settings-row style="display:flex"><span data-layout-label>Setting</span><div style="margin-left:20%">${control}</div></div></div></div>`,
+        'settings control right edge',
+      ],
+    ),
+  ]
+  const wrap = (body: string) =>
+    styles +
+    `<div style="display:grid;grid-template-columns: min(20vw,240px) 1fr"><nav>Navigation</nav><main style="min-width:0;padding:0 20px">${body}</main></div>`
+  for (const [path, body, expected] of cases) {
+    const url = origin + '/layout-' + path
+    await page.route(url, (route) => route.fulfill({ contentType: 'text/html', body: wrap(body) }))
+    await assert.rejects(checkLayout(page, [url]), (error: Error) => {
+      for (const width of [1920, 2560]) {
+        assert.ok(
+          error.message
+            .split('\n')
+            .some((line) => line.startsWith(`${url} ${width}px light `) && line.includes(expected)),
+          error.message,
+        )
+      }
+      return true
+    })
+    await page.unroute(url)
+  }
+  const url = origin + '/layout-settings-aligned'
+  await page.route(url, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: wrap(`<div data-layout-frame="settings" style="max-width:880px;margin:auto">
+        <nav data-layout-settings-tabs>Settings tabs</nav>
+        <div data-layout-frame="content"><div class="card">
+          <div data-layout-settings-row style="display:flex;justify-content:space-between">
+            <span data-layout-label>Low balance</span>
+            <div><input type="number" aria-label="Amount" style="width:60px"> <button role="switch" aria-label="Low balance">Off</button></div>
+          </div>
+          <ul style="box-sizing:border-box;width:100%"><li>Notifications</li></ul>
+        </div></div></div>`),
+    }),
+  )
+  await checkLayout(page, [url])
+  await page.unroute(url)
+}
+
+function checkCoverage() {
+  const directory = mkdtempSync(join(tmpdir(), 'ui-layout-'))
+  try {
+    for (const file of ['index.vue', 'settings.vue', '[id].vue'])
+      writeFileSync(join(directory, file), '')
+    assert.throws(() => checkLayoutCoverage(directory, ['/']), /Missing measured page \/settings/)
+    assert.throws(
+      () => checkLayoutCoverage(directory, ['/', '/settings'], { exceptions: { '[id].vue': ' ' } }),
+      /Missing layout exception reason/,
+    )
+    checkLayoutCoverage(directory, ['/', '/settings'], {
+      exceptions: { '[id].vue': 'Covered by an authenticated flow' },
+    })
+    checkLayoutCoverage(directory, ['/', '/settings', '/demo'], { routes: { '[id].vue': '/demo' } })
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+}
+
 export async function checkLayoutFixtures(page: Page, origin: string) {
   const url = origin + '/layout-faults'
   let loads = 0
@@ -114,7 +210,7 @@ export async function checkLayoutFixtures(page: Page, origin: string) {
           assert.ok(messages.includes(expected), prefix + expected)
         assert.equal(messages.includes('label gap'), width > 390)
         assert.equal(
-          messages.includes('#settings-frame settings frame 2560px exceeds 1040px'),
+          messages.includes('#settings-frame settings frame 2560px exceeds 880px'),
           width === 2560,
           prefix + 'settings frame limit',
         )
@@ -149,10 +245,12 @@ export async function checkLayoutFixtures(page: Page, origin: string) {
       body:
         styles +
         panels +
-        '<style>#short{margin:0} #stack .card,#table,#solo-card,#wrapped-column{width:100%} #intruder{display:none}</style>',
+        '<style>main{max-width:1280px;margin:auto} #short{margin:0} #stack .card,#table,#solo-card,#wrapped-column{width:100%} #intruder{display:none}</style>',
     }),
   )
   await checkLayout(page, [aligned])
   await page.unroute(aligned)
+  await checkPageLimits(page, origin)
+  checkCoverage()
   console.log('checkLayoutFixtures: all faults reported in both themes with two loads')
 }

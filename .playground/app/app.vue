@@ -25,6 +25,25 @@ const locales = [
 <template>
   <UiTooltipProvider>
     <NuxtPage v-if="$route.path === '/account'" />
+    <UiSidebarProvider v-else-if="$route.path === '/settings' && $route.query.layout === 'review'">
+      <UiSidebar collapsible="offcanvas" role="complementary" aria-label="Sidebar">
+        <UiSidebarHeader class="px-4 py-3 font-semibold">UI library</UiSidebarHeader>
+        <UiSidebarContent>
+          <nav aria-label="Pages" class="grid gap-1 px-2">
+            <UiButton v-for="group in groups" :key="group.to" variant="ghost" size="sm" as-child>
+              <NuxtLink :to="group.to" class="justify-start">{{ group.label }}</NuxtLink>
+            </UiButton>
+          </nav>
+        </UiSidebarContent>
+      </UiSidebar>
+      <UiSidebarInset class="min-w-0 px-4 py-4 md:px-8 md:py-8">
+        <CustomSidebarTrigger
+          class="mb-3 min-h-11 min-w-11 self-start md:hidden"
+          label="Toggle navigation"
+        />
+        <NuxtPage />
+      </UiSidebarInset>
+    </UiSidebarProvider>
     <div v-else class="min-h-screen">
       <header
         v-if="$route.path !== '/sign-in'"

@@ -130,18 +130,15 @@ export async function checkPageFrames(page: Page, origin: string) {
       const frame = page.locator('[data-layout-frame="settings"]')
       const settings = await bounds(frame)
       const room = await bounds(frame.locator('..'))
-      expectCentered(settings, room, 1040)
+      expectCentered(settings, room, 880)
       expect(Math.abs(right(settings) - right(card))).toBeLessThan(2)
       expect(note.y).toBeGreaterThanOrEqual(label.y + label.height)
       const row = nav.getByRole('list')
       const rail = await bounds(row)
+      expect(card.y).toBeGreaterThanOrEqual(rail.y + rail.height)
       if (width === 390) {
-        expect(card.y).toBeGreaterThan(rail.y + rail.height)
         expect(await row.evaluate((el) => el.scrollWidth)).toBeGreaterThan(rail.width)
       } else {
-        expect(card.y).toBe(rail.y)
-        expect(card.x).toBeGreaterThan(right(rail))
-        expect(await row.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(rail.width)
         expect(note.x).toBe(label.x)
         expect(note.width).toBeLessThanOrEqual(680)
       }

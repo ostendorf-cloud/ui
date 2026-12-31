@@ -11,6 +11,7 @@ import {
 const props = defineProps<{
   labels: SettingsLabels
   groups: readonly SettingsGroup[]
+  description?: string
   appOnly?: boolean
   loading?: boolean
   error?: string
@@ -131,19 +132,17 @@ onMounted(() => {
     <CustomPageFrame kind="settings">
       <template #header>
         <h1 tabindex="-1" class="text-2xl font-semibold">{{ labels.title }}</h1>
+        <p v-if="description" class="mt-1 text-sm text-muted-foreground">{{ description }}</p>
       </template>
       <template v-if="showNavigation" #aside>
-        <nav
-          :aria-label="labels.navigation"
-          class="border-b pb-2 @xl/page-frame:border-0 @xl/page-frame:pb-0"
-        >
-          <ul class="flex gap-1 overflow-x-auto p-1 @xl/page-frame:flex-col">
+        <nav data-layout-settings-tabs :aria-label="labels.navigation" class="border-b pb-2">
+          <ul class="flex gap-1 overflow-x-auto p-1">
             <li v-for="group in groups" :key="group.id" class="shrink-0">
               <NuxtLink v-slot="{ href, navigate }" custom :to="settingsLink(route, group.id)">
                 <UiButton
                   as-child
                   :variant="active === group.id ? 'secondary' : 'ghost'"
-                  class="h-auto min-h-11 whitespace-nowrap sm:min-h-9 @xl/page-frame:w-full @xl/page-frame:justify-start @xl/page-frame:whitespace-normal"
+                  class="h-auto min-h-11 whitespace-nowrap sm:min-h-9"
                 >
                   <a
                     :href="href ?? undefined"

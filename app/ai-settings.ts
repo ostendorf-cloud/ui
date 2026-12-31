@@ -133,6 +133,7 @@ export interface AiPresentation {
   }
   sharing: {
     heading: string
+    detailsLabel?: string
     sent: { label: string; items: readonly string[] }
     replaced: { label: string; items: readonly string[] }
     never: { label: string; items: readonly string[] }

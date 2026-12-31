@@ -29,7 +29,7 @@ export async function checkWideSettings(page: Page, origin: string) {
     const toggle = (await control.boundingBox())!
     const text = (await label.boundingBox())!
     const problems = [
-      outer.width > 1041 && `settings width ${outer.width}px exceeds 1040px`,
+      outer.width > 881 && `settings width ${outer.width}px exceeds 880px`,
       box.width > outer.width + 1 && 'card is wider than its frame',
       toggle.x < text.x || toggle.x - text.x > box.width
         ? 'switch is outside the card width measured from its label'
@@ -54,6 +54,20 @@ export async function checkSettingsLayout(page: Page, origin: string) {
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme })
     await checkWideSettings(page, origin)
+    await page.goto(origin + '/account')
+    const accountFrame = page.locator('[data-ui-account-page] [data-layout-frame="settings"]')
+    await expect(accountFrame.getByRole('heading', { name: 'Your account' })).toBeVisible()
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 })
+      const { frame, room } = await accountFrame.evaluate((element) => {
+        const { left, right, width } = element.getBoundingClientRect()
+        const { left: roomLeft, right: roomRight } = element.parentElement!.getBoundingClientRect()
+        return { frame: { left, right, width }, room: { left: roomLeft, right: roomRight } }
+      })
+      expect(frame.width).toBeLessThanOrEqual(881)
+      closeTo((frame.left + frame.right) / 2, (room.left + room.right) / 2, 'account center')
+    }
+
     const baseline = new Map<number, { left: number; right: number }>()
     for (const { tab, cards } of views) {
       await page.goto(origin + '/settings?deletion=general&groups=10&layout=demo&tab=' + tab, {
@@ -141,15 +155,22 @@ export async function checkSettingsLayout(page: Page, origin: string) {
             .locator('[data-layout-frame="disclosure"]')
             .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().left))
           expect(groups).toHaveLength(3)
-          expect(new Set(groups).size).toBe(width === 390 ? 1 : 2)
-          if (width === 390) {
-            const test = page.getByRole('button', { name: 'Test selected model' })
-            await expect(test).toHaveCSS('font-size', '12px')
-            const button = (await test.boundingBox())!
-            const usage = (await page.getByText(/^Tokens today/).boundingBox())!
-            expect(button.x).toBeGreaterThanOrEqual(usage.x + usage.width)
-            closeTo(button.y + button.height / 2, usage.y + usage.height / 2, name)
-          }
+          expect(new Set(groups).size).toBe(3)
+          const test = page.getByRole('button', { name: 'Test selected model' })
+          const usage = page.getByText(/^Tokens today/)
+          const operator = page
+            .getByRole('heading', { name: 'Operator model' })
+            .locator('../..')
+            .locator('..')
+          await expect(operator.getByText(/^Tokens today/)).toBeVisible()
+          await expect(operator.getByRole('button', { name: 'Test selected model' })).toBeVisible()
+          const toggle = (await page.getByRole('switch', { name: 'Selected model' }).boundingBox())!
+          const disclosure = (await page
+            .getByRole('heading', { name: 'What does the model receive?' })
+            .boundingBox())!
+          expect(toggle.y + toggle.height).toBeLessThan(disclosure.y)
+          expect(disclosure.y).toBeLessThan((await usage.boundingBox())!.y)
+          await expect(test).toBeVisible()
         }
         expect(
           await page.locator('html').evaluate((el) => el.scrollWidth),
@@ -162,6 +183,40 @@ export async function checkSettingsLayout(page: Page, origin: string) {
       }
     }
   }
+  await page.goto(origin + '/settings?groups=10&tab=ai')
+  const more = page.locator('summary').filter({ hasText: 'How is data prepared?' })
+  await more.press('Enter')
+  await expect(
+    page.getByText('The provider receives your question and the selected text.'),
+  ).toBeVisible()
+  await more.press('Enter')
+  const score = page.getByRole('slider', { name: 'Minimum score' })
+  const value = page.locator('[data-category-score]')
+  await score.focus()
+  await page.keyboard.press('Home')
+  await expect(value).toHaveText('0')
+  await page.keyboard.press('ArrowRight')
+  await expect(value).toHaveText('1')
+  await page.keyboard.press('End')
+  await expect(value).toHaveText('100')
+  await expect(page.getByRole('status').filter({ hasText: 'Settings updated.' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Household', exact: true }).click()
+  await expect(page.getByText('One approval pending')).toBeVisible()
+  const householdSwitch = page.getByRole('switch', { name: 'Selected model' })
+  await expect(householdSwitch).not.toBeChecked()
+  expect((await householdSwitch.boundingBox())!.y).toBeLessThan(
+    (await page.getByRole('heading', { name: 'What does the model receive?' }).boundingBox())!.y,
+  )
+  await expect(value).toHaveText('90')
+  await score.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(value).toHaveText('89')
+  await page.getByRole('link', { name: 'For me', exact: true }).click()
+  await expect(value).toHaveText('100')
+  await expect(page.getByText('One approval pending')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Household', exact: true }).click()
+  await expect(value).toHaveText('89')
   await page.setViewportSize(initialSize)
   await page.emulateMedia({ colorScheme: null })
 }
