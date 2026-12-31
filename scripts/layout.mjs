@@ -211,6 +211,17 @@ async function measure() {
   }
   for (const element of lists) checkWidth(element, box(element))
 
+  for (const element of all('[data-layout-frame]')) {
+    const kind = element.getAttribute('data-layout-frame')
+    if (!['full', 'split', 'settings'].includes(kind)) continue
+    const maxWidth = style(element).maxWidth
+    const limit = maxWidth === 'none' ? (kind === 'settings' ? 1040 : 1280) : parseFloat(maxWidth)
+    if (maxWidth !== 'none' && !maxWidth.endsWith('px')) continue
+    const width = Math.max(box(element).width, element.scrollWidth)
+    if (width > limit + 1)
+      faults.push(`${name(element)} ${kind} frame ${px(width)}px exceeds ${px(limit)}px`)
+  }
+
   const controls = all(action)
   for (const element of controls) {
     const rect = box(element)
@@ -221,8 +232,21 @@ async function measure() {
       faults.push(`${name(element)} field ${px(rect.width)}px exceeds 720px`)
     const container = element.parentElement
     if (['absolute', 'fixed'].includes(style(element).position)) continue
+    const settingsSwitch =
+      element.matches('[role=switch]') &&
+      element.closest('[data-layout-settings-row], [data-layout-frame=settings]')
+    const settingsCard = settingsSwitch && element.closest(card)
+    const gapLimit = settingsCard ? box(settingsCard).width : 800
     const label =
       element.labels?.[0] ||
+      (settingsCard &&
+        element
+          .getAttribute('aria-labelledby')
+          ?.trim()
+          .split(/\s+/)
+          .map((id) => document.getElementById(id))
+          .find((target) => target && visible(target))) ||
+      element.closest('[data-layout-settings-row]')?.querySelector('[data-layout-label]') ||
       container.querySelector(
         ':scope > label, :scope > [data-layout-label], :scope > span, :scope > p, :scope > div, :scope > strong',
       ) ||
@@ -235,10 +259,12 @@ async function measure() {
       const range = document.createRange()
       range.selectNodeContents(node)
       const text = range.getBoundingClientRect()
-      if (text.top >= rect.bottom || text.bottom <= rect.top) continue
+      if (!settingsCard && (text.top >= rect.bottom || text.bottom <= rect.top)) continue
       const gap = Math.max(rect.left - text.right, text.left - rect.right)
-      if (gap > 800)
-        faults.push(`${name(element)} label gap ${px(gap)}px exceeds 800px at ${name(label)}`)
+      if (gap > gapLimit)
+        faults.push(
+          `${name(element)} label gap ${px(gap)}px exceeds ${px(gapLimit)}px at ${name(label)}`,
+        )
     }
   }
 

@@ -37,6 +37,7 @@ const identity = ref('both')
 const fail = ref(false)
 const permission = ref<NotificationPermission | 'unsupported'>('default')
 const enabled = ref(false)
+const balanceAlert = ref(true)
 const confirm = ref(false)
 function confirmDeletion() {
   confirm.value = false
@@ -223,7 +224,30 @@ const names = computed(() => ({
           :permission="permission === 'unsupported' ? 'default' : permission"
           v-bind="feedback.browser"
           @update:model-value="run('browser', $event)"
-      /></template>
+        >
+          <CustomSettingsRow v-if="route.query.layout === 'demo'" class="border-t pt-3">
+            <label for="balance-alert" class="text-sm font-medium">{{
+              de ? 'Niedriger Kontostand' : 'Low balance'
+            }}</label>
+            <p id="balance-hint" class="text-sm text-muted-foreground">
+              {{
+                de
+                  ? 'Melde, wenn der Kontostand unter den Betrag fällt.'
+                  : 'Notify me below this amount.'
+              }}
+            </p>
+            <template #control>
+              <UiInput
+                type="number"
+                min="0"
+                :model-value="100"
+                :aria-label="de ? 'Betrag' : 'Amount'"
+                class="w-24"
+              />
+              <UiSwitch id="balance-alert" v-model="balanceAlert" aria-describedby="balance-hint" />
+            </template>
+          </CustomSettingsRow> </CustomSettingsNotifications
+      ></template>
       <template
         v-for="group in extras.filter(({ id }) => id !== 'security')"
         :key="group.id"

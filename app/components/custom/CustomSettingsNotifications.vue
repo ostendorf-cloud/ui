@@ -15,14 +15,17 @@ const id = useId()
 </script>
 <template>
   <CustomSettingsCard :title="labels.notifications">
-    <label :for="id" class="flex min-h-11 items-center justify-between gap-3"
-      >{{ labels.browser }}
-      <UiSwitch
-        :id="id"
-        :model-value="modelValue"
-        :disabled="!available || permission === 'denied' || pending"
-        @update:model-value="$emit('update:modelValue', $event)"
-    /></label>
+    <CustomSettingsRow>
+      <label :for="id" class="text-sm font-medium">{{ labels.browser }}</label>
+      <template #control>
+        <UiSwitch
+          :id="id"
+          :model-value="modelValue"
+          :disabled="!available || permission === 'denied' || pending"
+          @update:model-value="$emit('update:modelValue', $event)"
+        />
+      </template>
+    </CustomSettingsRow>
     <p v-if="!available" role="status">{{ labels.unsupported }}</p>
     <p v-else-if="permission === 'denied'" role="status">{{ labels.denied }}</p>
     <p v-else-if="pending" role="status">{{ labels.pending }}</p>

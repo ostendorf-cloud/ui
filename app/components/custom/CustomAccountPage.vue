@@ -138,59 +138,58 @@ const visibleSections = () =>
           class="grid gap-4 @3xl/page-frame:grid-cols-2"
           data-layout-group
         >
-          <UiCard v-for="section in visibleSections()" :key="section.id" class="gap-2 py-4">
-            <UiCardHeader>
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="font-semibold">{{ labels[section.id] }}</h2>
-                <slot v-if="section.id === 'devices'" name="devices-action" />
-              </div>
-            </UiCardHeader>
-            <UiCardContent class="min-w-0">
-              <slot
-                v-if="section.id === 'devices' || section.id === 'appearance'"
-                :name="section.id"
-              />
-              <ul v-else class="divide-y">
-                <li v-for="item in section.items" :key="item.id">
-                  <CustomDetailPanel
-                    :key="profile?.id"
-                    :title="item.label"
-                    :close-label="labels.close"
-                    :address="{ key: 'panel', value: item.id }"
-                  >
-                    <template #trigger>
-                      <UiButton
-                        variant="ghost"
-                        class="h-auto min-h-11 w-full justify-start gap-3 px-1 py-2 text-left whitespace-normal"
+          <CustomSettingsCard
+            v-for="section in visibleSections()"
+            :key="section.id"
+            :title="labels[section.id]"
+          >
+            <template v-if="section.id === 'devices' && $slots['devices-action']" #action>
+              <slot name="devices-action" />
+            </template>
+            <slot
+              v-if="section.id === 'devices' || section.id === 'appearance'"
+              :name="section.id"
+            />
+            <ul v-else class="divide-y">
+              <li v-for="item in section.items" :key="item.id">
+                <CustomDetailPanel
+                  :key="profile?.id"
+                  :title="item.label"
+                  :close-label="labels.close"
+                  :address="{ key: 'panel', value: item.id }"
+                >
+                  <template #trigger>
+                    <UiButton
+                      variant="ghost"
+                      class="h-auto min-h-11 w-full justify-start gap-3 px-1 py-2 text-left whitespace-normal"
+                    >
+                      <span
+                        class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
                       >
+                        <component :is="item.icon" aria-hidden="true" />
+                      </span>
+                      <span class="min-w-0 flex-1 wrap-anywhere">
                         <span
-                          class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+                          class="block font-medium"
+                          :class="{ 'text-destructive': item.id === 'delete' }"
+                          >{{ item.label }}</span
                         >
-                          <component :is="item.icon" aria-hidden="true" />
-                        </span>
-                        <span class="min-w-0 flex-1 wrap-anywhere">
-                          <span
-                            class="block font-medium"
-                            :class="{ 'text-destructive': item.id === 'delete' }"
-                            >{{ item.label }}</span
-                          >
-                          <span
-                            v-if="item.summary"
-                            class="block text-sm font-normal text-muted-foreground"
-                            >{{ item.summary }}</span
-                          >
-                        </span>
-                        <ChevronRight class="text-muted-foreground" aria-hidden="true" />
-                      </UiButton>
-                    </template>
-                    <template #default="{ close }">
-                      <div data-ui-account-panel><slot :name="item.id" :close="close" /></div>
-                    </template>
-                  </CustomDetailPanel>
-                </li>
-              </ul>
-            </UiCardContent>
-          </UiCard>
+                        <span
+                          v-if="item.summary"
+                          class="block text-sm font-normal text-muted-foreground"
+                          >{{ item.summary }}</span
+                        >
+                      </span>
+                      <ChevronRight class="text-muted-foreground" aria-hidden="true" />
+                    </UiButton>
+                  </template>
+                  <template #default="{ close }">
+                    <div data-ui-account-panel><slot :name="item.id" :close="close" /></div>
+                  </template>
+                </CustomDetailPanel>
+              </li>
+            </ul>
+          </CustomSettingsCard>
         </div>
       </div>
     </CustomPageFrame>

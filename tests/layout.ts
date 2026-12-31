@@ -21,6 +21,11 @@ body { margin: 0 }
 #panel > a, #intruder { position:absolute; top:5px; right:5px; height:20px }
 #intruder { right:100px }
 ul { width: 50% }
+#settings-frame { max-width: 1040px }
+@media (min-width: 2560px) {
+  #settings-frame { max-width: none }
+  #settings-toggle { margin-left: 400px }
+}
 </style>`
 
 const faults = `${styles}
@@ -61,12 +66,20 @@ const panels = `
 <main id="panel"><div class="card" id="base"><table id="table"><tr><td>Item</td></tr></table></div>
 <a href="#panel">Link</a><button id="intruder">Save</button></main>`
 
+const settings = `
+<div id="settings-frame" data-layout-frame="settings">
+  <div id="settings-card" class="card" style="width: 160px">
+    <label for="settings-toggle">Alerts</label>
+    <button id="settings-toggle" role="switch" aria-checked="false"></button>
+  </div>
+</div>`
+
 export async function checkLayoutFixtures(page: Page, origin: string) {
   const url = origin + '/layout-faults'
   let loads = 0
   await page.route(url, (route) => {
     loads++
-    return route.fulfill({ contentType: 'text/html', body: faults + panels })
+    return route.fulfill({ contentType: 'text/html', body: faults + panels + settings })
   })
   await assert.rejects(checkLayout(page, [url]), (error: Error) => {
     const lines = error.message.split('\n')
@@ -100,6 +113,16 @@ export async function checkLayoutFixtures(page: Page, origin: string) {
         ])
           assert.ok(messages.includes(expected), prefix + expected)
         assert.equal(messages.includes('label gap'), width > 390)
+        assert.equal(
+          messages.includes('#settings-frame settings frame 2560px exceeds 1040px'),
+          width === 2560,
+          prefix + 'settings frame limit',
+        )
+        assert.equal(
+          messages.includes('#settings-toggle label gap'),
+          width === 2560,
+          prefix + 'settings switch gap',
+        )
         for (const id of ['expenses', 'stack', 'table'])
           assert.equal(messages.includes('#' + id + ' frame right'), width >= 1920, prefix + id)
         for (const id of ['solo', 'wrapped'])

@@ -627,14 +627,14 @@ Each component wraps the upstream part of the same name and renders its `label` 
 
 Place one frame inside the shell’s main region and give the main region the space beside the app sidebar. The shell supplies the outer padding. Use the `header` slot for the page heading and actions and the default slot for the content.
 
-| Kind       | Layout                                                                                                                                                             |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `full`     | Full-width content. Use a responsive grid for cards or let a table or board fill the available space.                                                              |
-| `split`    | Main content with an optional `aside` for a summary, preview or detail. The aside follows the content on narrow screens.                                           |
-| `settings` | Full-width settings content with an optional `aside` for group navigation. The navigation comes first on narrow screens. `CustomSettingsPage` supplies this frame. |
-| `reading`  | A centered column for running text.                                                                                                                                |
+| Kind       | Layout                                                                                                                                              |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `full`     | Centered content up to 1280 pixels wide.                                                                                                            |
+| `split`    | Centered content up to 1280 pixels wide with an optional `aside` for a summary, preview or detail. The aside follows the content on narrow screens. |
+| `settings` | Centered content up to 1040 pixels wide with an optional `aside` for group navigation. `CustomSettingsPage` supplies this frame.                    |
+| `reading`  | A centered column for running text.                                                                                                                 |
 
-The frame switches split and settings layouts based on available space inside the shell. Size individual controls for their content. For example, wrap a short form in `max-w-md` while its preview uses the space alongside it.
+The frame switches split and settings layouts based on available space inside the shell. To override the frame limit, pass a maximum-width class such as `max-w-5xl` to `CustomPageFrame`. Size individual controls for their content. For example, wrap a short form in `max-w-md` while its preview uses the space alongside it.
 
 ## CustomSettingsPage
 
@@ -648,7 +648,7 @@ The group links form a vertical navigation rail when the settings frame has room
 
 ### Settings cards
 
-In a wide settings frame, `CustomSettingsCard` places the title and description beside the card body and caps the body width. Each specialized card takes the same `labels` as the page and an optional translated `description`. To change single texts, pass a copy such as `{ ...settingsLabels['de-DE'], theme: 'Farbmodus' }`.
+`CustomSettingsCard` places the title and description above the full-width card body. Put the label and explanation in the default slot of `CustomSettingsRow` and the controls in its `control` slot. The control slot can hold a switch and an amount field. Give each control its own accessible label and wrap consecutive rows in a `divide-y` container for separators.
 
 | Component                     | Inputs and actions                                                                                                                                                                                                                                                                                                                    |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

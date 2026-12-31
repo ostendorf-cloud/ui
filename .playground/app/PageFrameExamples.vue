@@ -19,7 +19,7 @@ const periods = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
         </UiCard>
       </div>
     </CustomPageFrame>
-    <CustomPageFrame id="invoice" kind="split">
+    <CustomPageFrame id="invoice" kind="split" class="max-w-[1120px]">
       <template #header><h2 class="text-xl font-semibold">Invoice</h2></template>
       <UiCard data-invoice-form class="px-6 @3xl/page-frame:min-h-32">
         <label class="grid max-w-md gap-2">Reference <UiInput value="INV-008" /></label>

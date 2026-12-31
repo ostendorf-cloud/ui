@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
 
 const pictures = process.env.UI_SETTINGS_SCREENSHOTS ?? '.playground/.output/settings'
-const widths = [1280, 390, 1920, 2560]
+const widths = [390, 768, 1280, 1440, 1920, 2560]
 const views = [
   { tab: 'general', cards: ['account', 'appearance', 'delete', 'notes', 'notifications'] },
   { tab: 'ai', cards: ['models'] },
@@ -12,13 +12,51 @@ const views = [
 const closeTo = (actual: number, expected: number, label: string) =>
   expect(Math.abs(actual - expected), label).toBeLessThanOrEqual(1)
 
+export async function checkWideSettings(page: Page, origin: string) {
+  await page.setViewportSize({ width: 2560, height: 900 })
+  for (const [tab, cardId, labelSelector] of [
+    ['general', 'notifications', 'label[for]'],
+    ['ai', 'models', 'header h2'],
+  ] as const) {
+    await page.goto(origin + '/settings?groups=10&tab=' + tab)
+    const frame = page.locator('[data-layout-frame="settings"]')
+    const card = page.locator('#' + cardId)
+    const control = card.getByRole('switch').first()
+    const label = card.locator(labelSelector).first()
+    await expect(control).toBeVisible()
+    const outer = (await frame.boundingBox())!
+    const box = (await card.boundingBox())!
+    const toggle = (await control.boundingBox())!
+    const text = (await label.boundingBox())!
+    const problems = [
+      outer.width > 1041 && `settings width ${outer.width}px exceeds 1040px`,
+      box.width > outer.width + 1 && 'card is wider than its frame',
+      toggle.x < text.x || toggle.x - text.x > box.width
+        ? 'switch is outside the card width measured from its label'
+        : false,
+      toggle.x + toggle.width > box.x + box.width + 1 && 'switch overflows its card',
+    ].filter(Boolean)
+    if (tab === 'general') {
+      const body = (await card.locator('[data-slot="card-content"]').boundingBox())!
+      const heading = (await card.getByRole('heading', { level: 2 }).boundingBox())!
+      if (body.y < heading.y + heading.height || Math.abs(body.width - box.width) > 2)
+        problems.push('settings body must span the card below its heading')
+      if (Math.abs(body.x + body.width - 20 - toggle.x - toggle.width) > 1)
+        problems.push('switch must align to the right edge of the card body')
+    }
+    expect(problems, tab + ' settings at 2560px').toEqual([])
+  }
+}
+
 export async function checkSettingsLayout(page: Page, origin: string) {
   mkdirSync(pictures, { recursive: true })
+  const initialSize = page.viewportSize()!
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme })
+    await checkWideSettings(page, origin)
     const baseline = new Map<number, { left: number; right: number }>()
     for (const { tab, cards } of views) {
-      await page.goto(origin + '/settings?deletion=general&groups=10&tab=' + tab, {
+      await page.goto(origin + '/settings?deletion=general&groups=10&layout=demo&tab=' + tab, {
         waitUntil: 'networkidle',
       })
       for (const width of widths) {
@@ -83,6 +121,10 @@ export async function checkSettingsLayout(page: Page, origin: string) {
           expect(layout.outside, `content outside ${label}`).toEqual([])
         }
         if (tab === 'general') {
+          const amount = (await page.getByRole('spinbutton', { name: 'Amount' }).boundingBox())!
+          const toggle = (await page.getByRole('switch', { name: 'Low balance' }).boundingBox())!
+          expect(toggle.x, name).toBeGreaterThanOrEqual(amount.x + amount.width)
+          closeTo(toggle.y + toggle.height / 2, amount.y + amount.height / 2, name)
           const account = page.locator('#account')
           await expect(account.getByRole('heading', { name: 'Account', exact: true })).toBeVisible()
           await expect(account.getByText('Passkey 1', { exact: true })).toBeVisible()
@@ -120,5 +162,6 @@ export async function checkSettingsLayout(page: Page, origin: string) {
       }
     }
   }
+  await page.setViewportSize(initialSize)
   await page.emulateMedia({ colorScheme: null })
 }

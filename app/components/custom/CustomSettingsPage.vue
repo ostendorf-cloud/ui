@@ -135,15 +135,15 @@ onMounted(() => {
       <template v-if="showNavigation" #aside>
         <nav
           :aria-label="labels.navigation"
-          class="border-b pb-2 @3xl/page-frame:border-0 @3xl/page-frame:pb-0"
+          class="border-b pb-2 @xl/page-frame:border-0 @xl/page-frame:pb-0"
         >
-          <ul class="flex gap-1 overflow-x-auto p-1 @3xl/page-frame:flex-col">
+          <ul class="flex gap-1 overflow-x-auto p-1 @xl/page-frame:flex-col">
             <li v-for="group in groups" :key="group.id" class="shrink-0">
               <NuxtLink v-slot="{ href, navigate }" custom :to="settingsLink(route, group.id)">
                 <UiButton
                   as-child
                   :variant="active === group.id ? 'secondary' : 'ghost'"
-                  class="h-auto min-h-11 whitespace-nowrap sm:min-h-9 @3xl/page-frame:w-full @3xl/page-frame:justify-start @3xl/page-frame:whitespace-normal"
+                  class="h-auto min-h-11 whitespace-nowrap sm:min-h-9 @xl/page-frame:w-full @xl/page-frame:justify-start @xl/page-frame:whitespace-normal"
                 >
                   <a
                     :href="href ?? undefined"

@@ -3,6 +3,7 @@ import { chromium, expect } from '@playwright/test'
 import { checkLayoutFixtures } from '../tests/layout.ts'
 import { checkLayout } from './layout.mjs'
 import { origin, paths, serve } from './playground.ts'
+import { checkSettingsLayout } from './check_settings_layout.ts'
 
 const urls = paths.map((path) => origin + path)
 const start = performance.now()
@@ -25,6 +26,7 @@ try {
     if (url.includes('deletion=general'))
       await page.getByText('Passkey 1', { exact: true }).waitFor()
   })
+  await checkSettingsLayout(layout, origin)
 } finally {
   await browser.close()
 }

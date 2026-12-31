@@ -302,26 +302,34 @@ function remove() {
       <header
         ref="modelFocus"
         tabindex="-1"
-        class="flex items-center gap-3 rounded-lg border bg-card p-4"
+        class="rounded-lg border bg-card p-4"
         :class="{ 'pr-14 xl:pr-4': panelActive }"
       >
-        <CustomMark color-key="ai" tone="violet"><Sparkles class="size-5" /></CustomMark>
-        <div class="min-w-0 grow">
-          <h2 :id="uid" class="font-semibold">{{ labels.title }}</h2>
-          <p :id="uid + 'purpose'" class="text-sm text-muted-foreground">
-            {{ presentation?.purpose ?? labels.editor }}
-          </p>
-          <p v-if="!policy.edit" class="text-sm text-muted-foreground">{{ labels.viewer }}</p>
-        </div>
-        <UiSwitch
-          :id="uid + 'switch'"
-          :aria-label="labels.current"
-          :aria-describedby="uid + 'purpose'"
-          :aria-busy="busy"
-          :model-value="enabled"
-          :disabled="!policy.edit || busy || (!enabled && (!data || !receiver.trim() || exhausted))"
-          @update:model-value="toggle"
-        />
+        <CustomSettingsRow>
+          <div class="flex items-center gap-3">
+            <CustomMark color-key="ai" tone="violet"><Sparkles class="size-5" /></CustomMark>
+            <div class="min-w-0">
+              <h2 :id="uid" class="font-semibold">{{ labels.title }}</h2>
+              <p :id="uid + 'purpose'" class="text-sm text-muted-foreground">
+                {{ presentation?.purpose ?? labels.editor }}
+              </p>
+              <p v-if="!policy.edit" class="text-sm text-muted-foreground">{{ labels.viewer }}</p>
+            </div>
+          </div>
+          <template #control>
+            <UiSwitch
+              :id="uid + 'switch'"
+              :aria-label="labels.current"
+              :aria-describedby="uid + 'purpose'"
+              :aria-busy="busy"
+              :model-value="enabled"
+              :disabled="
+                !policy.edit || busy || (!enabled && (!data || !receiver.trim() || exhausted))
+              "
+              @update:model-value="toggle"
+            />
+          </template>
+        </CustomSettingsRow>
       </header>
 
       <p v-if="!operator" class="text-sm text-muted-foreground">
@@ -519,9 +527,9 @@ function remove() {
           <li
             v-for="(area, index) in presentation.areas.entries"
             :key="area.label"
-            class="flex items-center justify-between gap-3 p-4"
+            class="px-4 py-2"
           >
-            <div>
+            <CustomSettingsRow>
               <p class="font-semibold">{{ area.label }}</p>
               <p
                 v-if="area.pending"
@@ -530,14 +538,16 @@ function remove() {
               >
                 {{ area.pending }}
               </p>
-            </div>
-            <UiSwitch
-              :aria-label="area.label"
-              :aria-describedby="area.pending ? uid + 'pending' + index : undefined"
-              :model-value="area.enabled"
-              :disabled="!policy.edit || busy || !!area.pending"
-              @update:model-value="emit('area', area, $event)"
-            />
+              <template #control>
+                <UiSwitch
+                  :aria-label="area.label"
+                  :aria-describedby="area.pending ? uid + 'pending' + index : undefined"
+                  :model-value="area.enabled"
+                  :disabled="!policy.edit || busy || !!area.pending"
+                  @update:model-value="emit('area', area, $event)"
+                />
+              </template>
+            </CustomSettingsRow>
           </li>
         </ul>
       </section>

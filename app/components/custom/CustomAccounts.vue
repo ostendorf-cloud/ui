@@ -275,7 +275,7 @@ function logout() {
     class="grid min-w-0 gap-4"
     :class="
       settings
-        ? 'rounded-xl bg-card px-6 py-6 text-card-foreground border shadow-sm [overflow-wrap:anywhere] @4xl/page-frame:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] @4xl/page-frame:gap-x-6 @4xl/page-frame:[&>*:not(:first-child)]:col-start-2 @4xl/page-frame:[&>*:not(:first-child)]:w-[calc(100%-3.5rem)] @4xl/page-frame:[&>*:not(:first-child)]:mr-10 @4xl/page-frame:[&>*:not(:first-child)]:ml-4 max-w-full [&>*:not(:first-child)]:max-w-[42.5rem] [&>*:not(:first-child)]:w-full'
+        ? 'rounded-xl bg-card px-5 py-5 text-card-foreground border shadow-sm [overflow-wrap:anywhere]'
         : 'max-w-xl rounded-lg border p-4'
     "
     :aria-label="labels.account"
@@ -343,6 +343,7 @@ function logout() {
           <h3 class="font-medium">{{ labels.profile }}</h3>
           <CustomProfileEditor
             :key="state.snapshot.account.id"
+            :class="{ 'max-w-[680px]': settings }"
             :account="state.snapshot.account"
             :state="state"
             :labels="labels.editor"

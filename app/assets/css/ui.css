@@ -96,6 +96,17 @@
   }
 }
 
+@layer components {
+  [data-layout-frame='full'],
+  [data-layout-frame='split'] {
+    max-width: 1280px;
+  }
+
+  [data-layout-frame='settings'] {
+    max-width: 1040px;
+  }
+}
+
 /* The icon of the theme switch. Every icon is hidden, and the one that matches the stored choice shows.
    A script in the head sets the attribute before the first paint. Without it the choice is system. */
 .theme-icon {
