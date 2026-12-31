@@ -54,6 +54,25 @@ export async function checkWideSettings(page: Page, origin: string) {
 export async function checkSettingsLayout(page: Page, origin: string) {
   mkdirSync(pictures, { recursive: true })
   const initialSize = page.viewportSize()!
+  for (const amountFirst of [true, false]) {
+    await page.goto(origin + '/settings?layout=review&tab=general')
+    const debits = page.locator('#debits')
+    const amount = debits.getByRole('spinbutton', { name: 'Amount' })
+    const duplicate = debits.getByRole('switch', { name: 'Possible duplicate' })
+    const status = debits.getByRole('status')
+    const changeAmount = () => amount.press('ArrowUp')
+    const toggleDuplicate = () => duplicate.press('Space')
+    await expect(status).toHaveCount(0)
+    for (const change of amountFirst
+      ? [changeAmount, toggleDuplicate, changeAmount]
+      : [toggleDuplicate, changeAmount, toggleDuplicate]) {
+      await change()
+      await expect(status).toHaveText('Changes saved.')
+    }
+    await page.getByRole('switch', { name: 'Bank consent expires soon' }).press('Space')
+    await expect(status).toHaveCount(0)
+    await expect(page.locator('#bank').getByRole('status')).toHaveText('Changes saved.')
+  }
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme })
     await checkWideSettings(page, origin)
@@ -200,6 +219,38 @@ export async function checkSettingsLayout(page: Page, origin: string) {
           fullPage: true,
         })
       }
+    }
+    await page.setViewportSize({ width: 390, height: 900 })
+    for (const scope of ['person', 'household']) {
+      await page.goto(origin + '/settings?layout=review&tab=ai&lang=de-DE&scope=' + scope)
+      const operator = page.getByRole('heading', { name: 'Modell des Betreibers' })
+      const empty = page.getByText('Kein eigenes Modell gespeichert.', { exact: true })
+      const facts = operator.locator('../..').locator('dl')
+      await expect(facts.locator('dt')).toHaveText([
+        'Modellname',
+        'Basisadresse',
+        'Standort',
+        'Token heute',
+        'Tageslimit',
+      ])
+      await expect(facts).toContainText('river.example.com')
+      for (const [locator, word] of [
+        [operator, 'Betreibers'],
+        [empty, 'gespeichert.'],
+      ] as const) {
+        expect(
+          await locator.evaluate((element, value) => {
+            const text = element.firstChild!
+            const start = text.textContent!.indexOf(value)
+            const range = document.createRange()
+            range.setStart(text, start)
+            range.setEnd(text, start + value.length)
+            return range.getClientRects().length
+          }, word),
+          `${word} at 390px in ${theme} (${scope})`,
+        ).toBe(1)
+      }
+      expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(390)
     }
   }
   await page.goto(origin + '/settings?groups=10&tab=ai')

@@ -116,7 +116,7 @@ export type AiLabels = Record<
   | 'failed'
   | 'updated',
   string
->
+> & { location?: string }
 
 export interface AiPresentation {
   /** A sentence describing what AI does in this app. */

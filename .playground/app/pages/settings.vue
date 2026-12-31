@@ -10,10 +10,9 @@ import { fixture } from '../accounts/fixture'
 const route = useRoute()
 const review = route.query.layout === 'review'
 const balanceAmount = ref(100)
-const balanceSaved = ref(false)
 function saveBalanceAmount(value: string | number) {
   balanceAmount.value = Number(value)
-  balanceSaved.value = true
+  notificationSaved.value = 'debits'
 }
 const notifications = reactive({
   bank: true,
@@ -63,10 +62,14 @@ const notificationGroups = [
     ],
   },
 ] as const
-const notificationSaved = ref('')
-function saveNotification(id: keyof typeof notifications, value: boolean) {
+const notificationSaved = ref<(typeof notificationGroups)[number]['id']>()
+function saveNotification(
+  group: (typeof notificationGroups)[number]['id'],
+  id: keyof typeof notifications,
+  value: boolean,
+) {
   notifications[id] = value
-  notificationSaved.value = id
+  notificationSaved.value = group
 }
 const extendedAccount = route.query.account === 'sessions'
 const generalDeletion = ref(route.query.deletion === 'general')
@@ -322,7 +325,7 @@ const names = computed(() => ({
                 <UiSwitch
                   :id="'demo-notification-' + entry.id"
                   :model-value="notifications[entry.id]"
-                  @update:model-value="saveNotification(entry.id, $event)"
+                  @update:model-value="saveNotification(group.id, entry.id, $event)"
                 />
               </template>
             </CustomSettingsRow>
@@ -350,20 +353,13 @@ const names = computed(() => ({
                   id="balance-alert"
                   v-model="balanceAlert"
                   aria-describedby="balance-hint"
-                  @update:model-value="balanceSaved = true"
+                  @update:model-value="notificationSaved = 'debits'"
                 />
               </template>
             </CustomSettingsRow>
           </div>
           <p
-            v-if="group.id === 'debits' && balanceSaved"
-            role="status"
-            class="text-sm text-muted-foreground"
-          >
-            {{ labels.success }}
-          </p>
-          <p
-            v-if="group.entries.some(({ id }) => id === notificationSaved)"
+            v-if="group.id === notificationSaved"
             role="status"
             class="text-sm text-muted-foreground"
           >

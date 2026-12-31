@@ -85,6 +85,8 @@ The switch reflects the saved selection and consent, including when a request fa
 | `usage`            | Optional `AiUsage` with today's tokens and daily limit.                                                                                                                                                             |
 | `status`           | Optional `AiStatus`. Return a new object with the request ID, subject and result for each transition.                                                                                                               |
 
+Set `labels.location` to show the operator location in the list of model facts.
+
 The `area` event carries the supplied area entry and the requested boolean. The switch reflects the entry until the app updates it. Pending approval disables that switch.
 
 The `draft` event carries an approved model without credentials or `undefined` to clear the preview. All actions include `id` and `subject`. Both `save` and draft `test` carry an `entry` with either `retain: true` or `retain: false` and a replacement key. A saved `test` and `enable` carry the selection ID instead. The `disable` and `remove` events need only the request identifiers.

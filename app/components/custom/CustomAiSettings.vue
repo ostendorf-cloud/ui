@@ -399,7 +399,7 @@ function remove() {
         class="space-y-4 rounded-xl border bg-card p-4 sm:p-5"
       >
         <h3 class="font-semibold">{{ presentation?.modelHeading ?? labels.current }}</h3>
-        <div class="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3">
           <div
             v-if="operator"
             class="min-w-0 space-y-3 rounded-lg border bg-card p-3 sm:p-4"
@@ -412,12 +412,7 @@ function remove() {
                 class="max-sm:size-7!"
                 :initials="labels.operator.slice(0, 1)"
               />
-              <div>
-                <h4 class="text-sm font-semibold sm:text-base">{{ labels.operator }}</h4>
-                <p class="text-sm text-muted-foreground">
-                  {{ presentation?.models?.operator?.name ?? operator.name }}
-                </p>
-              </div>
+              <h4 class="text-sm font-semibold sm:text-base">{{ labels.operator }}</h4>
               <span
                 aria-hidden="true"
                 class="ml-auto size-4 shrink-0 rounded-full sm:size-5"
@@ -429,31 +424,40 @@ function remove() {
               />
               <span v-if="selected === operator" class="sr-only">{{ labels.current }}</span>
             </div>
-            <p v-if="operatorHost" class="text-sm text-muted-foreground">{{ operatorHost }}</p>
-            <UiBadge variant="outline" class="max-w-full whitespace-normal text-muted-foreground">{{
-              presentation?.models?.operator?.location ?? operator.country
-            }}</UiBadge>
-            <div
-              v-if="selected === operator && (usage || policy.edit)"
-              class="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground sm:gap-2 sm:text-sm"
+            <dl class="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 text-sm">
+              <dt class="text-muted-foreground">{{ labels.name }}</dt>
+              <dd>{{ presentation?.models?.operator?.name ?? operator.name }}</dd>
+              <template v-if="operatorHost">
+                <dt class="text-muted-foreground">{{ labels.endpoint }}</dt>
+                <dd>{{ operatorHost }}</dd>
+              </template>
+              <template v-if="labels.location">
+                <dt class="text-muted-foreground">{{ labels.location }}</dt>
+                <dd>{{ presentation?.models?.operator?.location ?? operator.country }}</dd>
+              </template>
+              <template v-if="selected === operator && usage">
+                <dt class="text-muted-foreground">{{ labels.used }}</dt>
+                <dd>{{ format(usage.today) }}</dd>
+                <dt class="text-muted-foreground">{{ labels.limit }}</dt>
+                <dd>{{ usage.limit === null ? labels.unlimited : format(usage.limit) }}</dd>
+              </template>
+            </dl>
+            <UiBadge
+              v-if="!labels.location"
+              variant="outline"
+              class="max-w-full whitespace-normal text-muted-foreground"
+              >{{ presentation?.models?.operator?.location ?? operator.country }}</UiBadge
             >
-              <p v-if="usage">
-                {{ labels.used }} · {{ format(usage.today) }}
-                <span aria-hidden="true" class="sm:hidden">/</span>
-                <span class="sr-only sm:not-sr-only">· {{ labels.limit }} ·</span>
-                {{ usage.limit === null ? labels.unlimited : format(usage.limit) }}
-              </p>
-              <UiButton
-                v-if="policy.edit && selected === operator"
-                type="button"
-                variant="link"
-                class="h-auto min-h-9 max-w-full px-0 text-left text-xs whitespace-normal sm:text-sm"
-                :disabled="busy || exhausted"
-                :aria-description="labels.cost"
-                @click="testSelected"
-                >{{ labels.selected }}</UiButton
-              >
-            </div>
+            <UiButton
+              v-if="policy.edit && selected === operator"
+              type="button"
+              variant="link"
+              class="h-auto min-h-9 max-w-full px-0 text-left text-xs whitespace-normal sm:text-sm"
+              :disabled="busy || exhausted"
+              :aria-description="labels.cost"
+              @click="testSelected"
+              >{{ labels.selected }}</UiButton
+            >
           </div>
           <div
             v-if="policy.allowOwn || (own && policy.edit)"
@@ -464,12 +468,7 @@ function remove() {
               <CustomMark color-key="own" tone="slate" class="max-sm:size-7!"
                 ><KeyRound class="size-5"
               /></CustomMark>
-              <div>
-                <h4 class="text-sm font-semibold sm:text-base">{{ labels.own }}</h4>
-                <p class="text-sm text-muted-foreground">
-                  {{ own ? (presentation?.models?.own?.name ?? own.name) : labels.empty }}
-                </p>
-              </div>
+              <h4 class="text-sm font-semibold sm:text-base">{{ labels.own }}</h4>
               <span
                 aria-hidden="true"
                 class="ml-auto size-4 shrink-0 rounded-full sm:size-5"
@@ -479,6 +478,9 @@ function remove() {
               />
               <span v-if="validOwn" class="sr-only">{{ labels.current }}</span>
             </div>
+            <p class="text-sm text-muted-foreground">
+              {{ own ? (presentation?.models?.own?.name ?? own.name) : labels.empty }}
+            </p>
             <UiBadge
               v-if="own"
               variant="outline"
