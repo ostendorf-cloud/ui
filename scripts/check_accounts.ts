@@ -4,6 +4,7 @@ import {
   prepareProvider,
   providerAccountUrl,
 } from '../app/accounts/provider.ts'
+import { waitForScripts } from './playground.ts'
 import deletionEnglish from '../app/accounts/deletion.en-US.json' with { type: 'json' }
 import deletionGerman from '../app/accounts/deletion.de-DE.json' with { type: 'json' }
 import { english, german } from '../.playground/app/accounts/labels.ts'
@@ -654,19 +655,7 @@ export async function checkAccounts(page: Page) {
   const reloadInGerman = async () => {
     await page.reload({ waitUntil: 'networkidle' })
     await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible()
-    // Lazy tooltip imports can start after networkidle and the next reload would abort them.
-    const mounted = Date.now()
-    await expect
-      .poll(async () => {
-        const cutoff = Date.now() - 500
-        if (mounted > cutoff) return false
-        return (await page.requests()).every((request) => {
-          if (request.resourceType() !== 'script') return true
-          const { startTime, responseEnd } = request.timing()
-          return responseEnd >= 0 && startTime + responseEnd <= cutoff
-        })
-      })
-      .toBe(true)
+    await waitForScripts(page)
   }
   await reloadInGerman()
   await page.evaluate(() => localStorage.removeItem('ui-locale'))

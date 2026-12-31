@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { readdirSync } from 'node:fs'
 import { extname, join, resolve, sep } from 'node:path'
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 const root = resolve(process.argv[2] ?? '.playground/.output/public')
 const source = '.playground/app/pages'
@@ -41,4 +41,20 @@ export async function serve(page: Page, origin: string) {
     if (!file.startsWith(root + sep)) return route.fulfill({ status: 403 })
     return route.fulfill({ path: file }).catch(() => route.fulfill({ status: 404 }))
   })
+}
+
+export async function waitForScripts(page: Page) {
+  // Lazy tooltip imports can start after networkidle and the next reload would abort them.
+  const mounted = Date.now()
+  await expect
+    .poll(async () => {
+      const cutoff = Date.now() - 500
+      if (mounted > cutoff) return false
+      return (await page.requests()).every((request) => {
+        if (request.resourceType() !== 'script') return true
+        const { startTime, responseEnd } = request.timing()
+        return responseEnd >= 0 && startTime + responseEnd <= cutoff
+      })
+    })
+    .toBe(true)
 }

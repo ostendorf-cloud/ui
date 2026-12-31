@@ -7,7 +7,7 @@ import { checkUserMenu } from './check_user_menu.ts'
 import { checkAccountPage } from './check_account_page.ts'
 import { checkCustomPageFrames, checkPageFrames } from './check_page_frames.ts'
 import { checkSettings } from './check_settings.ts'
-import { origin, paths, serve } from './playground.ts'
+import { origin, paths, serve, waitForScripts } from './playground.ts'
 import { checkAppParts } from './check_app_parts.ts'
 import { checkAiSettings } from './check_ai_settings.ts'
 import {
@@ -278,7 +278,10 @@ try {
       }
       if (path === '/app-parts') await checkAppParts(page)
       if (path === '/account') await checkAccountPage(page, origin)
-      if (path === '/page-frames') await checkPageFrames(page, origin)
+      if (path === '/page-frames') {
+        await waitForScripts(page)
+        await checkPageFrames(page, origin)
+      }
       if (path === '/custom') {
         await checkCustomPageFrames(page)
         await checkUserMenu(page)

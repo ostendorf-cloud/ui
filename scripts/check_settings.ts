@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, type Page } from '@playwright/test'
+import { waitForScripts } from './playground.ts'
 import axe from 'axe-core'
 import english from '../app/settings/en-US.json' with { type: 'json' }
 import german from '../app/settings/de-DE.json' with { type: 'json' }
@@ -11,7 +12,7 @@ export async function checkSettings(page: Page, origin: string) {
   const links = nav.getByRole('link')
   const current = nav.locator('[aria-current=page]')
   const open = async (query: string) => {
-    // A navigation that cancels a preload counts as a failed request.
+    await waitForScripts(page)
     await page.goto(origin + '/settings' + query, { waitUntil: 'networkidle' })
     await expect(main.locator('h1')).toHaveCount(1)
   }
