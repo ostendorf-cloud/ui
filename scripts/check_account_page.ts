@@ -284,6 +284,8 @@ export async function checkAccountPage(page: Page, origin: string) {
     }
   }
   await page.setViewportSize({ width: 390, height: 900 })
+  // CSS can hide the desktop sidebar before Vue switches to the mobile sidebar.
+  await expect(page.locator('[data-slot="sidebar"][data-state]')).toHaveCount(0)
   await expect(navigation).toHaveCount(0)
   await page.getByRole('button', { name: 'Toggle navigation' }).press('Enter')
   const library = navigation.getByRole('group', { name: 'Library' })
