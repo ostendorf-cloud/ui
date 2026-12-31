@@ -22,10 +22,6 @@ import {
   providerAddresses,
 } from './check_accounts.ts'
 
-// Opens every page of the built playground in Chromium, without a Content-Security-Policy. It fails
-// on a console error, a page error, a failed request, a response of 400 or more, and on a page
-// without exactly one h1 inside main. The pages are the .vue files under .playground/app/pages.
-//
 // Usage: node scripts/check_pages.ts [directory]
 import { chromium, expect, type Page } from '@playwright/test'
 
@@ -245,7 +241,9 @@ try {
       if (message.type() === 'error') report(`console error: ${message.text()}`)
     })
     page.on('pageerror', (error) => report(`page error: ${error.message}`))
-    page.on('requestfailed', (request) => report(`request failed: ${request.url()}`))
+    page.on('requestfailed', (request) => {
+      report(`request failed: ${request.url()} (${request.failure()?.errorText})`)
+    })
     page.on('response', (response) => {
       if (response.status() >= 400) report(`${response.url()} answered ${response.status()}`)
     })
