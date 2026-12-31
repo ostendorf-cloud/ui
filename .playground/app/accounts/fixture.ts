@@ -31,6 +31,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   const accountExample = mode === 'sessionsAccountExample'
   let sessionReads = 0
   let logoutAttempts = 0
+  let othersRevoked = false
+  let retryRefresh = false
   const deletion =
     mode.startsWith('sessionsAccount') ||
     mobile ||
@@ -313,6 +315,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
       }
       const protectedWrite =
         route === 'POST sessions/logout-all' ||
+        route === 'POST sessions/logout-others' ||
         route === 'POST invitations' ||
         route === 'POST invitations/accept' ||
         route.startsWith('DELETE invitations/') ||
@@ -561,9 +564,17 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           })
         case 'GET sessions': {
           if (!extended || !signed) return problem(401, 'unauthorized')
-          await new Promise((resolve) => setTimeout(resolve, 250))
-          if (mode === 'sessionsEmpty') return json(page([]))
+          const revoked = othersRevoked
           const cursor = new URL(request.url).searchParams.get('cursor')
+          const delay = mode === 'sessionsAccountRetry' && cursor?.startsWith('b') ? 900 : 250
+          await new Promise((resolve) => setTimeout(resolve, delay))
+          if (delay === 900) requests.push('Third page returned')
+          if (mode === 'sessionsEmpty') return json(page([]))
+          if (revoked && cursor) return problem(400, 'invalid')
+          if (revoked && retryRefresh) {
+            retryRefresh = false
+            return problem(500, 'internal')
+          }
           const second = 'a'.repeat(64)
           const third = 'b'.repeat(64)
           if (cursor && cursor !== second && cursor !== third) return problem(400, 'invalid')
@@ -588,9 +599,18 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
                 current: !cursor,
               },
             ],
-            next_cursor: cursor === third ? '' : cursor === second ? third : second,
+            next_cursor: revoked || cursor === third ? '' : cursor === second ? third : second,
           })
         }
+        case 'POST sessions/logout-others':
+          if (!extended || !signed) return problem(401, 'unauthorized')
+          if (request.body) return problem(400, 'invalid')
+          await new Promise((resolve) => setTimeout(resolve, 250))
+          if (mode === 'sessionsAccountRetry' && ++logoutAttempts === 1)
+            return problem(500, 'internal')
+          othersRevoked = true
+          retryRefresh = mode === 'sessionsAccountRetry'
+          return empty()
         case 'POST sessions/logout-all':
           if (!extended || !signed) return problem(401, 'unauthorized')
           if (request.body) return problem(400, 'invalid')

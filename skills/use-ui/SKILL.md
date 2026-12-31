@@ -31,7 +31,7 @@ license: Apache-2.0
 
 ## Integrations
 
-- Follow [accounts and mobile host guidance](references/accounts.md) for sign-in, session changes and the account menu.
+- Follow [accounts and mobile host guidance](references/accounts.md) for sign-in, session changes and the account menu. Enable sign-out on other devices only after the server supports it.
 - Follow [shared site guidance](references/site.md) for headers, footers, pictures and legal pages.
 
 ## Language models

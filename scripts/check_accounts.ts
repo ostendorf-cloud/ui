@@ -77,11 +77,30 @@ export async function checkTransport() {
     expect(calls).toHaveLength(2)
     expect(calls[1]?.mode).toBe('same-origin')
     const logoutAll = '/v1/sessions/logout-all'
+    const logoutOthers = '/v1/sessions/logout-others'
+    await expect(accountClient(browser).POST(logoutOthers, { params })).rejects.toMatchObject({
+      status: 401,
+    })
     await expect(accountClient(browser).POST(logoutAll, { params })).rejects.toMatchObject({
       status: 401,
     })
     expect(calls).toHaveLength(2)
     document.cookie = 'demo=renewed'
+    const { response } = await accountClient({
+      ...browser,
+      fetch: async (request) => {
+        calls.push(request)
+        return new Response(null, { status: 204 })
+      },
+    }).POST(logoutOthers, { params })
+    expect(response.status).toBe(204)
+    const others = calls.pop()!
+    expect(others.url).toBe(params.header.Origin + browser.mount + logoutOthers)
+    expect(others.method).toBe('POST')
+    expect(others.credentials).toBe('same-origin')
+    expect(others.headers.get('X-CSRF-Token')).toBe('renewed')
+    expect(others.headers.get('Origin')).toBe(params.header.Origin)
+    expect(others.body).toBeNull()
     await accountClient(browser).POST(logoutAll, { params })
     expect(calls[2]?.headers.get('X-CSRF-Token')).toBe('renewed')
     expect(calls[2]?.headers.get('Origin')).toBe(params.header.Origin)
@@ -119,6 +138,7 @@ export async function checkTransport() {
     const api = accountClient(mobile)
     const beforeSessions = calls.length
     await expect(api.GET('/v1/sessions')).rejects.toMatchObject({ code: 'unsupported' })
+    await expect(api.POST(logoutOthers, { params })).rejects.toMatchObject({ code: 'unsupported' })
     await expect(api.POST('/v1/sessions/logout-all', { params })).rejects.toMatchObject({
       code: 'unsupported',
     })
@@ -1786,6 +1806,7 @@ export async function checkMobile(page: Page) {
   await expect(log).toContainText('Host sign-in')
   await expect(log).toContainText('Host refresh')
   await expect(log).toContainText('/pictures/')
+  await expect(button('Sign out all other devices')).toHaveCount(0)
   await button('Delete account').press('Enter')
   await dialog.getByRole('combobox').selectOption('passkey')
   await dialog.getByRole('button', { name: 'Send link' }).press('Enter')

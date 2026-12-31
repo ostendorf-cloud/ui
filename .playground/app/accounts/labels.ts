@@ -255,6 +255,11 @@ export const german: AccountLabels = {
   },
 }
 
+export const logoutOthersLabels = {
+  'de-DE': 'Alle anderen abmelden',
+  'en-US': 'Sign out all other devices',
+}
+
 export function managementLabels(locale: string) {
   const de = locale.startsWith('de')
   const labels = de ? german : english

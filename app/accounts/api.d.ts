@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// accounts-go v0.8.0 api/openapi.yaml, openapi-typescript 7.13.0 --default-non-nullable false without comments, binary images as Blob.
+// accounts-go v0.9.0 (e9bc590bace7342a4abf598115d34e95693789a7) api/openapi.yaml, openapi-typescript 7.13.0 --default-non-nullable false without comments, binary images as Blob.
 
 export interface paths {
   '/v1/mobile/authorizations': {
@@ -588,6 +588,22 @@ export interface paths {
     get?: never
     put?: never
     post: operations['logoutAll']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/sessions/logout-others': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['logoutOthers']
     delete?: never
     options?: never
     head?: never
@@ -2605,6 +2621,30 @@ export interface operations {
         headers: {
           'Cache-Control'?: string
           'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['Error']
+      401: components['responses']['Error']
+      403: components['responses']['Error']
+      500: components['responses']['Error']
+    }
+  }
+  logoutOthers: {
+    parameters: {
+      query?: never
+      header: {
+        Origin: components['parameters']['Origin']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          'Cache-Control'?: string
           [name: string]: unknown
         }
         content?: never

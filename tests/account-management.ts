@@ -13,6 +13,7 @@ export async function checkAccountManagement(page: Page, origin: string) {
   const writes = requests.getByText('POST sessions/logout-all', { exact: true })
   const dialog = page.getByRole('alertdialog')
   const logout = sessions.getByRole('button', { name: 'Sign out everywhere' })
+  const others = page.getByRole('button', { name: 'Sign out all other devices' })
   const firstName = account.getByRole('textbox', { name: 'First name', exact: true })
   const lastName = account.getByRole('textbox', { name: 'Last name', exact: true })
   await locale.selectOption('en-US')
@@ -30,6 +31,7 @@ export async function checkAccountManagement(page: Page, origin: string) {
     const firstPage = sessions.getByRole('listitem')
     await expect(firstPage).toHaveCount(1)
     await expect(sessions.getByText('Current session')).toBeVisible()
+    await expect(others).toHaveCount(0)
     await expect(firstPage.locator('time').first()).toHaveText('Dec 12, 2026, 8:30 AM', {
       useInnerText: true,
     })
@@ -139,6 +141,7 @@ export async function checkAccountManagement(page: Page, origin: string) {
   }
 
   await mode.selectOption('sessions')
+  await expect(others).toHaveCount(0)
   await locale.selectOption('de-DE')
   const german = page.getByRole('region', { name: 'Aktive Sitzungen' })
   await expect(german.getByText('Aktuelle Sitzung')).toBeVisible()

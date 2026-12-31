@@ -19,6 +19,8 @@ See the [playground examples](../.playground/app/SelectExamples.vue).
 
 Use [the account page migration guide](account-page-migration.md) to compose `CustomAccountPage` with existing profile and security controls and add `CustomSidebarNavigation` to an app shell.
 
+The optional `#devices-action` slot places a control beside the devices heading when the page renders `#devices`. See [Sign out all other devices](account-page-migration.md#sign-out-all-other-devices) for the browser session action.
+
 Open the [app parts playground](../.playground/app/pages/app-parts.vue) to try the components together.
 
 | Component              | Use                                                                                                                                                                                                                                                 |

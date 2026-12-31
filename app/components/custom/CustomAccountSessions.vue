@@ -17,6 +17,7 @@ const loggingOut = ref(false)
 const busy = computed(
   () =>
     props.state.pending ||
+    props.state.returning ||
     !!props.state.selected ||
     !!(props.state.result.secret || props.state.result.codes),
 )
@@ -73,6 +74,7 @@ async function logout() {
     <h3 :id="id" ref="heading" tabindex="-1" :class="compact ? 'sr-only' : 'font-medium'">
       {{ labels.heading }}
     </h3>
+    <p v-if="state.logoutOthersFailed" role="alert">{{ labels.logoutError }}</p>
     <p v-if="state.sessions.pending" role="status">{{ labels.loading }}</p>
     <p v-else-if="state.sessions.failed" role="alert">{{ labels.loadError }}</p>
     <p v-else-if="state.sessions.items?.length === 0" role="status">{{ labels.empty }}</p>

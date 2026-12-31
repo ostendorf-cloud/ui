@@ -20,6 +20,7 @@
 - For [scoped invitations](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#invitations-for-a-scope), set `manager.scope`, hide unavailable actions with `create: false` or `revoke: false` and check the payload in the `invitation` slot.
 - Supply `labels.editor` with accounts-go v0.3.0 for profile editing.
 - With accounts-go v0.8.0, add `labels.editor.names` for separate names, `labels.manageProvider` for links to linked provider accounts and `labels.sessions` for browser session controls. Follow the [account settings setup](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#profile-names-providers-and-sessions) and clear the account cache on `logout-all`.
+- To sign out other devices, update accounts-go to v0.9.0 or later first and check the new phone approval and cleanup requirements. Verify `POST /v1/sessions/logout-others` on the browser mount, then update the UI through normal dependency updates. Forward `logoutOthers` and `canLogoutOthers` through the store. Supply `#devices-action` only with server support and keep `CustomAccountSessions` in `#devices`. Follow the [account page guide](https://github.com/ostendorf-cloud/ui/blob/main/docs/account-page-migration.md#sign-out-all-other-devices).
 - Handle session changes with `account` and update the same person's identity with `profile`.
 - Give `CustomAvatar` a stable `accountId`, the name or full email as `identity` and an authorized `pictureUrl` when available.
 - Set `decorative` beside visible identity text.

@@ -434,6 +434,11 @@ export function operations(
       if (config.mobile) throw new AccountError(0, 'unsupported')
       return (await api.GET('/v1/sessions', { params: { query: { cursor } } })).data!
     },
+    async logoutOthers() {
+      if (config.mobile) throw new AccountError(0, 'unsupported')
+      const { response } = await api.POST('/v1/sessions/logout-others', { params })
+      if (response.status !== 204) throw new AccountError(0)
+    },
     async logoutAll() {
       if (config.mobile) throw new AccountError(0, 'unsupported')
       const { response } = await api.POST('/v1/sessions/logout-all', { params })
