@@ -665,9 +665,9 @@ Notifications, deletion and each export action accept a boolean `pending` and tr
 
 `CustomLanguageOptions` and `CustomThemeOptions` are the radio groups used by both the menu and the switches. Language takes the same model and locales as the menu. Theme takes light, dark and system labels. Set `show-name` on either switch to display the active choice as in settings.
 
-`CustomSignInButtons` takes providers with an id, name and optional kind, a label such as `Sign in with {provider}`, an optional passkey label and a disabled flag. Listen for `choose` with the provider id and for `passkey`. The buttons can sit inside a form without submitting it. Google, Microsoft, GitHub and Keycloak use local logos. Other providers including Apple use a key. In account labels, `provider` accepts the same placeholder. Without it the button appends the name.
+`CustomSignInButtons` takes providers with an id, name and optional kind, a label such as `Sign in with {provider}`, and a disabled flag. Pass `passkey-label` and `mail-request-label` to show these methods before the providers. Listen for `passkey`, `mail-request` and `choose` with the provider id. The buttons can sit inside a form without submitting it. Apple, iCloud, Google, Microsoft, GitHub and Keycloak use local logos. Other providers use a key. In account labels, `provider` accepts the same placeholder. Without it the button appends the name.
 
-**Deutsch.** Du kannst `CustomSignInButtons` in ein Formular setzen. Die Schaltflächen lösen weiterhin `choose` mit der Anbieter-ID oder `passkey` aus, ohne das Formular abzusenden.
+**Deutsch.** Mit `passkey-label` und `mail-request-label` zeigst du die Schaltflächen für Passkey und Anmeldelink vor den Anbietern an. Reagiere auf `passkey`, `mail-request` und `choose` mit der Anbieter-ID. Die Schaltflächen senden kein Formular ab. Apple und iCloud verwenden das Apple-Logo.
 
 ## Account deletion
 

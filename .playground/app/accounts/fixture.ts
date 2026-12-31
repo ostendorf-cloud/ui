@@ -8,6 +8,11 @@ const brands = ['Google', 'GitHub', 'Microsoft'].map((name) => ({
   kind: name.toLowerCase(),
 }))
 const provider = { id: 'demo', display_name: 'Example ID' }
+const signInDraftProviders = [
+  { id: 'apple', display_name: 'Apple', kind: 'apple' },
+  ...brands.filter((p) => p.kind !== 'github'),
+  provider,
+]
 const issuer = 'https://login.microsoftonline.com/01945000-1234-7001-8000-012345678901/v2.0'
 const account = { id: '01945000-1234-7001-8000-012345678901', email: 'reader@example.com' }
 const challenge = { challenge: 'a'.repeat(43), expires_at: '2031-01-01T00:00:00Z' }
@@ -138,7 +143,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   const policy =
     mode === 'closed' || mode === 'inviteClosed'
       ? 'closed'
-      : mode === 'invitationOnly' || (invited && mode !== 'inviteOpen')
+      : mode === 'invitationOnly' || mode === 'signInDraft' || (invited && mode !== 'inviteOpen')
         ? 'invitation_only'
         : 'open'
   let accepted = false
@@ -534,8 +539,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           return json({
             password: !only && mode !== 'mixed',
             signup_mode: limited || mode === 'legacy' ? undefined : policy,
-            email_sign_in:
-              mode.startsWith('mail') || invited || mode === 'closed' || mode === 'invitationOnly',
+            email_sign_in: mode.startsWith('mail') || invited || policy !== 'open',
             signup: !limited && policy === 'open',
             password_reset: !only && !limited,
             passkey: mode === 'passkeyOnly' || (!only && !limited),
@@ -543,15 +547,17 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
               ? [...brands, provider]
               : mode === 'providerOnly'
                 ? [{ ...provider, display_name: 'Google', kind: 'google' }]
-                : mode === 'branded'
-                  ? brands
-                  : only || limited || mode === 'mixed'
-                    ? []
-                    : mode === 'kinds'
-                      ? [{ ...provider, display_name: 'Google', kind: 'google' }]
-                      : mode === 'deleteFactor'
-                        ? [alternate, provider]
-                        : [provider],
+                : mode === 'signInDraft'
+                  ? signInDraftProviders
+                  : mode === 'branded'
+                    ? brands
+                    : only || limited || mode === 'mixed'
+                      ? []
+                      : mode === 'kinds'
+                        ? [{ ...provider, display_name: 'Google', kind: 'google' }]
+                        : mode === 'deleteFactor'
+                          ? [alternate, provider]
+                          : [provider],
           })
         case 'GET sessions': {
           if (!extended || !signed) return problem(401, 'unauthorized')
@@ -774,8 +780,11 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
       if (
         route.endsWith('/oidc/start') &&
         (mode === 'branded'
-          ? brands.some((p) => p.id === body.provider)
-          : body.provider === provider.id)
+          ? brands
+          : mode === 'signInDraft'
+            ? signInDraftProviders
+            : [provider]
+        ).some((p) => p.id === body.provider)
       )
         return json({
           authorization_url:
