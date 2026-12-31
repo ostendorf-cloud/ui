@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { Fingerprint, Mail } from '@lucide/vue'
+import { providerPlaceholder } from '#ui/sign-in'
 const props = defineProps<{
   providers: { id: string; name: string; kind?: string }[]
   label: string
@@ -26,8 +27,8 @@ const buttons = computed(() => [
   ...props.providers.map((provider) => ({
     key: 'provider:' + provider.id,
     kind: provider.kind,
-    text: props.label.includes('{provider}')
-      ? props.label.replace('{provider}', () => provider.name)
+    text: props.label.includes(providerPlaceholder)
+      ? props.label.replace(providerPlaceholder, () => provider.name)
       : props.label + ' ' + provider.name,
     choose: () => emit('choose', provider.id),
   })),
