@@ -313,9 +313,9 @@ const names = computed(() => ({
                 type="number"
                 min="0"
                 :model-value="balanceAmount"
-                @update:model-value="saveBalanceAmount"
                 :aria-label="de ? 'Betrag' : 'Amount'"
                 class="w-24"
+                @update:model-value="saveBalanceAmount"
               />
               <UiSwitch
                 id="balance-alert"
