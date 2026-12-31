@@ -261,6 +261,25 @@ export async function checkAccountPage(page: Page, origin: string) {
         }
         await page.keyboard.press('Escape')
         await expect(page.getByRole(view === 'desktop' ? 'menu' : 'dialog')).toHaveCount(0)
+
+        await page.setViewportSize({ width: view === 'phone' ? 320 : width, height: 1000 })
+        await page.goto(account + '?devices=demo')
+        await expect(page.getByText('Current session')).toBeVisible()
+        await expect(others).toBeVisible()
+        await others.press('Shift+Tab')
+        await page.keyboard.press('Tab')
+        await expect(others).toBeFocused()
+        await expect(page.locator(':focus-visible')).toHaveText('Sign out all other devices')
+        await page
+          .locator('[data-slot="card"]')
+          .filter({ has: devices })
+          .screenshot({
+            animations: 'disabled',
+            path: join(screenshots, `account-devices-${view}-${colorScheme}.png`),
+          })
+        await page.setViewportSize({ width, height: 1000 })
+        await page.goto(account)
+        await expect(edit).toBeVisible()
       }
     }
   }
