@@ -393,21 +393,22 @@ function remove() {
             class="min-w-0 space-y-3 rounded-lg border bg-card p-3 sm:p-4"
             :class="{ 'border-primary': selected === operator }"
           >
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 sm:gap-3">
               <CustomMark
                 color-key="operator"
                 tone="green"
+                class="max-sm:size-7!"
                 :initials="labels.operator.slice(0, 1)"
               />
               <div>
-                <h4 class="font-semibold">{{ labels.operator }}</h4>
+                <h4 class="text-sm font-semibold sm:text-base">{{ labels.operator }}</h4>
                 <p class="text-sm text-muted-foreground">
                   {{ presentation?.models?.operator?.name ?? operator.name }}
                 </p>
               </div>
               <span
                 aria-hidden="true"
-                class="ml-auto size-5 shrink-0 rounded-full"
+                class="ml-auto size-4 shrink-0 rounded-full sm:size-5"
                 :class="
                   selected === operator
                     ? 'border-[5px] border-primary'
@@ -447,17 +448,19 @@ function remove() {
             class="min-w-0 space-y-3 rounded-lg border bg-card p-3 sm:p-4"
             :class="{ 'border-primary': validOwn }"
           >
-            <div class="flex items-center gap-3">
-              <CustomMark color-key="own" tone="slate"><KeyRound class="size-5" /></CustomMark>
+            <div class="flex items-center gap-2 sm:gap-3">
+              <CustomMark color-key="own" tone="slate" class="max-sm:size-7!"
+                ><KeyRound class="size-5"
+              /></CustomMark>
               <div>
-                <h4 class="font-semibold">{{ labels.own }}</h4>
+                <h4 class="text-sm font-semibold sm:text-base">{{ labels.own }}</h4>
                 <p class="text-sm text-muted-foreground">
                   {{ own ? (presentation?.models?.own?.name ?? own.name) : labels.empty }}
                 </p>
               </div>
               <span
                 aria-hidden="true"
-                class="ml-auto size-5 shrink-0 rounded-full"
+                class="ml-auto size-4 shrink-0 rounded-full sm:size-5"
                 :class="
                   validOwn ? 'border-[5px] border-primary' : 'border-2 border-muted-foreground'
                 "
