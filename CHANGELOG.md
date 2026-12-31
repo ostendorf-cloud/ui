@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.19.0](https://github.com/ostendorf-cloud/ui/compare/v0.18.0...v0.19.0) (2026-12-31)
+
+### Features
+
+- **accounts:** offer sign-out on other devices by opt-in ([#98](https://github.com/ostendorf-cloud/ui/pull/98))
+
+### Bug Fixes
+
+- **ui:** center page frames and align settings rows ([#99](https://github.com/ostendorf-cloud/ui/pull/99))
+- **ui:** unify sign-in method buttons ([#96](https://github.com/ostendorf-cloud/ui/pull/96))
+
 ## [v0.18.0](https://github.com/ostendorf-cloud/ui/compare/v0.17.0...v0.18.0) (2026-12-30)
 
 ### Features
