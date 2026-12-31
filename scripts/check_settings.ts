@@ -7,7 +7,7 @@ import german from '../app/settings/de-DE.json' with { type: 'json' }
 export async function checkSettings(page: Page, origin: string) {
   expect(Object.keys(german).sort()).toEqual(Object.keys(english).sort())
   const main = page.getByRole('main')
-  const nav = main.getByRole('navigation')
+  const nav = main.locator('[data-layout-settings-tabs]')
   const links = nav.getByRole('link')
   const current = nav.locator('[aria-current=page]')
   const open = async (query: string) => {

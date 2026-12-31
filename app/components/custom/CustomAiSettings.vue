@@ -341,7 +341,7 @@ function remove() {
 
       <section v-if="presentation" :aria-labelledby="uid + 'sharing'" class="space-y-3">
         <h3 :id="uid + 'sharing'" class="font-semibold">{{ presentation.sharing.heading }}</h3>
-        <div class="space-y-3 rounded-lg border bg-card p-4">
+        <div class="min-w-0 space-y-3 rounded-lg border bg-card p-3 sm:p-4">
           <div class="grid grid-cols-3 gap-3">
             <div
               v-for="group in [
@@ -387,10 +387,10 @@ function remove() {
       <p v-if="!policy.allowOwn" class="text-sm text-muted-foreground">{{ labels.forbidden }}</p>
       <div v-if="operator || policy.allowOwn || (own && policy.edit)" class="space-y-3">
         <h3 class="font-semibold">{{ presentation?.modelHeading ?? labels.current }}</h3>
-        <div class="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
+        <div class="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
           <div
             v-if="operator"
-            class="space-y-3 rounded-lg border bg-card p-4"
+            class="min-w-0 space-y-3 rounded-lg border bg-card p-3 sm:p-4"
             :class="{ 'border-primary': selected === operator }"
           >
             <div class="flex items-center gap-3">
@@ -434,7 +434,7 @@ function remove() {
                 v-if="policy.edit && selected === operator"
                 type="button"
                 variant="link"
-                class="px-0 text-xs sm:text-sm"
+                class="h-auto min-h-9 max-w-full px-0 text-left text-xs whitespace-normal sm:text-sm"
                 :disabled="busy || exhausted"
                 :aria-description="labels.cost"
                 @click="testSelected"
@@ -444,7 +444,7 @@ function remove() {
           </div>
           <div
             v-if="policy.allowOwn || (own && policy.edit)"
-            class="space-y-3 rounded-lg border bg-card p-4"
+            class="min-w-0 space-y-3 rounded-lg border bg-card p-3 sm:p-4"
             :class="{ 'border-primary': validOwn }"
           >
             <div class="flex items-center gap-3">
@@ -488,7 +488,7 @@ function remove() {
                 v-if="policy.edit && selected === own"
                 type="button"
                 variant="link"
-                class="px-0 text-xs sm:text-sm"
+                class="h-auto min-h-9 max-w-full px-0 text-left text-xs whitespace-normal sm:text-sm"
                 :disabled="busy || exhausted"
                 :aria-description="labels.cost"
                 @click="testSelected"
@@ -502,13 +502,19 @@ function remove() {
               :close-label="labels.close"
             >
               <template #trigger>
-                <UiButton variant="outline" type="button" :disabled="busy && editorOpen">{{
-                  !editable
-                    ? labels.remove
-                    : own
-                      ? (presentation?.edit ?? labels.draft)
-                      : (presentation?.connect ?? labels.draft)
-                }}</UiButton>
+                <UiButton
+                  variant="outline"
+                  type="button"
+                  class="h-auto min-h-9 max-w-full whitespace-normal"
+                  :disabled="busy && editorOpen"
+                  >{{
+                    !editable
+                      ? labels.remove
+                      : own
+                        ? (presentation?.edit ?? labels.draft)
+                        : (presentation?.connect ?? labels.draft)
+                  }}</UiButton
+                >
               </template>
               <fieldset v-if="editable" :disabled="busy" class="min-w-0 space-y-4">
                 <p v-if="own" class="text-sm">{{ own.hasKey ? labels.stored : labels.absent }}</p>

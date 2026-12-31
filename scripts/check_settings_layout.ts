@@ -135,10 +135,17 @@ export async function checkSettingsLayout(page: Page, origin: string) {
           expect(layout.outside, `content outside ${label}`).toEqual([])
         }
         if (tab === 'general') {
-          const amount = (await page.getByRole('spinbutton', { name: 'Amount' }).boundingBox())!
-          const toggle = (await page.getByRole('switch', { name: 'Low balance' }).boundingBox())!
-          expect(toggle.x, name).toBeGreaterThanOrEqual(amount.x + amount.width)
-          closeTo(toggle.y + toggle.height / 2, amount.y + amount.height / 2, name)
+          const controls = await page.locator('#notifications').evaluate((card) => {
+            const amount = card.querySelector('input[type="number"]')!.getBoundingClientRect()
+            const toggle = card.querySelector('#balance-alert')!.getBoundingClientRect()
+            return {
+              amountRight: amount.right,
+              toggleLeft: toggle.left,
+              centerDelta: toggle.y + toggle.height / 2 - (amount.y + amount.height / 2),
+            }
+          })
+          expect(controls.toggleLeft, name).toBeGreaterThanOrEqual(controls.amountRight)
+          closeTo(controls.centerDelta, 0, name)
           const account = page.locator('#account')
           await expect(account.getByRole('heading', { name: 'Account', exact: true })).toBeVisible()
           await expect(account.getByText('Passkey 1', { exact: true })).toBeVisible()
