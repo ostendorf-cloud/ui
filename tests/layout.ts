@@ -90,6 +90,11 @@ async function checkPageLimits(page: Page, origin: string) {
       '#percent full frame',
     ],
     ['unframed', '<div id="unframed">Content</div>', '#unframed full frame'],
+    ...['settings', 'account'].map((route) => [
+      'unframed/' + route,
+      '<div id="unframed" style="width:min(100%,1000px);margin:auto">Content</div>',
+      '#unframed settings frame 1000px exceeds 880px',
+    ]),
     [
       'account',
       '<div data-ui-account-page><div id="account-frame" data-layout-frame="full" style="max-width:1000px;margin:auto">Account</div></div>',

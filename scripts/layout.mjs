@@ -239,9 +239,10 @@ async function measure() {
 
   const pageFrame =
     '[data-layout-frame=full], [data-layout-frame=split], [data-layout-frame=settings], [data-layout-frame=reading]'
+  const pageLimit = (kind) => (kind === 'settings' ? 880 : 1280)
   const checkPageWidth = (element, room, kind) => {
     const bounds = box(element)
-    const limit = kind === 'settings' ? 880 : 1280
+    const limit = pageLimit(kind)
     const width = Math.max(bounds.width, element.scrollWidth)
     if (kind !== 'reading' && width > limit + 1)
       faults.push(`${name(element)} ${kind} frame ${px(width)}px exceeds ${limit}px`)
@@ -255,31 +256,32 @@ async function measure() {
     )
   }
   if (innerWidth >= 1920) {
+    const route = location.pathname.split('/').filter(Boolean).at(-1)
+    const pageKind = route === 'settings' || route === 'account' ? 'settings' : 'full'
+    const accountPage = '[data-ui-account-page]'
     for (const element of all(pageFrame)) {
       const room = element.parentElement
-      const kind = element.closest('[data-ui-account-page]')
-        ? 'settings'
-        : element.getAttribute('data-layout-frame')
+      const frameKind = element.getAttribute('data-layout-frame')
+      const kind =
+        frameKind !== 'reading' && (pageKind === 'settings' || element.closest(accountPage))
+          ? 'settings'
+          : frameKind
       checkPageWidth(element, room, kind)
     }
     for (const main of all('main').filter((element) => !element.querySelector('main'))) {
       const room = content(main)
-      const kind = main.matches('[data-ui-account-page]') ? 'settings' : 'full'
+      const kind = main.matches(accountPage) ? 'settings' : pageKind
+      const limit = pageLimit(kind)
       const visit = (element) => {
         if (element.matches(pageFrame) || element.matches(widthExemption)) return
-        const width = box(element).width
-        const hasFrames = element.querySelector(pageFrame + ', [data-ui-account-page]')
-        if (hasFrames && width > 1281) {
+        const hasFrames = element.querySelector(pageFrame + ', ' + accountPage)
+        if (hasFrames && box(element).width > limit + 1) {
           for (const child of Array.from(element.children).filter(visible)) visit(child)
         } else {
-          checkPageWidth(
-            element,
-            main,
-            element.closest('[data-ui-account-page]') ? 'settings' : kind,
-          )
+          checkPageWidth(element, main, element.closest(accountPage) ? 'settings' : kind)
         }
       }
-      if (room.right - room.left > 1281 || main.querySelector('[data-ui-account-page]')) {
+      if (room.right - room.left > limit + 1 || main.querySelector(accountPage)) {
         for (const child of Array.from(main.children).filter(visible)) visit(child)
       } else if (!main.matches('[data-slot=sidebar-inset]') && !main.closest('main')) {
         checkPageWidth(main, main.parentElement, kind)

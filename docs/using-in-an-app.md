@@ -357,7 +357,7 @@ The optional callback waits for app data after each navigation. The check opens 
 
 Use `checkLayoutCoverage('app/pages', urls)` before `checkLayout` to require a measured URL for each Nuxt page file. An `index.vue` maps to its directory route. For dynamic or custom routes supply a concrete pathname in `routes`, keyed by the relative page file. Use `exceptions` with the same keys and give each excluded file a reason.
 
-At 1920 and 2560 pixels the maximum page width is 1280 pixels, or 880 pixels for settings and account. The check measures the content, including content outside page frames, and allows one pixel of tolerance for width and centering in the space beside navigation. Reading frames keep their prose width. Lists fill the available content column inside the page frame.
+At 1920 and 2560 pixels the maximum page width is 1280 pixels, or 880 pixels for settings and account. The check measures the content, including content outside page frames, and allows one pixel of tolerance for width and centering in the space beside navigation. Routes ending in `/settings` or `/account` use the 880-pixel limit with or without a page frame. Reading frames keep their prose width. Lists fill the available content column inside the page frame.
 
 Settings tabs sit above the content. Mark custom group navigation with `data-layout-settings-tabs`. In a settings card, use `data-layout-settings-row` and `data-layout-label` for custom rows. At the two wide viewports the trailing control aligns with the right edge of the card’s content area. A row can have an amount field before its switch. A switch may sit at most one card width from its label.
 
