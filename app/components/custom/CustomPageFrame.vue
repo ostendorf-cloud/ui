@@ -7,15 +7,13 @@ defineProps<{ kind: 'full' | 'split' | 'settings' | 'reading' }>()
   <div
     :data-layout-frame="kind"
     :data-layout-reading="kind === 'reading' ? '' : undefined"
-    class="@container/page-frame w-full min-w-0 [overflow-wrap:anywhere]"
-    :class="{ 'mx-auto max-w-prose': kind === 'reading' }"
+    class="@container/page-frame mx-auto w-full min-w-0 [overflow-wrap:anywhere]"
+    :class="{ 'max-w-prose': kind === 'reading' }"
   >
     <div v-if="$slots.header" class="mb-6"><slot name="header" /></div>
     <div
       class="grid min-w-0 grid-cols-1 items-start gap-6"
       :class="{
-        '@3xl/page-frame:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]':
-          kind === 'settings' && $slots.aside,
         '@3xl/page-frame:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]': kind === 'split' && $slots.aside,
       }"
     >

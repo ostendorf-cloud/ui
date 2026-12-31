@@ -12,26 +12,30 @@ const active = inject(
 <template>
   <CustomSettingsCard data-ui-account-part="language and appearance" :title="labels.appearance">
     <div v-if="active" class="divide-y [&_button]:min-h-11">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <CustomSettingsRow>
         {{ labels.language }}
-        <CustomLanguageSwitch
-          show-name
-          :model-value="locale"
-          :locales="locales"
-          :label="labels.language"
-          @update:model-value="$emit('update:locale', $event)"
-        />
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2">
+        <template #control>
+          <CustomLanguageSwitch
+            show-name
+            :model-value="locale"
+            :locales="locales"
+            :label="labels.language"
+            @update:model-value="$emit('update:locale', $event)"
+          />
+        </template>
+      </CustomSettingsRow>
+      <CustomSettingsRow>
         {{ labels.theme }}
-        <CustomThemeSwitch
-          show-name
-          :label="labels.theme"
-          :light-label="labels.light"
-          :dark-label="labels.dark"
-          :system-label="labels.system"
-        />
-      </div>
+        <template #control>
+          <CustomThemeSwitch
+            show-name
+            :label="labels.theme"
+            :light-label="labels.light"
+            :dark-label="labels.dark"
+            :system-label="labels.system"
+          />
+        </template>
+      </CustomSettingsRow>
     </div>
   </CustomSettingsCard>
 </template>

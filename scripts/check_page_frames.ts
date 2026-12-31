@@ -16,6 +16,15 @@ function right(box: { x: number; width: number }) {
   return box.x + box.width
 }
 
+function expectCentered(
+  frame: { x: number; width: number },
+  room: { x: number; width: number },
+  limit: number,
+) {
+  expect(Math.abs(frame.width - Math.min(room.width, limit))).toBeLessThan(2)
+  expect(Math.abs(frame.x - room.x - (room.width - frame.width) / 2)).toBeLessThan(2)
+}
+
 async function checkThemeAndOverflow(page: Page, theme: 'light' | 'dark', width: number) {
   const root = page.locator('html')
   await expect(root).toHaveCSS('color-scheme', theme)
@@ -62,6 +71,10 @@ export async function checkPageFrames(page: Page, origin: string) {
       await page.setViewportSize({ width, height: 900 })
       expect((await bounds(page.getByRole('main'))).width).toBeGreaterThan(width * 0.95)
       const room = await bounds(page.locator('[data-frame-room]'))
+      const overview = await bounds(page.locator('#overview'))
+      const invoice = await bounds(page.locator('#invoice'))
+      expectCentered(overview, room, 1280)
+      expectCentered(invoice, room, 1120)
       const first = await bounds(page.locator('#overview [data-slot="card"]').first())
       const lastInRow = await page.locator('#overview [data-slot="card"]').evaluateAll((cards) => {
         const [first, ...rest] = cards.map((card) => card.getBoundingClientRect())
@@ -70,29 +83,29 @@ export async function checkPageFrames(page: Page, origin: string) {
           ...rest.filter((card) => card.top === first!.top).map((card) => card.right),
         )
       })
-      expect(first.x - room.x).toBeLessThanOrEqual(4)
-      expect(right(room) - lastInRow).toBeLessThanOrEqual(room.width * 0.1)
-      if (width > 390) expect(first.width).toBeLessThan(room.width / 2)
+      expect(first.x - overview.x).toBeLessThanOrEqual(4)
+      expect(right(overview) - lastInRow).toBeLessThanOrEqual(overview.width * 0.1)
+      if (width > 390) expect(first.width).toBeLessThan(overview.width / 2)
 
       const form = await bounds(page.locator('[data-invoice-form]'))
       const summary = await bounds(page.locator('#invoice [data-slot="card"]').last())
       const input = await bounds(page.getByRole('textbox', { name: 'Reference' }))
-      expect(form.x - room.x).toBeLessThanOrEqual(4)
-      expect(right(room) - right(summary)).toBeLessThanOrEqual(room.width * 0.1)
+      expect(form.x - invoice.x).toBeLessThanOrEqual(4)
+      expect(right(invoice) - right(summary)).toBeLessThanOrEqual(invoice.width * 0.1)
       expect(input.width).toBeLessThanOrEqual(448)
       if (width === 390) {
-        expect(form.width, 'stacked invoice form width').toBeGreaterThanOrEqual(room.width * 0.9)
+        expect(form.width, 'stacked invoice form width').toBeGreaterThanOrEqual(invoice.width * 0.9)
         expect(summary.width, 'stacked invoice summary width').toBeGreaterThanOrEqual(
-          room.width * 0.9,
+          invoice.width * 0.9,
         )
         expect(summary.y).toBeGreaterThanOrEqual(form.y + form.height)
       } else {
         expect(form.width + summary.width, 'combined invoice panel widths').toBeGreaterThanOrEqual(
-          room.width * 0.9,
+          invoice.width * 0.9,
         )
         expect(summary.y).toBe(form.y)
         expect(summary.x).toBeGreaterThanOrEqual(right(form))
-        expect(summary.width).toBeGreaterThan(room.width * 0.25)
+        expect(summary.width).toBeGreaterThan(invoice.width * 0.25)
       }
       const reading = await bounds(page.locator('#notes'))
       expect(Math.abs(reading.x + reading.width / 2 - (room.x + room.width / 2))).toBeLessThan(2)
@@ -104,7 +117,7 @@ export async function checkPageFrames(page: Page, origin: string) {
       })
     }
     await page.goto(origin + '/settings?groups=10&tab=workspace', { waitUntil: 'networkidle' })
-    for (const width of widths) {
+    for (const width of [390, 768, ...widths.slice(1)]) {
       await page.setViewportSize({ width, height: 900 })
       const card = await bounds(page.locator('#workspace-options [data-slot="card"]'))
       const main = await bounds(page.locator('main'))
@@ -114,17 +127,19 @@ export async function checkPageFrames(page: Page, origin: string) {
       const nav = page.getByRole('navigation', { name: 'Settings groups' })
       const workspace = nav.getByRole('link', { name: 'Workspace' })
       await expect(workspace).toHaveAttribute('aria-current', 'page')
-      expect(card.width / main.width).toBeGreaterThan(width === 390 ? 0.9 : 0.77)
-      expect(right(main) - right(card)).toBeLessThanOrEqual(20)
+      const frame = page.locator('[data-layout-frame="settings"]')
+      const settings = await bounds(frame)
+      const room = await bounds(frame.locator('..'))
+      expectCentered(settings, room, 880)
+      expect(Math.abs(right(settings) - right(card))).toBeLessThan(2)
+      expect(note.y).toBeGreaterThanOrEqual(label.y + label.height)
+      const row = nav.getByRole('list')
+      const rail = await bounds(row)
+      expect(card.y).toBeGreaterThanOrEqual(rail.y + rail.height)
       if (width === 390) {
-        expect(note.y).toBeGreaterThan(label.y)
+        expect(await row.evaluate((el) => el.scrollWidth)).toBeGreaterThan(rail.width)
       } else {
-        const row = nav.getByRole('list')
-        const rail = await bounds(row)
-        expect(card.y).toBe(rail.y)
-        expect(card.x).toBeGreaterThan(right(rail))
-        expect(await row.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(rail.width)
-        expect(note.x).toBeGreaterThan(right(label))
+        expect(note.x).toBe(label.x)
         expect(note.width).toBeLessThanOrEqual(680)
       }
       await checkThemeAndOverflow(page, theme, width)

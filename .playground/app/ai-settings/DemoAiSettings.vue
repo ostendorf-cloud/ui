@@ -21,6 +21,7 @@ const scenarios = {
   active: ['Personal account', 'Persönliches Konto'],
   operator: ['Operator model', 'Betreibermodell'],
   organization: [english.organization, german.organization],
+  household: ['Household', 'Haushalt'],
   viewer: ['Viewer', 'Lesezugriff'],
   viewerWithoutConsent: ['Viewer without consent', 'Lesezugriff ohne Einwilligung'],
   forbidden: ['Own models banned', 'Eigene Modelle gesperrt'],
@@ -37,7 +38,28 @@ const scenarios = {
   invalid: ['Missing key', 'Fehlender Schlüssel'],
   failure: ['Changes fail', 'Änderungen scheitern'],
 }
+const route = useRoute()
 const mode = ref<keyof typeof scenarios>(inSettings ? 'operator' : 'active')
+if (inSettings)
+  watch(
+    () => route.query.scope,
+    (scope) => {
+      mode.value = scope === 'household' ? 'household' : 'operator'
+    },
+    { immediate: true },
+  )
+const scopedSettings = new Map<string, AiSettings>()
+const auto = reactive({
+  operator: { enabled: true, threshold: 80 },
+  household: { enabled: false, threshold: 90 },
+})
+const currentAuto = computed(() => auto[mode.value === 'household' ? 'household' : 'operator'])
+const autoFeedback = ref('')
+const scoreLabel = computed(() => (de.value ? 'Mindestpunktzahl' : 'Minimum score'))
+function updateAutomatic(patch: Partial<{ enabled: boolean; threshold: number }>) {
+  Object.assign(currentAuto.value, patch)
+  autoFeedback.value = labels.value.updated
+}
 const viewer = computed(() => mode.value === 'viewer' || mode.value === 'viewerWithoutConsent')
 const outcome = ref<(typeof diagnostics)[number]>('success')
 const presets: AiModel[] = [
@@ -64,10 +86,12 @@ watch(
   mode,
   (value) => {
     areaStates.clear()
-    const org = value === 'organization' || viewer.value
+    const org = value === 'organization' || value === 'household' || viewer.value
+    autoFeedback.value = ''
     const empty = [
       'operator',
       'organization',
+      'household',
       'missing',
       'unavailable',
       'restricted',
@@ -84,7 +108,7 @@ watch(
           eligible: true,
           hasKey: value !== 'invalid',
         }
-    settings.value = {
+    settings.value = scopedSettings.get(value) ?? {
       subject: String(++revision),
       displayName: org ? 'Studio' : 'Alex',
       kind: org ? 'organization' : 'person',
@@ -108,6 +132,7 @@ watch(
             ? 'saved'
             : undefined,
     }
+    if (inSettings) scopedSettings.set(value, settings.value)
     status.value = undefined
     receipt.value = ''
   },
@@ -167,9 +192,12 @@ const draftDisclosure = computed(
     },
 )
 const presentation = computed<AiPresentation>(() => ({
-  purpose: de.value
-    ? 'Ordnet Notizen Themen zu und beantwortet Fragen dazu.'
-    : 'Suggests topics for your notes and answers questions about them.',
+  purpose:
+    inSettings && organization.value
+      ? ''
+      : de.value
+        ? 'Ordnet Notizen Themen zu und beantwortet Fragen dazu.'
+        : 'Suggests topics for your notes and answers questions about them.',
   modelHeading: de.value ? 'Welches Modell?' : 'Which model?',
   connect: de.value ? 'Verbinden' : 'Connect',
   edit: de.value ? 'Bearbeiten' : 'Edit model',
@@ -183,32 +211,35 @@ const presentation = computed<AiPresentation>(() => ({
       },
     }),
   },
-  areas: {
-    heading: de.value ? 'Für wen?' : 'Who uses it?',
-    onLabel: de.value ? 'An' : 'On',
-    offLabel: de.value ? 'Aus' : 'Off',
-    entries: [
-      {
-        label: de.value ? 'Persönlicher Bereich' : 'Personal area',
-        enabled: areaStates.get('personal') ?? (!organization.value && enabled.value),
+  areas: inSettings
+    ? undefined
+    : {
+        heading: de.value ? 'Für wen?' : 'Who uses it?',
+        onLabel: de.value ? 'An' : 'On',
+        offLabel: de.value ? 'Aus' : 'Off',
+        entries: [
+          {
+            label: de.value ? 'Persönlicher Bereich' : 'Personal area',
+            enabled: areaStates.get('personal') ?? (!organization.value && enabled.value),
+          },
+          ...(!viewer.value
+            ? [
+                {
+                  label: de.value ? 'Haushalt' : 'Household',
+                  enabled: areaStates.get('household') ?? (organization.value && enabled.value),
+                  pending: organization.value
+                    ? undefined
+                    : de.value
+                      ? 'Wartet auf Zustimmung von Kim'
+                      : 'Waiting for Kim to agree',
+                },
+              ]
+            : []),
+        ],
       },
-      ...(!viewer.value
-        ? [
-            {
-              label: de.value ? 'Haushalt' : 'Household',
-              enabled: areaStates.get('household') ?? (organization.value && enabled.value),
-              pending: organization.value
-                ? undefined
-                : de.value
-                  ? 'Wartet auf Zustimmung von Kim'
-                  : 'Waiting for Kim to agree',
-            },
-          ]
-        : []),
-    ],
-  },
   sharing: {
-    heading: de.value ? 'Was wird gesendet?' : 'What is sent?',
+    heading: de.value ? 'Was bekommt das Modell?' : 'What does the model receive?',
+    detailsLabel: de.value ? 'Wie werden Daten vorbereitet?' : 'How is data prepared?',
     sent: {
       label: de.value ? 'Gesendet' : 'Sent',
       items: de.value
@@ -352,7 +383,20 @@ function remove(request: AiRequest) {
     <CustomAiSettings
       :settings="snapshot"
       :locale="locale"
-      :labels="labels"
+      :labels="
+        inSettings
+          ? {
+              ...labels,
+              title: organization
+                ? de
+                  ? 'KI im Haushalt nutzen'
+                  : 'Use AI for this household'
+                : de
+                  ? 'KI für deinen Bereich nutzen'
+                  : 'Use AI for your area',
+            }
+          : labels
+      "
       :policy="policy"
       :presets="presets"
       :usage="usage"
@@ -370,7 +414,96 @@ function remove(request: AiRequest) {
       @remove="remove"
       @enable="enable"
       @disable="disable"
-    />
+    >
+      <template v-if="inSettings" #scope>
+        <nav :aria-label="de ? 'Bereich' : 'Scope'" class="flex flex-wrap gap-2">
+          <UiButton
+            v-for="scope in ['person', 'household']"
+            :key="scope"
+            as-child
+            :variant="(scope === 'household') === organization ? 'secondary' : 'ghost'"
+          >
+            <NuxtLink
+              :to="{ query: { ...route.query, scope }, hash: route.hash }"
+              :aria-current="(scope === 'household') === organization ? 'page' : undefined"
+            >
+              {{
+                scope === 'household' ? (de ? 'Haushalt' : 'Household') : de ? 'Für mich' : 'For me'
+              }}
+            </NuxtLink>
+          </UiButton>
+        </nav>
+      </template>
+      <template v-if="inSettings && organization" #consent-status>
+        <p>{{ de ? 'Eine Zustimmung fehlt' : 'One approval pending' }}</p>
+      </template>
+      <template #sharing-details>
+        <p>{{ disclosure.data }}</p>
+      </template>
+      <template v-if="inSettings" #automation>
+        <UiCard class="gap-0 py-0">
+          <UiCardContent class="px-5">
+            <CustomSettingsRow class="py-4">
+              <label for="auto-categories" class="font-semibold">{{
+                de ? 'Kategorien automatisch übernehmen' : 'Apply categories automatically'
+              }}</label>
+              <p class="text-sm text-muted-foreground">
+                {{
+                  de
+                    ? 'Du kannst jede Zuordnung rückgängig machen.'
+                    : 'You can undo each assignment.'
+                }}
+              </p>
+              <template #control>
+                <UiSwitch
+                  id="auto-categories"
+                  :model-value="currentAuto.enabled"
+                  @update:model-value="updateAutomatic({ enabled: $event })"
+                />
+              </template>
+            </CustomSettingsRow>
+            <CustomSettingsRow class="border-t py-4">
+              <label for="category-score" class="text-sm font-medium">{{ scoreLabel }}</label>
+              <p id="category-score-hint" class="text-sm text-muted-foreground">
+                {{
+                  de
+                    ? 'Ein Vorschlag wird übernommen, wenn seine angepasste Punktzahl den Mindestwert erreicht und die Sicherheitsprüfung besteht.'
+                    : 'A suggestion is applied when its adjusted score reaches this minimum and it passes the safety check.'
+                }}
+              </p>
+              <template #control>
+                <div class="flex w-[min(42vw,23rem)] min-w-0 items-center gap-2 sm:gap-4">
+                  <input
+                    id="category-score"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    class="h-11 min-w-0 flex-1 accent-primary"
+                    aria-describedby="category-score-hint"
+                    :value="currentAuto.threshold"
+                    @input="
+                      updateAutomatic({
+                        threshold: Number(($event.target as HTMLInputElement).value),
+                      })
+                    "
+                  />
+                  <output
+                    data-category-score
+                    for="category-score"
+                    class="min-w-[3ch] text-right text-sm tabular-nums"
+                    >{{ currentAuto.threshold }}</output
+                  >
+                </div>
+              </template>
+            </CustomSettingsRow>
+            <p v-if="autoFeedback" role="status" class="pb-4 text-sm text-muted-foreground">
+              {{ autoFeedback }}
+            </p>
+          </UiCardContent>
+        </UiCard>
+      </template>
+    </CustomAiSettings>
     <p v-if="!inSettings" class="[overflow-wrap:anywhere]" :data-actions="actions">{{ receipt }}</p>
   </section>
 </template>

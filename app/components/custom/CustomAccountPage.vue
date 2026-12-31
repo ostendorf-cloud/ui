@@ -11,24 +11,28 @@ import {
 } from '@lucide/vue'
 import type { AccountPanel, AccountPanelLabel } from '#ui/account-page'
 
-const props = defineProps<{
-  labels: {
-    title: string
-    description?: string
-    signIn: string
-    devices: string
-    appearance: string
-    data: string
-    close: string
-    loading: string
-    empty: string
-    retry: string
-  }
-  profile?: { id: string; name: string; email?: string; pictureUrl?: string; detail?: string }
-  panels?: Partial<Record<AccountPanel, AccountPanelLabel>>
-  loading?: boolean
-  error?: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    labels: {
+      title: string
+      description?: string
+      signIn: string
+      devices: string
+      appearance: string
+      data: string
+      close: string
+      loading: string
+      empty: string
+      retry: string
+    }
+    profile?: { id: string; name: string; email?: string; pictureUrl?: string; detail?: string }
+    panels?: Partial<Record<AccountPanel, AccountPanelLabel>>
+    secondFactorEnabled?: boolean
+    loading?: boolean
+    error?: string
+  }>(),
+  { profile: undefined, panels: undefined, secondFactorEnabled: undefined, error: undefined },
+)
 defineEmits<{ retry: [] }>()
 const slots = defineSlots<
   {
@@ -78,7 +82,7 @@ const visibleSections = () =>
 
 <template>
   <div data-ui-account-page>
-    <CustomPageFrame kind="full">
+    <CustomPageFrame kind="settings">
       <template #header>
         <h1 tabindex="-1" class="text-2xl font-semibold">{{ labels.title }}</h1>
         <p v-if="labels.description" class="mt-1 text-muted-foreground">{{ labels.description }}</p>
@@ -138,59 +142,92 @@ const visibleSections = () =>
           class="grid gap-4 @3xl/page-frame:grid-cols-2"
           data-layout-group
         >
-          <UiCard v-for="section in visibleSections()" :key="section.id" class="gap-2 py-4">
-            <UiCardHeader>
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="font-semibold">{{ labels[section.id] }}</h2>
-                <slot v-if="section.id === 'devices'" name="devices-action" />
-              </div>
-            </UiCardHeader>
-            <UiCardContent class="min-w-0">
-              <slot
-                v-if="section.id === 'devices' || section.id === 'appearance'"
-                :name="section.id"
-              />
-              <ul v-else class="divide-y">
-                <li v-for="item in section.items" :key="item.id">
-                  <CustomDetailPanel
-                    :key="profile?.id"
-                    :title="item.label"
-                    :close-label="labels.close"
-                    :address="{ key: 'panel', value: item.id }"
-                  >
-                    <template #trigger>
-                      <UiButton
-                        variant="ghost"
-                        class="h-auto min-h-11 w-full justify-start gap-3 px-1 py-2 text-left whitespace-normal"
+          <CustomSettingsCard
+            v-for="section in visibleSections()"
+            :key="section.id"
+            :title="labels[section.id]"
+          >
+            <template v-if="section.id === 'devices' && $slots['devices-action']" #action>
+              <slot name="devices-action" />
+            </template>
+            <slot
+              v-if="section.id === 'devices' || section.id === 'appearance'"
+              :name="section.id"
+            />
+            <ul v-else class="divide-y">
+              <li v-for="item in section.items" :key="item.id">
+                <CustomSettingsRow
+                  v-if="item.id === 'second-factor' && secondFactorEnabled !== undefined"
+                  class="py-2"
+                >
+                  <div class="flex items-center gap-3">
+                    <span
+                      class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+                    >
+                      <ShieldCheck class="size-4" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p class="text-sm font-medium">{{ item.label }}</p>
+                      <p v-if="item.summary" class="text-sm text-muted-foreground">
+                        {{ item.summary }}
+                      </p>
+                    </div>
+                  </div>
+                  <template #control>
+                    <CustomDetailPanel
+                      :key="profile?.id"
+                      :title="item.label"
+                      :close-label="labels.close"
+                      :address="{ key: 'panel', value: item.id }"
+                    >
+                      <template #trigger>
+                        <UiSwitch :model-value="secondFactorEnabled" :aria-label="item.label" />
+                      </template>
+                      <template #default="{ close }">
+                        <div data-ui-account-panel><slot :name="item.id" :close="close" /></div>
+                      </template>
+                    </CustomDetailPanel>
+                  </template>
+                </CustomSettingsRow>
+                <CustomDetailPanel
+                  v-else
+                  :key="profile?.id"
+                  :title="item.label"
+                  :close-label="labels.close"
+                  :address="{ key: 'panel', value: item.id }"
+                >
+                  <template #trigger>
+                    <UiButton
+                      variant="ghost"
+                      class="h-auto min-h-11 w-full justify-start gap-3 px-1 py-2 text-left whitespace-normal"
+                    >
+                      <span
+                        class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
                       >
+                        <component :is="item.icon" aria-hidden="true" />
+                      </span>
+                      <span class="min-w-0 flex-1 wrap-anywhere">
                         <span
-                          class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+                          class="block font-medium"
+                          :class="{ 'text-destructive': item.id === 'delete' }"
+                          >{{ item.label }}</span
                         >
-                          <component :is="item.icon" aria-hidden="true" />
-                        </span>
-                        <span class="min-w-0 flex-1 wrap-anywhere">
-                          <span
-                            class="block font-medium"
-                            :class="{ 'text-destructive': item.id === 'delete' }"
-                            >{{ item.label }}</span
-                          >
-                          <span
-                            v-if="item.summary"
-                            class="block text-sm font-normal text-muted-foreground"
-                            >{{ item.summary }}</span
-                          >
-                        </span>
-                        <ChevronRight class="text-muted-foreground" aria-hidden="true" />
-                      </UiButton>
-                    </template>
-                    <template #default="{ close }">
-                      <div data-ui-account-panel><slot :name="item.id" :close="close" /></div>
-                    </template>
-                  </CustomDetailPanel>
-                </li>
-              </ul>
-            </UiCardContent>
-          </UiCard>
+                        <span
+                          v-if="item.summary"
+                          class="block text-sm font-normal text-muted-foreground"
+                          >{{ item.summary }}</span
+                        >
+                      </span>
+                      <ChevronRight class="text-muted-foreground" aria-hidden="true" />
+                    </UiButton>
+                  </template>
+                  <template #default="{ close }">
+                    <div data-ui-account-panel><slot :name="item.id" :close="close" /></div>
+                  </template>
+                </CustomDetailPanel>
+              </li>
+            </ul>
+          </CustomSettingsCard>
         </div>
       </div>
     </CustomPageFrame>

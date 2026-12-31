@@ -41,6 +41,8 @@ For a shareable detail panel, set `address` to a query key and a public value fo
 
 Mount one panel for the current person or organization. Import types from `#ui/ai-settings`. See [language model settings](using-in-an-app.md#language-model-settings) for server responsibilities and the [offline demo](../.playground/app/ai-settings/DemoAiSettings.vue) for both languages.
 
+Use the optional `scope` slot for the person and household links and `consent-status` for the consent status beside the selected household’s switch. The `sharing-details` slot opens under the three disclosure columns with `presentation.sharing.detailsLabel` as its summary. The operator tile displays the endpoint host, model, location, usage and test from the supplied model, usage and labels. Use `automation` for app-owned controls such as a minimum score slider. Save each change through the app and report the result in that slot.
+
 The switch reflects the saved selection and consent, including when a request fails. Turning it on opens a confirmation that names the receiver. Connect, edit, test a draft and remove in the own model panel.
 
 ```vue
@@ -82,6 +84,8 @@ The switch reflects the saved selection and consent, including when a request fa
 | `presentation`     | Optional `AiPresentation` with the purpose, display names, processing locations, receivers, area status, short disclosure lists and documentation link.                                                             |
 | `usage`            | Optional `AiUsage` with today's tokens and daily limit.                                                                                                                                                             |
 | `status`           | Optional `AiStatus`. Return a new object with the request ID, subject and result for each transition.                                                                                                               |
+
+Set `labels.location` to show the operator location in the list of model facts.
 
 The `area` event carries the supplied area entry and the requested boolean. The switch reflects the entry until the app updates it. Pending approval disables that switch.
 
@@ -349,12 +353,13 @@ Both variants require four strings. `locale` selects the labels. An empty `name`
 
 One ghost icon button that opens a dropdown menu with a radio item for light, dark and system. The icon of the button is the stored choice: a sun, a moon or a monitor. System shows the monitor, never the resolved light or dark. The component sets `useColorMode().preference` of `@nuxtjs/color-mode`, and the layer stores light or dark in the local storage under the key `ui-color-mode`. Nothing is stored before the visitor chooses, and choosing system removes the entry. The layer does this at once, also on a page that forces its mode, so a reload right after the choice keeps it. A script in the head, which the layer adds, sets `data-theme-preference` on the `html` element before the first paint, so the icon is right after a reload.
 
-| Prop          | Type     | Description                                                  |
-| ------------- | -------- | ------------------------------------------------------------ |
-| `label`       | `string` | Accessible name and title of the button, for example "Theme" |
-| `lightLabel`  | `string` | Name of the light choice                                     |
-| `darkLabel`   | `string` | Name of the dark choice                                      |
-| `systemLabel` | `string` | Name of the choice that follows the system                   |
+| Prop          | Type      | Description                                                  |
+| ------------- | --------- | ------------------------------------------------------------ |
+| `label`       | `string`  | Accessible name and title of the button, for example "Theme" |
+| `lightLabel`  | `string`  | Name of the light choice                                     |
+| `darkLabel`   | `string`  | Name of the dark choice                                      |
+| `systemLabel` | `string`  | Name of the choice that follows the system                   |
+| `inline`      | `boolean` | Show all three choices as a group. Defaults to `false`.      |
 
 ```vue
 <CustomThemeSwitch label="Theme" light-label="Light" dark-label="Dark" system-label="System" />
@@ -627,28 +632,28 @@ Each component wraps the upstream part of the same name and renders its `label` 
 
 Place one frame inside the shell’s main region and give the main region the space beside the app sidebar. The shell supplies the outer padding. Use the `header` slot for the page heading and actions and the default slot for the content.
 
-| Kind       | Layout                                                                                                                                                             |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `full`     | Full-width content. Use a responsive grid for cards or let a table or board fill the available space.                                                              |
-| `split`    | Main content with an optional `aside` for a summary, preview or detail. The aside follows the content on narrow screens.                                           |
-| `settings` | Full-width settings content with an optional `aside` for group navigation. The navigation comes first on narrow screens. `CustomSettingsPage` supplies this frame. |
-| `reading`  | A centered column for running text.                                                                                                                                |
+| Kind       | Layout                                                                                                                                              |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `full`     | Centered content up to 1280 pixels wide.                                                                                                            |
+| `split`    | Centered content up to 1280 pixels wide with an optional `aside` for a summary, preview or detail. The aside follows the content on narrow screens. |
+| `settings` | Centered content up to 880 pixels wide. The optional `aside` sits above the content. Settings and account pages use this frame.                     |
+| `reading`  | A centered column for running text.                                                                                                                 |
 
-The frame switches split and settings layouts based on available space inside the shell. Size individual controls for their content. For example, wrap a short form in `max-w-md` while its preview uses the space alongside it.
+The split frame adapts to the available space inside the shell. To override the frame limit, pass a maximum-width class such as `max-w-5xl` to `CustomPageFrame`. Size individual controls for their content. For example, wrap a short form in `max-w-md` while its preview uses the space alongside it.
 
 ## CustomSettingsPage
 
-Place one page inside the shell’s main region. It supplies the heading. Pass `labels` from `settingsLabels['en-US']` or `settingsLabels['de-DE']` and an array of `SettingsGroup` from `#ui/settings`. Each group has a stable string `id`, a translated `label` and an ordered `cards` array of page-unique fragment IDs. Use URL-safe IDs that also work as slot names. Reserve `empty` for the empty state. Pass `cardLabels` keyed by ID for translated permalink names. Standard cards use their titles by default. Other names fall back to the ID.
+Place one page inside the shell’s main region. It supplies the heading and shows an optional `description`. Pass `labels` from `settingsLabels['en-US']` or `settingsLabels['de-DE']` and an array of `SettingsGroup` from `#ui/settings`. Each group has a stable string `id`, a translated `label` and an ordered `cards` array of page-unique fragment IDs. Use URL-safe IDs that also work as slot names. Reserve `empty` for the empty state. Pass `cardLabels` keyed by ID for translated permalink names. Standard cards use their titles by default. Other names fall back to the ID.
 
 Only supply available cards. Empty groups disappear. General (`general`) starts with `account`, `appearance`, `notifications`. App groups follow in input order, then `ai`, then `data` with `export` before `delete`. One group needs no navigation. Set `loading` while checking access or pass a translated `error` on failure. Handle `retry` for errors and the default empty state, or supply an `empty` slot with a next action.
 
 Use one named slot per card. A visible fragment wins over a single valid `tab` query value, followed by the first available group. The page leaves the URL intact as availability changes. `settingsLink(route, groupId, cardId?)` keeps the path and other query values and clears the fragment without a card. A fragment inside a card does not select its group, so add `tab` to such a link. See the [app example](using-in-an-app.md#settings-page).
 
-The group links form a vertical navigation rail when the settings frame has room. On narrow screens the links stay in a horizontally scrollable row.
+The group links sit above the cards. The row scrolls horizontally when the links exceed its width.
 
 ### Settings cards
 
-In a wide settings frame, `CustomSettingsCard` places the title and description beside the card body and caps the body width. Each specialized card takes the same `labels` as the page and an optional translated `description`. To change single texts, pass a copy such as `{ ...settingsLabels['de-DE'], theme: 'Farbmodus' }`.
+`CustomSettingsCard` places the title and description above the full-width card body. Put the label and explanation in the default slot of `CustomSettingsRow` and the controls in its `control` slot. The control slot can hold a switch and an amount field. Give each control its own accessible label and wrap consecutive rows in a `divide-y` container for separators.
 
 | Component                     | Inputs and actions                                                                                                                                                                                                                                                                                                                    |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

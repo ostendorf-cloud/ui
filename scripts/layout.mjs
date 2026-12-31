@@ -1,5 +1,31 @@
 // SPDX-License-Identifier: Apache-2.0
 
+import { readdirSync } from 'node:fs'
+import { sep } from 'node:path'
+
+/** Require one measured URL or a reason for every Nuxt page file. */
+export function checkLayoutCoverage(directory, urls, { routes = {}, exceptions = {} } = {}) {
+  const files = readdirSync(directory, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.vue'))
+    .map((file) => file.split(sep).join('/'))
+  const measured = new Set(urls.map((url) => new URL(url, 'http://localhost').pathname))
+  const faults = []
+  if (!files.length) faults.push(`No page files in ${directory}`)
+  for (const file of Object.keys({ ...routes, ...exceptions })) {
+    if (!files.includes(file)) faults.push(`Unknown page file ${file}`)
+  }
+  for (const file of files) {
+    if (Object.hasOwn(exceptions, file)) {
+      if (!exceptions[file]?.trim()) faults.push(`Missing layout exception reason for ${file}`)
+      continue
+    }
+    const route =
+      routes[file] ?? ('/' + file.slice(0, -4)).replace(/\/index$/, '/').replace(/(.+)\/$/, '$1')
+    if (!measured.has(route)) faults.push(`Missing measured page ${route} for ${file}`)
+  }
+  if (faults.length) throw new Error(faults.join('\n'))
+}
+
 /** Visit each URL once per theme and report all measurements together. */
 export async function checkLayout(page, urls, ready) {
   if (!urls.length) throw new Error('Provide at least one page to check')
@@ -81,24 +107,26 @@ async function measure() {
         `${name(element)} ${label} ${px(actual)}px vs ${px(expected)}px at ${name(other)}`,
       )
   }
+  const hasSideNeighbor = (column, selector = '*') => {
+    const bounds = box(column)
+    return Array.from(column.parentElement.children).some((sibling) => {
+      if (
+        sibling === column ||
+        !sibling.matches(selector) ||
+        !visible(sibling) ||
+        ['absolute', 'fixed'].includes(style(sibling).position)
+      )
+        return false
+      const neighbor = box(sibling)
+      return (
+        Math.min(neighbor.bottom, bounds.bottom) - Math.max(neighbor.top, bounds.top) > 1 &&
+        (neighbor.right <= bounds.left + 1 || neighbor.left >= bounds.right - 1)
+      )
+    })
+  }
   const sharesRow = (element, outer) => {
-    for (let column = element; column !== outer; column = column.parentElement) {
-      const bounds = box(column)
-      const hasNeighbor = Array.from(column.parentElement.children).some((sibling) => {
-        if (
-          sibling === column ||
-          !visible(sibling) ||
-          ['absolute', 'fixed'].includes(style(sibling).position)
-        )
-          return false
-        const neighbor = box(sibling)
-        return (
-          Math.min(neighbor.bottom, bounds.bottom) - Math.max(neighbor.top, bounds.top) > 1 &&
-          (neighbor.right <= bounds.left + 1 || neighbor.left >= bounds.right - 1)
-        )
-      })
-      if (hasNeighbor) return true
-    }
+    for (let column = element; column !== outer; column = column.parentElement)
+      if (hasSideNeighbor(column)) return true
     return false
   }
   const groups = new Map()
@@ -211,7 +239,113 @@ async function measure() {
   }
   for (const element of lists) checkWidth(element, box(element))
 
+  const pageFrame =
+    '[data-layout-frame=full], [data-layout-frame=split], [data-layout-frame=settings], [data-layout-frame=reading]'
+  const pageLimit = (kind) => (kind === 'settings' ? 880 : 1280)
+  const checkPageWidth = (element, room, kind) => {
+    const bounds = box(element)
+    const limit = pageLimit(kind)
+    const width = Math.max(bounds.width, element.scrollWidth)
+    if (kind !== 'reading' && width > limit + 1)
+      faults.push(`${name(element)} ${kind} frame ${px(width)}px exceeds ${limit}px`)
+    const available = content(room)
+    compare(
+      element,
+      room,
+      'page center',
+      (bounds.left + bounds.right) / 2,
+      (available.left + available.right) / 2,
+    )
+  }
+  const pageRoom = (element) => {
+    const parent = element.parentElement
+    if (parent.closest(pageFrame)) return parent
+    const main = parent.closest('main')
+    if (!main) return parent
+    for (let column = parent; column !== main; column = column.parentElement)
+      if (hasSideNeighbor(column, 'nav, [role=navigation]')) return column
+    return main
+  }
+  if (innerWidth >= 1920) {
+    const route = location.pathname.split('/').filter(Boolean).at(-1)
+    const pageKind = route === 'settings' || route === 'account' ? 'settings' : 'full'
+    const accountPage = '[data-ui-account-page]'
+    for (const element of all(pageFrame)) {
+      const frameKind = element.getAttribute('data-layout-frame')
+      const kind =
+        frameKind !== 'reading' && (pageKind === 'settings' || element.closest(accountPage))
+          ? 'settings'
+          : frameKind
+      checkPageWidth(element, pageRoom(element), kind)
+    }
+    for (const main of all('main').filter((element) => !element.querySelector('main'))) {
+      const room = content(main)
+      const kind = main.matches(accountPage) ? 'settings' : pageKind
+      const limit = pageLimit(kind)
+      const visit = (element) => {
+        if (element.matches(pageFrame) || element.matches(widthExemption)) return
+        const hasFrames = element.querySelector(pageFrame + ', ' + accountPage)
+        if (hasFrames && box(element).width > limit + 1) {
+          for (const child of Array.from(element.children).filter(visible)) visit(child)
+        } else {
+          checkPageWidth(element, main, element.closest(accountPage) ? 'settings' : kind)
+        }
+      }
+      if (room.right - room.left > limit + 1 || main.querySelector(accountPage)) {
+        for (const child of Array.from(main.children).filter(visible)) visit(child)
+      } else if (!main.matches('[data-slot=sidebar-inset]') && !main.closest('main')) {
+        checkPageWidth(main, main.parentElement, kind)
+      }
+    }
+  }
+
+  for (const nav of all('[data-layout-settings-tabs], [data-layout-frame=settings] nav')) {
+    if (!nav.matches('[data-layout-settings-tabs]') && nav.closest('[data-layout-frame=content]'))
+      continue
+    const settings = nav.closest('[data-layout-frame=settings]') ?? nav.parentElement
+    const panel = Array.from(
+      settings.querySelectorAll(
+        '[data-layout-frame=content], [data-layout-settings-panel], ' + card,
+      ),
+    ).find((element) => !nav.contains(element) && visible(element))
+    if (panel && box(nav).bottom > box(panel).top + 1)
+      faults.push(`${name(nav)} settings tabs must be above ${name(panel)}`)
+  }
+
   const controls = all(action)
+  if (innerWidth >= 1920) {
+    for (const row of all('[data-layout-settings-row]')) {
+      const panel = row.closest(card)
+      if (!panel) continue
+      const label = row.querySelector('[data-layout-label]')
+      const outputs = Array.from(row.querySelectorAll('output[for]')).filter(
+        (output) =>
+          visible(output) &&
+          Array.from(output.htmlFor).some((id) =>
+            controls.some(
+              (control) =>
+                control.id === id && control.matches('input[type=range]') && row.contains(control),
+            ),
+          ),
+      )
+      const trailing = [...controls, ...outputs]
+        .filter(
+          (element) =>
+            element.closest('[data-layout-settings-row]') === row &&
+            !label?.contains(element) &&
+            !['absolute', 'fixed'].includes(style(element).position),
+        )
+        .sort((a, b) => box(b).right - box(a).right)[0]
+      if (trailing)
+        compare(
+          trailing,
+          panel,
+          'settings control right edge',
+          box(trailing).right,
+          column(panel).right,
+        )
+    }
+  }
   for (const element of controls) {
     const rect = box(element)
     const field = element.matches(
@@ -221,8 +355,21 @@ async function measure() {
       faults.push(`${name(element)} field ${px(rect.width)}px exceeds 720px`)
     const container = element.parentElement
     if (['absolute', 'fixed'].includes(style(element).position)) continue
+    const settingsSwitch =
+      element.matches('[role=switch]') &&
+      element.closest('[data-layout-settings-row], [data-layout-frame=settings]')
+    const settingsCard = settingsSwitch && element.closest(card)
+    const gapLimit = settingsCard ? box(settingsCard).width : 800
     const label =
       element.labels?.[0] ||
+      (settingsCard &&
+        element
+          .getAttribute('aria-labelledby')
+          ?.trim()
+          .split(/\s+/)
+          .map((id) => document.getElementById(id))
+          .find((target) => target && visible(target))) ||
+      element.closest('[data-layout-settings-row]')?.querySelector('[data-layout-label]') ||
       container.querySelector(
         ':scope > label, :scope > [data-layout-label], :scope > span, :scope > p, :scope > div, :scope > strong',
       ) ||
@@ -235,10 +382,12 @@ async function measure() {
       const range = document.createRange()
       range.selectNodeContents(node)
       const text = range.getBoundingClientRect()
-      if (text.top >= rect.bottom || text.bottom <= rect.top) continue
+      if (!settingsCard && (text.top >= rect.bottom || text.bottom <= rect.top)) continue
       const gap = Math.max(rect.left - text.right, text.left - rect.right)
-      if (gap > 800)
-        faults.push(`${name(element)} label gap ${px(gap)}px exceeds 800px at ${name(label)}`)
+      if (gap > gapLimit)
+        faults.push(
+          `${name(element)} label gap ${px(gap)}px exceeds ${px(gapLimit)}px at ${name(label)}`,
+        )
     }
   }
 
@@ -287,6 +436,7 @@ async function measure() {
         faults.push(`${name(element)} duplicate record (2) at ${name(records.get(record))}`)
       else records.set(record, element)
     }
+    if (element.querySelector(':scope > [data-layout-settings-row]')) continue
     const group =
       element.closest('[data-layout-rows]') || element.closest(list) || element.parentElement
     if (!rows.has(group)) rows.set(group, [])

@@ -116,7 +116,7 @@ export type AiLabels = Record<
   | 'failed'
   | 'updated',
   string
->
+> & { location?: string }
 
 export interface AiPresentation {
   /** A sentence describing what AI does in this app. */
@@ -133,6 +133,7 @@ export interface AiPresentation {
   }
   sharing: {
     heading: string
+    detailsLabel?: string
     sent: { label: string; items: readonly string[] }
     replaced: { label: string; items: readonly string[] }
     never: { label: string; items: readonly string[] }

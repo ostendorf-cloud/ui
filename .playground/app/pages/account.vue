@@ -141,7 +141,7 @@ const panels = computed(() => {
         ? { label: 'Password', summary: methods?.password_set ? 'Password set' : undefined }
         : undefined,
       'second-factor': commands('second-factor').length
-        ? { label: 'Second factor', summary: methods?.totp_enabled ? 'Enabled' : 'Disabled' }
+        ? { label: 'Second factor', summary: 'Code from an app' }
         : undefined,
       'linked-sign-ins':
         commands('linked-sign-ins').length || methods?.identities.items.length
@@ -219,6 +219,7 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
         }"
         :profile="profile"
         :panels="panels"
+        :second-factor-enabled="state.snapshot?.methods?.totp_enabled"
         :loading="!profile && state.pending"
         :error="!profile && state.failed ? state.message : undefined"
         @retry="state.reload()"
@@ -266,16 +267,18 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
                 :locales="locales"
               />
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 py-2">
+            <CustomSettingsRow class="py-2">
               {{ settings.theme }}
-              <CustomThemeSwitch
-                show-name
-                :label="settings.theme"
-                :light-label="settings.light"
-                :dark-label="settings.dark"
-                :system-label="settings.system"
-              />
-            </div>
+              <template #control>
+                <CustomThemeSwitch
+                  inline
+                  :label="settings.theme"
+                  :light-label="settings.light"
+                  :dark-label="settings.dark"
+                  :system-label="settings.system"
+                />
+              </template>
+            </CustomSettingsRow>
           </div>
         </template>
         <template v-for="panel in Object.keys(choices) as CommandPanel[]" :key="panel" #[panel]>

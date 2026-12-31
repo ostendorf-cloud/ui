@@ -43,7 +43,9 @@ export async function checkAiSettings(page: Page) {
 
     await setScenario('active')
     await expect(toggle).toBeChecked()
+    await expect(panel).toContainText('river.example.com')
     await expect(panel).not.toContainText('https://')
+    await expect(panel).not.toContainText('river.example.com/v1')
     await expect(panel).toContainText('Kim')
     expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
     await launch.press('Enter')
@@ -97,6 +99,8 @@ export async function checkAiSettings(page: Page) {
     await expect(editor).toBeHidden()
     await expect(toggle).not.toBeChecked()
     await expect(panel).toContainText(longName)
+    await selectedTest.click()
+    await expect(panel.getByRole('status')).toHaveText(l.success)
     expect(
       await page.evaluate(
         (k) =>
@@ -247,12 +251,14 @@ export async function checkAiSettings(page: Page) {
     await remove.getByRole('button', { name: l.remove }).click()
     await expect(editor).toBeHidden()
     await expect(panel.getByRole('heading', { name: l.own })).toHaveCount(0)
-    await setScenario('missing')
-    await expect(panel).toContainText(l.missing)
-    await expect(panel.getByRole('heading', { name: l.operator })).toHaveCount(0)
-    await expect(toggle).toBeDisabled()
-    await setScenario('unavailable')
-    await expect(panel.getByRole('heading', { name: l.operator })).toHaveCount(0)
+    for (const scenario of ['missing', 'unavailable'] as const) {
+      await setScenario(scenario)
+      await expect(panel).toContainText(l[scenario])
+      await expect(toggle).toBeDisabled()
+      await expect(panel.getByRole('heading', { name: l.operator })).toHaveCount(0)
+      await expect(selectedTest).toHaveCount(0)
+      await expect(panel.getByText(l.used, { exact: false })).toHaveCount(1)
+    }
     await setScenario('mismatch')
     await expect(panel).toContainText(l.waiting)
     await expect(toggle).toBeDisabled()
