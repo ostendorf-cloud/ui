@@ -20,6 +20,7 @@ export async function checkAccountManagement(page: Page, origin: string) {
     summary.closest('details')!.open = true
   })
 
+  let googleSource = ''
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
     await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${colorScheme}\\b`))
@@ -40,7 +41,14 @@ export async function checkAccountManagement(page: Page, origin: string) {
       .getByRole('button', { name: 'Link provider Google' })
       .locator('img:visible')
     await expect(google).toHaveCount(1)
-    await expect(google).toHaveAttribute('src', new RegExp(`google-${colorScheme}`, 'i'))
+    await expect
+      .poll(() => google.evaluate((image) => (image as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0)
+    if (colorScheme === 'light') {
+      googleSource = await google.evaluate((image) => (image as HTMLImageElement).src)
+    } else {
+      await expect(google).toHaveJSProperty('src', googleSource)
+    }
 
     await expect(firstName).toHaveValue('Ada')
     await expect(lastName).toHaveValue('Example')

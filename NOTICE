@@ -20,7 +20,9 @@ every file under app/components/legal/ and app/legal/.
 
 The provider marks in app/assets/providers are trademarks of their owners,
 outside the Apache license, used only to identify sign-in providers.
-Google (central 80 px of the square buttons) https://developers.google.com/identity/branding-guidelines
+Apple (including iCloud) uses the Apple path from Simple Icons 14.0.0, CC0-1.0.
+https://github.com/simple-icons/simple-icons/blob/14.0.0/icons/apple.svg
+Google https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg
 Microsoft https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-branding-in-apps
 GitHub https://brand.github.com/foundations/logo
 Keycloak https://github.com/cncf/artwork/tree/main/projects/keycloak/icon/color

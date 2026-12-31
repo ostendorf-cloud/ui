@@ -68,8 +68,8 @@ export async function checkUserMenu(page: Page) {
                 ),
             ).length,
         ),
-    ).toBe(4)
-    await expect(demo.locator('button:enabled .lucide-key-round')).toHaveCount(4)
+    ).toBe(5)
+    await expect(demo.locator('button:enabled .lucide-key-round')).toHaveCount(3)
   }
   const form = page.getByRole('form', { name: 'Sign-in example' })
   const result = form.getByRole('status')

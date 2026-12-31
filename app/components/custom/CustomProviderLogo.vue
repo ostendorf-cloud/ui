@@ -1,17 +1,20 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { KeyRound } from '@lucide/vue'
-import light from '#ui/assets/providers/google-Light.png'
-import dark from '#ui/assets/providers/google-Dark.png'
+import appleBlack from '#ui/assets/providers/apple-Black.svg'
+import appleWhite from '#ui/assets/providers/apple-White.svg'
+import google from '#ui/assets/providers/google.svg'
 import black from '#ui/assets/providers/github-Black.svg'
 import white from '#ui/assets/providers/github-White.svg'
 import microsoft from '#ui/assets/providers/microsoft.svg'
 import keycloak from '#ui/assets/providers/keycloak.svg'
 const props = defineProps<{ kind?: string }>()
 // See the official branding pages in NOTICE. Images isolate SVG styles from the page CSP.
-// Apple's design resources do not grant redistribution rights.
+const apple = [appleBlack, appleWhite]
 const logos = new Map([
-  ['google', [light, dark]],
+  ['apple', apple],
+  ['icloud', apple],
+  ['google', [google]],
   ['github', [black, white]],
   ['microsoft', [microsoft]],
   ['keycloak', [keycloak]],

@@ -23,7 +23,7 @@ const step = computed(() =>
     : undefined,
 )
 const methods = computed(() =>
-  props.state.choices.filter((c) => ['passkey', 'provider'].includes(c.action)),
+  props.state.choices.filter((c) => ['passkey', 'mailRequest', 'provider'].includes(c.action)),
 )
 const extra = computed(() =>
   props.state.choices.filter(
@@ -121,6 +121,7 @@ watch(() => props.state.message, focusMessage, { flush: 'post' })
         </div>
         <CustomAccountActions
           v-if="methods.length"
+          sign-in
           :commands="methods"
           :labels="labels"
           :pending="state.pending"
@@ -140,7 +141,7 @@ watch(() => props.state.message, focusMessage, { flush: 'post' })
             state.snapshot.offered.signup_mode !== 'open' &&
             !state.combined
           "
-          class="text-sm"
+          class="text-center text-sm text-muted-foreground"
         >
           {{ labels.access[state.snapshot.offered.signup_mode] }}
         </p>

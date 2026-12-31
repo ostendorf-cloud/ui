@@ -30,6 +30,48 @@ import {
 // Usage: node scripts/check_pages.ts [directory]
 import { chromium, expect, type Page } from '@playwright/test'
 
+async function checkSignInMethods(page: Page) {
+  const methods = page.getByRole('button', {
+    name: /^(Use passkey|Email me a sign-in link|Sign in with .+)$/,
+  })
+  await expect(methods).toHaveText([
+    'Use passkey',
+    'Email me a sign-in link',
+    'Sign in with Apple',
+    'Sign in with Google',
+    'Sign in with Microsoft',
+    'Sign in with Example ID',
+  ])
+  for (const [width, colorScheme] of [
+    [390, 'light'],
+    [1440, 'dark'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ colorScheme })
+    await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${colorScheme}\\b`))
+    const styles = await methods.evaluateAll((items) =>
+      items.map((item) => {
+        const { width, height } = item.getBoundingClientRect()
+        const { backgroundColor, border, color } = getComputedStyle(item)
+        return { width, height, backgroundColor, border, color }
+      }),
+    )
+    for (const style of styles) expect(style).toEqual(styles[0])
+  }
+  await methods.first().focus()
+  await page.keyboard.press('Tab')
+  const mail = methods.nth(1)
+  await expect(mail).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(
+    page
+      .getByRole('form', { name: 'Email me a sign-in link' })
+      .getByLabel('Email', { exact: true }),
+  ).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(mail).toBeFocused()
+}
+
 async function checkVersions(page: Page) {
   const size = page.viewportSize()!
   await page.setViewportSize({ width: 320, height: 720 })
@@ -153,6 +195,7 @@ try {
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bei Beispiel anmelden')
         await expect(page.getByRole('link', { name: 'Datenschutz' })).toBeVisible()
         await page.getByRole('combobox').selectOption('en-US')
+        await checkSignInMethods(page)
         await page.getByRole('button', { name: 'Use passkey' }).click()
         const signedIn = async () => {
           await expect(page.getByRole('heading', { level: 1 })).toHaveText('Profile')

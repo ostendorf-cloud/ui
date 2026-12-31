@@ -9,7 +9,10 @@ const locale = ref(route.query.locale === 'de-DE' ? 'de-DE' : 'en-US')
 const de = computed(() => locale.value === 'de-DE')
 const labels = computed(() => (de.value ? german : english))
 const state = useAccounts(
-  fixture(route.query.signed ? 'deleteFactor' : route.query.only ? 'providerOnly' : 'branded', []),
+  fixture(
+    route.query.signed ? 'deleteFactor' : route.query.only ? 'providerOnly' : 'signInDraft',
+    [],
+  ),
   () => labels.value,
 )
 </script>
