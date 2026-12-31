@@ -63,6 +63,7 @@ const own = computed(() => props.settings.own)
 const operator = computed(() =>
   props.settings.operator?.eligible ? props.settings.operator : undefined,
 )
+const operatorHost = computed(() => URL.parse(operator.value?.endpoint ?? '')?.host)
 const exhausted = computed(
   () => props.usage != null && props.usage.limit !== null && props.usage.today >= props.usage.limit,
 )
@@ -417,7 +418,7 @@ function remove() {
               />
               <span v-if="selected === operator" class="sr-only">{{ labels.current }}</span>
             </div>
-            <p class="text-sm text-muted-foreground">{{ operator.endpoint }}</p>
+            <p v-if="operatorHost" class="text-sm text-muted-foreground">{{ operatorHost }}</p>
             <UiBadge variant="outline" class="max-w-full whitespace-normal text-muted-foreground">{{
               presentation?.models?.operator?.location ?? operator.country
             }}</UiBadge>

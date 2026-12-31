@@ -43,7 +43,9 @@ export async function checkAiSettings(page: Page) {
 
     await setScenario('active')
     await expect(toggle).toBeChecked()
+    await expect(panel).toContainText('river.example.com')
     await expect(panel).not.toContainText('https://')
+    await expect(panel).not.toContainText('river.example.com/v1')
     await expect(panel).toContainText('Kim')
     expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
     await launch.press('Enter')

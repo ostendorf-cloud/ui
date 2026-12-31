@@ -41,7 +41,7 @@ For a shareable detail panel, set `address` to a query key and a public value fo
 
 Mount one panel for the current person or organization. Import types from `#ui/ai-settings`. See [language model settings](using-in-an-app.md#language-model-settings) for server responsibilities and the [offline demo](../.playground/app/ai-settings/DemoAiSettings.vue) for both languages.
 
-Use the optional `scope` slot for the person and household links and `consent-status` for the consent status beside the selected household’s switch. The `sharing-details` slot opens under the three disclosure columns with `presentation.sharing.detailsLabel` as its summary. The operator tile displays the endpoint, model, location, usage and test from the supplied model, usage and labels. Use `automation` for app-owned controls such as a minimum score slider. Save each change through the app and report the result in that slot.
+Use the optional `scope` slot for the person and household links and `consent-status` for the consent status beside the selected household’s switch. The `sharing-details` slot opens under the three disclosure columns with `presentation.sharing.detailsLabel` as its summary. The operator tile displays the endpoint host, model, location, usage and test from the supplied model, usage and labels. Use `automation` for app-owned controls such as a minimum score slider. Save each change through the app and report the result in that slot.
 
 The switch reflects the saved selection and consent, including when a request fails. Turning it on opens a confirmation that names the receiver. Connect, edit, test a draft and remove in the own model panel.
 
