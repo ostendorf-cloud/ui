@@ -100,6 +100,7 @@ const validOwn = computed(
     allowed(own.value),
 )
 const selected = computed(() => (validOwn.value ? own.value : operator.value))
+const ownSelected = computed(() => !!own.value && selected.value === own.value)
 const receiver = computed(() => {
   if (!selected.value) return ''
   return (
@@ -338,11 +339,12 @@ function remove() {
             />
           </template>
         </CustomSettingsRow>
-      </header>
-
-      <section v-if="presentation" :aria-labelledby="uid + 'sharing'" class="space-y-3">
-        <h3 :id="uid + 'sharing'" class="font-semibold">{{ presentation.sharing.heading }}</h3>
-        <div class="min-w-0 space-y-3 rounded-lg border bg-card p-3 sm:p-4">
+        <section
+          v-if="presentation"
+          :aria-labelledby="uid + 'sharing'"
+          class="-mx-5 mt-4 space-y-2 border-t px-5 pt-4"
+        >
+          <h3 :id="uid + 'sharing'" class="sr-only">{{ presentation.sharing.heading }}</h3>
           <div class="grid grid-cols-3 gap-3">
             <div
               v-for="group in [
@@ -367,28 +369,37 @@ function remove() {
               </ul>
             </div>
           </div>
-          <details
-            v-if="$slots['sharing-details'] && presentation.sharing.detailsLabel"
-            class="text-sm"
-          >
+          <details v-if="presentation.sharing.detailsLabel" class="text-sm">
             <summary class="cursor-pointer">{{ presentation.sharing.detailsLabel }}</summary>
-            <div class="mt-2"><slot name="sharing-details" /></div>
+            <div class="mt-2 space-y-2">
+              <slot name="sharing-details" />
+              <a
+                :href="presentation.sharing.documentation.href"
+                class="underline underline-offset-4"
+              >
+                {{ presentation.sharing.documentation.label }}
+              </a>
+            </div>
           </details>
           <a
+            v-else
             :href="presentation.sharing.documentation.href"
             class="text-sm underline underline-offset-4"
             >{{ presentation.sharing.documentation.label }}</a
           >
-        </div>
-      </section>
+        </section>
+      </header>
 
       <p v-if="!operator" class="text-sm text-muted-foreground">
         {{ settings.operator ? labels.unavailable : labels.missing }}
       </p>
       <p v-if="!policy.allowOwn" class="text-sm text-muted-foreground">{{ labels.forbidden }}</p>
-      <div v-if="operator || policy.allowOwn || (own && policy.edit)" class="space-y-3">
+      <div
+        v-if="operator || policy.allowOwn || (own && policy.edit)"
+        class="space-y-4 rounded-xl border bg-card p-4 sm:p-5"
+      >
         <h3 class="font-semibold">{{ presentation?.modelHeading ?? labels.current }}</h3>
-        <div class="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
+        <div class="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
           <div
             v-if="operator"
             class="min-w-0 space-y-3 rounded-lg border bg-card p-3 sm:p-4"
@@ -479,17 +490,17 @@ function remove() {
             </p>
 
             <div
-              v-if="(usage && selected === own) || (policy.edit && selected === own)"
+              v-if="ownSelected && (usage || policy.edit)"
               class="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground sm:gap-2 sm:text-sm"
             >
-              <p v-if="usage && selected === own">
+              <p v-if="usage">
                 {{ labels.used }} · {{ format(usage.today) }}
                 <span aria-hidden="true" class="sm:hidden">/</span>
                 <span class="sr-only sm:not-sr-only">· {{ labels.limit }} ·</span>
                 {{ usage.limit === null ? labels.unlimited : format(usage.limit) }}
               </p>
               <UiButton
-                v-if="policy.edit && selected === own"
+                v-if="policy.edit"
                 type="button"
                 variant="link"
                 class="h-auto min-h-9 max-w-full px-0 text-left text-xs whitespace-normal sm:text-sm"
@@ -651,7 +662,7 @@ function remove() {
           </ul>
         </div>
       </section>
-      <div v-if="!operator && !own && usage" class="text-sm text-muted-foreground">
+      <div v-if="!selected && usage" class="text-sm text-muted-foreground">
         {{ labels.used }} · {{ format(usage.today) }} · {{ labels.limit }} ·
         {{ usage.limit === null ? labels.unlimited : format(usage.limit) }}
       </div>

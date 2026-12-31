@@ -179,6 +179,7 @@ const groups = computed<SettingsGroup[]>(() => {
       cards: [
         ...(generalDeletion.value ? ['delete', 'notes'] : []),
         'notifications',
+        ...(route.query.layout === 'demo' ? ['debits'] : []),
         'appearance',
         'account',
       ],
@@ -296,40 +297,8 @@ const names = computed(() => ({
           :permission="permission === 'unsupported' ? 'default' : permission"
           v-bind="feedback.browser"
           @update:model-value="run('browser', $event)"
-        >
-          <CustomSettingsRow v-if="review || route.query.layout === 'demo'" class="border-t pt-3">
-            <label for="balance-alert" class="text-sm font-medium">{{
-              de ? 'Niedriger Kontostand' : 'Low balance'
-            }}</label>
-            <p id="balance-hint" class="text-sm text-muted-foreground">
-              {{
-                de
-                  ? 'Melde, wenn der Kontostand unter den Betrag fällt.'
-                  : 'Notify me below this amount.'
-              }}
-            </p>
-            <template #control>
-              <UiInput
-                type="number"
-                min="0"
-                :model-value="balanceAmount"
-                :aria-label="de ? 'Betrag' : 'Amount'"
-                class="w-24"
-                @update:model-value="saveBalanceAmount"
-              />
-              <UiSwitch
-                id="balance-alert"
-                v-model="balanceAlert"
-                aria-describedby="balance-hint"
-                @update:model-value="balanceSaved = true"
-              />
-            </template>
-          </CustomSettingsRow>
-          <p v-if="balanceSaved" role="status" class="text-sm text-muted-foreground">
-            {{ labels.success }}
-          </p>
-        </CustomSettingsNotifications></template
-      >
+        />
+      </template>
       <template
         v-for="group in extras.filter(({ id }) => id !== 'security')"
         :key="group.id"
@@ -357,7 +326,42 @@ const names = computed(() => ({
                 />
               </template>
             </CustomSettingsRow>
+            <CustomSettingsRow v-if="group.id === 'debits'" class="py-2">
+              <label for="balance-alert" class="text-sm font-medium">{{
+                de ? 'Für den Monat bleibt wenig Geld' : 'Low balance'
+              }}</label>
+              <p id="balance-hint" class="text-sm text-muted-foreground">
+                {{
+                  de
+                    ? 'Melde, wenn der Kontostand unter den Betrag fällt.'
+                    : 'Notify me below this amount.'
+                }}
+              </p>
+              <template #control>
+                <UiInput
+                  type="number"
+                  min="0"
+                  :model-value="balanceAmount"
+                  :aria-label="de ? 'Betrag' : 'Amount'"
+                  class="w-24"
+                  @update:model-value="saveBalanceAmount"
+                />
+                <UiSwitch
+                  id="balance-alert"
+                  v-model="balanceAlert"
+                  aria-describedby="balance-hint"
+                  @update:model-value="balanceSaved = true"
+                />
+              </template>
+            </CustomSettingsRow>
           </div>
+          <p
+            v-if="group.id === 'debits' && balanceSaved"
+            role="status"
+            class="text-sm text-muted-foreground"
+          >
+            {{ labels.success }}
+          </p>
           <p
             v-if="group.entries.some(({ id }) => id === notificationSaved)"
             role="status"

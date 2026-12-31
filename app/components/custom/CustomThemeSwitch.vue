@@ -13,6 +13,7 @@ const props = defineProps<{
   /** The accessible name and the title of the button, for example "Theme". */
   label: string
   showName?: boolean
+  inline?: boolean
   /** The name of the light choice. */
   lightLabel: string
   /** The name of the dark choice. */
@@ -20,6 +21,8 @@ const props = defineProps<{
   /** The name of the choice that follows the system. */
   systemLabel: string
 }>()
+
+const colorMode = useColorMode()
 
 const options = computed(() => [
   { value: 'light', label: props.lightLabel, icon: Sun },
@@ -29,7 +32,29 @@ const options = computed(() => [
 </script>
 
 <template>
-  <UiDropdownMenu>
+  <UiToggleGroup
+    v-if="inline"
+    type="single"
+    variant="outline"
+    :aria-label="label"
+    data-ui-account-part="appearance"
+    :model-value="colorMode.preference"
+    @update:model-value="
+      (value) => {
+        if (typeof value === 'string') colorMode.preference = value
+      }
+    "
+  >
+    <UiToggleGroupItem
+      v-for="option in options"
+      :key="option.value"
+      :value="option.value"
+      class="min-h-11 px-2"
+    >
+      {{ option.label }}
+    </UiToggleGroupItem>
+  </UiToggleGroup>
+  <UiDropdownMenu v-else>
     <UiDropdownMenuTrigger as-child>
       <UiButton
         data-ui-account-part="appearance"

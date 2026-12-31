@@ -11,24 +11,28 @@ import {
 } from '@lucide/vue'
 import type { AccountPanel, AccountPanelLabel } from '#ui/account-page'
 
-const props = defineProps<{
-  labels: {
-    title: string
-    description?: string
-    signIn: string
-    devices: string
-    appearance: string
-    data: string
-    close: string
-    loading: string
-    empty: string
-    retry: string
-  }
-  profile?: { id: string; name: string; email?: string; pictureUrl?: string; detail?: string }
-  panels?: Partial<Record<AccountPanel, AccountPanelLabel>>
-  loading?: boolean
-  error?: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    labels: {
+      title: string
+      description?: string
+      signIn: string
+      devices: string
+      appearance: string
+      data: string
+      close: string
+      loading: string
+      empty: string
+      retry: string
+    }
+    profile?: { id: string; name: string; email?: string; pictureUrl?: string; detail?: string }
+    panels?: Partial<Record<AccountPanel, AccountPanelLabel>>
+    secondFactorEnabled?: boolean
+    loading?: boolean
+    error?: string
+  }>(),
+  { profile: undefined, panels: undefined, secondFactorEnabled: undefined, error: undefined },
+)
 defineEmits<{ retry: [] }>()
 const slots = defineSlots<
   {
@@ -152,7 +156,41 @@ const visibleSections = () =>
             />
             <ul v-else class="divide-y">
               <li v-for="item in section.items" :key="item.id">
+                <CustomSettingsRow
+                  v-if="item.id === 'second-factor' && secondFactorEnabled !== undefined"
+                  class="py-2"
+                >
+                  <div class="flex items-center gap-3">
+                    <span
+                      class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+                    >
+                      <ShieldCheck class="size-4" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p class="text-sm font-medium">{{ item.label }}</p>
+                      <p v-if="item.summary" class="text-sm text-muted-foreground">
+                        {{ item.summary }}
+                      </p>
+                    </div>
+                  </div>
+                  <template #control>
+                    <CustomDetailPanel
+                      :key="profile?.id"
+                      :title="item.label"
+                      :close-label="labels.close"
+                      :address="{ key: 'panel', value: item.id }"
+                    >
+                      <template #trigger>
+                        <UiSwitch :model-value="secondFactorEnabled" :aria-label="item.label" />
+                      </template>
+                      <template #default="{ close }">
+                        <div data-ui-account-panel><slot :name="item.id" :close="close" /></div>
+                      </template>
+                    </CustomDetailPanel>
+                  </template>
+                </CustomSettingsRow>
                 <CustomDetailPanel
+                  v-else
                   :key="profile?.id"
                   :title="item.label"
                   :close-label="labels.close"

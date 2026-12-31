@@ -78,6 +78,8 @@ const settings = `
 </div>`
 
 async function checkPageLimits(page: Page, origin: string) {
+  const nestedFrame = (margin: string) =>
+    `<div style="max-width:1500px;margin:${margin}"><div id="nested-frame" data-layout-frame="full" style="max-width:1200px;margin:auto">Content</div></div>`
   const cases = [
     [
       'wide',
@@ -118,6 +120,7 @@ async function checkPageLimits(page: Page, origin: string) {
       ],
     ),
   ]
+  cases.push(['nested', nestedFrame('0'), '#nested-frame page center'])
   const wrap = (body: string) =>
     styles +
     `<div style="display:grid;grid-template-columns: min(20vw,240px) 1fr"><nav>Navigation</nav><main style="min-width:0;padding:0 20px">${body}</main></div>`
@@ -137,6 +140,13 @@ async function checkPageLimits(page: Page, origin: string) {
     })
     await page.unroute(url)
   }
+  const centered = origin + '/layout-nested-centered'
+  await page.route(centered, (route) =>
+    route.fulfill({ contentType: 'text/html', body: wrap(nestedFrame('auto')) }),
+  )
+  await checkLayout(page, [centered])
+  await page.unroute(centered)
+
   const url = origin + '/layout-settings-aligned'
   await page.route(url, (route) =>
     route.fulfill({

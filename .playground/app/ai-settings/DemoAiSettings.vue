@@ -441,49 +441,67 @@ function remove(request: AiRequest) {
         <p>{{ disclosure.data }}</p>
       </template>
       <template v-if="inSettings" #automation>
-        <CustomSettingsCard :title="de ? 'Automatische Kategorien' : 'Automatic categories'">
-          <CustomSettingsRow>
-            <label for="auto-categories" class="text-sm font-medium">{{
-              de ? 'Kategorien automatisch übernehmen' : 'Apply categories automatically'
-            }}</label>
-            <template #control>
-              <UiSwitch
-                id="auto-categories"
-                :model-value="currentAuto.enabled"
-                @update:model-value="updateAutomatic({ enabled: $event })"
-              />
-            </template>
-          </CustomSettingsRow>
-          <div class="space-y-2 border-t pt-3">
-            <div class="flex justify-between gap-2">
+        <UiCard class="gap-0 py-0">
+          <UiCardContent class="px-5">
+            <CustomSettingsRow class="py-4">
+              <label for="auto-categories" class="font-semibold">{{
+                de ? 'Kategorien automatisch übernehmen' : 'Apply categories automatically'
+              }}</label>
+              <p class="text-sm text-muted-foreground">
+                {{
+                  de
+                    ? 'Du kannst jede Zuordnung rückgängig machen.'
+                    : 'You can undo each assignment.'
+                }}
+              </p>
+              <template #control>
+                <UiSwitch
+                  id="auto-categories"
+                  :model-value="currentAuto.enabled"
+                  @update:model-value="updateAutomatic({ enabled: $event })"
+                />
+              </template>
+            </CustomSettingsRow>
+            <CustomSettingsRow class="border-t py-4">
               <label for="category-score" class="text-sm font-medium">{{ scoreLabel }}</label>
-              <output data-category-score for="category-score" class="text-sm tabular-nums">{{
-                currentAuto.threshold
-              }}</output>
-            </div>
-            <input
-              id="category-score"
-              type="range"
-              min="0"
-              max="100"
-              step="1"
-              class="h-10 w-full accent-primary"
-              aria-describedby="category-score-hint"
-              :value="currentAuto.threshold"
-              @input="
-                updateAutomatic({ threshold: Number(($event.target as HTMLInputElement).value) })
-              "
-            />
-            <p id="category-score-hint" class="text-sm text-muted-foreground">
-              {{
-                de
-                  ? 'Ein Vorschlag wird übernommen, wenn seine angepasste Punktzahl den Mindestwert erreicht und die Sicherheitsprüfung besteht.'
-                  : 'A suggestion is applied when its adjusted score reaches this minimum and it passes the safety check.'
-              }}
+              <p id="category-score-hint" class="text-sm text-muted-foreground">
+                {{
+                  de
+                    ? 'Ein Vorschlag wird übernommen, wenn seine angepasste Punktzahl den Mindestwert erreicht und die Sicherheitsprüfung besteht.'
+                    : 'A suggestion is applied when its adjusted score reaches this minimum and it passes the safety check.'
+                }}
+              </p>
+              <template #control>
+                <div class="flex w-[min(42vw,23rem)] min-w-0 items-center gap-2 sm:gap-4">
+                  <input
+                    id="category-score"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    class="h-11 min-w-0 flex-1 accent-primary"
+                    aria-describedby="category-score-hint"
+                    :value="currentAuto.threshold"
+                    @input="
+                      updateAutomatic({
+                        threshold: Number(($event.target as HTMLInputElement).value),
+                      })
+                    "
+                  />
+                  <output
+                    data-category-score
+                    for="category-score"
+                    class="min-w-[3ch] text-right text-sm tabular-nums"
+                    >{{ currentAuto.threshold }}</output
+                  >
+                </div>
+              </template>
+            </CustomSettingsRow>
+            <p v-if="autoFeedback" role="status" class="pb-4 text-sm text-muted-foreground">
+              {{ autoFeedback }}
             </p>
-          </div>
-          <p role="status" class="text-sm text-muted-foreground">{{ autoFeedback }}</p>
-        </CustomSettingsCard>
+          </UiCardContent>
+        </UiCard>
       </template>
     </CustomAiSettings>
     <p v-if="!inSettings" class="[overflow-wrap:anywhere]" :data-actions="actions">{{ receipt }}</p>

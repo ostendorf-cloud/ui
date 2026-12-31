@@ -107,24 +107,26 @@ async function measure() {
         `${name(element)} ${label} ${px(actual)}px vs ${px(expected)}px at ${name(other)}`,
       )
   }
+  const hasSideNeighbor = (column, selector = '*') => {
+    const bounds = box(column)
+    return Array.from(column.parentElement.children).some((sibling) => {
+      if (
+        sibling === column ||
+        !sibling.matches(selector) ||
+        !visible(sibling) ||
+        ['absolute', 'fixed'].includes(style(sibling).position)
+      )
+        return false
+      const neighbor = box(sibling)
+      return (
+        Math.min(neighbor.bottom, bounds.bottom) - Math.max(neighbor.top, bounds.top) > 1 &&
+        (neighbor.right <= bounds.left + 1 || neighbor.left >= bounds.right - 1)
+      )
+    })
+  }
   const sharesRow = (element, outer) => {
-    for (let column = element; column !== outer; column = column.parentElement) {
-      const bounds = box(column)
-      const hasNeighbor = Array.from(column.parentElement.children).some((sibling) => {
-        if (
-          sibling === column ||
-          !visible(sibling) ||
-          ['absolute', 'fixed'].includes(style(sibling).position)
-        )
-          return false
-        const neighbor = box(sibling)
-        return (
-          Math.min(neighbor.bottom, bounds.bottom) - Math.max(neighbor.top, bounds.top) > 1 &&
-          (neighbor.right <= bounds.left + 1 || neighbor.left >= bounds.right - 1)
-        )
-      })
-      if (hasNeighbor) return true
-    }
+    for (let column = element; column !== outer; column = column.parentElement)
+      if (hasSideNeighbor(column)) return true
     return false
   }
   const groups = new Map()
@@ -255,18 +257,26 @@ async function measure() {
       (available.left + available.right) / 2,
     )
   }
+  const pageRoom = (element) => {
+    const parent = element.parentElement
+    if (parent.closest(pageFrame)) return parent
+    const main = parent.closest('main')
+    if (!main) return parent
+    for (let column = parent; column !== main; column = column.parentElement)
+      if (hasSideNeighbor(column, 'nav, [role=navigation]')) return column
+    return main
+  }
   if (innerWidth >= 1920) {
     const route = location.pathname.split('/').filter(Boolean).at(-1)
     const pageKind = route === 'settings' || route === 'account' ? 'settings' : 'full'
     const accountPage = '[data-ui-account-page]'
     for (const element of all(pageFrame)) {
-      const room = element.parentElement
       const frameKind = element.getAttribute('data-layout-frame')
       const kind =
         frameKind !== 'reading' && (pageKind === 'settings' || element.closest(accountPage))
           ? 'settings'
           : frameKind
-      checkPageWidth(element, room, kind)
+      checkPageWidth(element, pageRoom(element), kind)
     }
     for (const main of all('main').filter((element) => !element.querySelector('main'))) {
       const room = content(main)
@@ -308,7 +318,17 @@ async function measure() {
       const panel = row.closest(card)
       if (!panel) continue
       const label = row.querySelector('[data-layout-label]')
-      const trailing = controls
+      const outputs = Array.from(row.querySelectorAll('output[for]')).filter(
+        (output) =>
+          visible(output) &&
+          Array.from(output.htmlFor).some((id) =>
+            controls.some(
+              (control) =>
+                control.id === id && control.matches('input[type=range]') && row.contains(control),
+            ),
+          ),
+      )
+      const trailing = [...controls, ...outputs]
         .filter(
           (element) =>
             element.closest('[data-layout-settings-row]') === row &&
@@ -416,6 +436,7 @@ async function measure() {
         faults.push(`${name(element)} duplicate record (2) at ${name(records.get(record))}`)
       else records.set(record, element)
     }
+    if (element.querySelector(':scope > [data-layout-settings-row]')) continue
     const group =
       element.closest('[data-layout-rows]') || element.closest(list) || element.parentElement
     if (!rows.has(group)) rows.set(group, [])

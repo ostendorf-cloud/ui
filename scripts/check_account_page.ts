@@ -30,6 +30,18 @@ export async function checkAccountPage(page: Page, origin: string) {
   await expect(edit).toBeFocused()
   await page.goForward()
   await expect(panel).toBeVisible()
+  await page.keyboard.press('Escape')
+  const secondFactor = page.getByRole('switch', { name: 'Second factor' })
+  await secondFactor.press('Space')
+  await expect(page.getByRole('dialog', { name: 'Second factor' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(secondFactor).toBeFocused()
+  await expect(secondFactor).not.toBeChecked()
+  const themeChoices = page.locator('[data-ui-account-part="appearance"]')
+  await themeChoices.getByText('Dark', { exact: true }).press('Enter')
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  await themeChoices.getByText('System', { exact: true }).press('Enter')
+  await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'system')
 
   await page.goto(origin + '/profile?panel=profile&keep=1#heading')
   await expect(page).toHaveURL(account + '?panel=profile&keep=1#heading')
@@ -197,10 +209,10 @@ export async function checkAccountPage(page: Page, origin: string) {
   ).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
-  for (const name of [/^Language /, /^Theme /]) {
+  for (const part of ['language', 'appearance']) {
     await page
-      .getByRole('button', { name })
-      .evaluate((button) => document.querySelector('main')!.append(button))
+      .locator(`[data-ui-account-part="${part}"]`)
+      .evaluate((control) => document.querySelector('main')!.append(control))
   }
   await expect(checkAccountPlacement(page)).rejects.toThrow(
     'account parts outside Your account: language, appearance',

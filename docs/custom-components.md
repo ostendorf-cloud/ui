@@ -351,12 +351,13 @@ Both variants require four strings. `locale` selects the labels. An empty `name`
 
 One ghost icon button that opens a dropdown menu with a radio item for light, dark and system. The icon of the button is the stored choice: a sun, a moon or a monitor. System shows the monitor, never the resolved light or dark. The component sets `useColorMode().preference` of `@nuxtjs/color-mode`, and the layer stores light or dark in the local storage under the key `ui-color-mode`. Nothing is stored before the visitor chooses, and choosing system removes the entry. The layer does this at once, also on a page that forces its mode, so a reload right after the choice keeps it. A script in the head, which the layer adds, sets `data-theme-preference` on the `html` element before the first paint, so the icon is right after a reload.
 
-| Prop          | Type     | Description                                                  |
-| ------------- | -------- | ------------------------------------------------------------ |
-| `label`       | `string` | Accessible name and title of the button, for example "Theme" |
-| `lightLabel`  | `string` | Name of the light choice                                     |
-| `darkLabel`   | `string` | Name of the dark choice                                      |
-| `systemLabel` | `string` | Name of the choice that follows the system                   |
+| Prop          | Type      | Description                                                  |
+| ------------- | --------- | ------------------------------------------------------------ |
+| `label`       | `string`  | Accessible name and title of the button, for example "Theme" |
+| `lightLabel`  | `string`  | Name of the light choice                                     |
+| `darkLabel`   | `string`  | Name of the dark choice                                      |
+| `systemLabel` | `string`  | Name of the choice that follows the system                   |
+| `inline`      | `boolean` | Show all three choices as a group. Defaults to `false`.      |
 
 ```vue
 <CustomThemeSwitch label="Theme" light-label="Light" dark-label="Dark" system-label="System" />

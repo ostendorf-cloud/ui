@@ -6,7 +6,10 @@ import { expect, type Page } from '@playwright/test'
 const pictures = process.env.UI_SETTINGS_SCREENSHOTS ?? '.playground/.output/settings'
 const widths = [390, 768, 1280, 1440, 1920, 2560]
 const views = [
-  { tab: 'general', cards: ['account', 'appearance', 'delete', 'notes', 'notifications'] },
+  {
+    tab: 'general',
+    cards: ['account', 'appearance', 'delete', 'notes', 'notifications', 'debits'],
+  },
   { tab: 'ai', cards: ['models'] },
 ]
 const closeTo = (actual: number, expected: number, label: string) =>
@@ -135,7 +138,7 @@ export async function checkSettingsLayout(page: Page, origin: string) {
           expect(layout.outside, `content outside ${label}`).toEqual([])
         }
         if (tab === 'general') {
-          const controls = await page.locator('#notifications').evaluate((card) => {
+          const controls = await page.locator('#debits').evaluate((card) => {
             const amount = card.querySelector('input[type="number"]')!.getBoundingClientRect()
             const toggle = card.querySelector('#balance-alert')!.getBoundingClientRect()
             return {
@@ -173,9 +176,18 @@ export async function checkSettingsLayout(page: Page, origin: string) {
           await expect(operator.getByRole('button', { name: 'Test selected model' })).toBeVisible()
           const toggle = (await page.getByRole('switch', { name: 'Selected model' }).boundingBox())!
           const disclosure = (await page
-            .getByRole('heading', { name: 'What does the model receive?' })
+            .getByRole('region', { name: 'What does the model receive?' })
             .boundingBox())!
           expect(toggle.y + toggle.height).toBeLessThan(disclosure.y)
+          await expect(
+            page
+              .locator('header')
+              .filter({ has: page.getByRole('switch', { name: 'Selected model' }) })
+              .getByRole('region', { name: 'What does the model receive?' }),
+          ).toBeVisible()
+          const slider = await page.getByRole('slider', { name: 'Minimum score' }).boundingBox()
+          const label = await page.locator('label[for=category-score]').boundingBox()
+          expect(slider!.x).toBeGreaterThan(label!.x + label!.width)
           expect(disclosure.y).toBeLessThan((await usage.boundingBox())!.y)
           await expect(test).toBeVisible()
         }
@@ -213,7 +225,7 @@ export async function checkSettingsLayout(page: Page, origin: string) {
   const householdSwitch = page.getByRole('switch', { name: 'Selected model' })
   await expect(householdSwitch).not.toBeChecked()
   expect((await householdSwitch.boundingBox())!.y).toBeLessThan(
-    (await page.getByRole('heading', { name: 'What does the model receive?' }).boundingBox())!.y,
+    (await page.getByRole('region', { name: 'What does the model receive?' }).boundingBox())!.y,
   )
   await expect(value).toHaveText('90')
   await score.focus()
