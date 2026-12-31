@@ -179,5 +179,9 @@ export function useSessionPages(
       if (version === generation) pending.value = false
     }
   }
-  return reactive({ items, pending, failed, more: computed(() => !!cursor.value), load })
+  async function refresh() {
+    reset()
+    await load()
+  }
+  return reactive({ items, pending, failed, more: computed(() => !!cursor.value), load, refresh })
 }

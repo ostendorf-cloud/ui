@@ -15,3 +15,11 @@ Deine App zeigt persönliche Funktionen unter „Dein Konto“ und App-Optionen 
 Öffne alte Lesezeichen und prüfe eine Test-E-Mail und die Rückkehr von einem Anmeldedienst. Öffne die Seitenleisten per Tastatur und schließe sie mit der Zurück-Taste des Browsers. Prüfe die Navigation auf dem Handy in beiden Farbschemata mit Demodaten.
 
 Die [englische Anleitung](../account-page-migration.md) enthält die Zuordnung für einzelne Aktionen und Links zu den vorhandenen Komponenten.
+
+## Alle anderen Geräte abmelden
+
+Aktualisiere zuerst den Server auf accounts-go v0.9.0 oder neuer. Prüfe in den [Änderungen zu v0.9.0](https://github.com/ostendorf-cloud/accounts-go/releases/tag/v0.9.0), was sich bei der Freigabe der Handy-Anmeldung und beim Aufräumen von Sitzungen und Profilen ändert. Prüfe am Browser-Endpunkt, ob `POST /v1/sessions/logout-others` mit Sitzungscookie und CSRF-Nachweis funktioniert. Aktualisiere danach die UI-Bibliothek mit den regulären Abhängigkeitsupdates.
+
+Lass `CustomAccountSessions` mit demselben Kontostatus im Slot `#devices`. Wenn deine App den Kontostatus über einen Store bereitstellt, reiche `logoutOthers` und `canLogoutOthers` weiter. Binde den Button „Alle anderen abmelden“ über `#devices-action` ein, sobald der Server die Aktion unterstützt und `state.logoutOthers` verfügbar ist. Im mobilen Modus fehlt die Aktion. Den [Code für den Slot](../account-page-migration.md#sign-out-all-other-devices) findest du in der englischen Anleitung.
+
+Der aktuelle Browser bleibt angemeldet. Nach dem Abmelden lädt die App die Sitzungen wieder ab der ersten Seite. Wenn das Abmelden fehlschlägt, kannst du den Button erneut betätigen. Falls nur das Laden fehlschlägt, ruft „Sitzungen erneut laden“ die Liste ab. Leere den Cache bei `logout-all` wie bisher.

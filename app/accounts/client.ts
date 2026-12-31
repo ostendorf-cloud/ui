@@ -186,7 +186,11 @@ function mobileClient(config: MobileConfig, signal?: AbortSignal) {
       const path = String(args[offset])
       const init = { ...(args[offset + 1] as Record<string, unknown>) }
       try {
-        if (path === '/v1/sessions/logout-all' || (path === '/v1/sessions' && method === 'GET'))
+        if (
+          path === '/v1/sessions/logout-all' ||
+          path === '/v1/sessions/logout-others' ||
+          (path === '/v1/sessions' && method === 'GET')
+        )
           throw new AccountError(0, 'unsupported')
         if (
           !path.startsWith('/v1/') ||
@@ -266,7 +270,8 @@ export function accountClient(config: AccountConfig, signal?: AbortSignal) {
           schemaPath === '/v1/invitations/{id}' ||
           schemaPath === '/v1/invitations/accept' ||
           schemaPath === '/v1/sessions/current' ||
-          schemaPath === '/v1/sessions/logout-all'
+          schemaPath === '/v1/sessions/logout-all' ||
+          schemaPath === '/v1/sessions/logout-others'
         )
       )
         return

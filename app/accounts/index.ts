@@ -215,18 +215,42 @@ export function useAccounts(
         reload,
       )
   const logoutAllCount = ref(0)
+  const logoutOthersFailed = ref(false)
+  const canEndSessions = computed(
+    () =>
+      !!sessions &&
+      !!snapshot.value?.account &&
+      !pending.value &&
+      !returning.value &&
+      !selected.value &&
+      !result.value.secret &&
+      !result.value.codes,
+  )
+  async function logoutOthers() {
+    const account = snapshot.value?.account
+    if (!sessions || !account || !canEndSessions.value) return false
+    const version = generation
+    logoutOthersFailed.value = false
+    pending.value = true
+    try {
+      await api.logoutOthers()
+      if (version !== generation || snapshot.value?.account?.id !== account.id) return false
+      await sessions.refresh()
+      return true
+    } catch (error) {
+      if (version !== generation) return false
+      if (error instanceof AccountError && error.status === 401)
+        await refreshSession(account.id, version)
+      if (version === generation && snapshot.value?.account?.id === account.id)
+        logoutOthersFailed.value = true
+      return false
+    } finally {
+      if (version === generation) pending.value = false
+    }
+  }
   async function logoutAll() {
     const s = snapshot.value
-    if (
-      !sessions ||
-      !s?.account ||
-      pending.value ||
-      returning.value ||
-      selected.value ||
-      result.value.secret ||
-      result.value.codes
-    )
-      return false
+    if (!s?.account || !canEndSessions.value) return false
     const version = generation
     clear()
     pending.value = true
@@ -355,6 +379,7 @@ export function useAccounts(
     }
   }
   function clear() {
+    logoutOthersFailed.value = false
     accessNotice.value = undefined
     profileIssue.value = undefined
     selected.value = undefined
@@ -867,6 +892,9 @@ export function useAccounts(
     sendConfirmationMail,
     saveProfile,
     sessions,
+    logoutOthers: sessions ? logoutOthers : undefined,
+    canLogoutOthers: canEndSessions,
+    logoutOthersFailed,
     logoutAll,
     logoutAllCount,
   })

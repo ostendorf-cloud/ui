@@ -36,8 +36,10 @@ export async function checkAccountPage(page: Page, origin: string) {
   await expect(panel).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(account + '?keep=1#heading')
+  await page.goto(account + '?devices=demo')
 
   const devices = page.getByRole('heading', { name: 'Signed-in devices' })
+  const others = page.getByRole('button', { name: 'Sign out all other devices' })
   await expect(devices).toBeVisible()
   await expect(page.getByText('Current session')).toBeVisible()
   await page.getByRole('button', { name: 'Load more sessions' }).click()
@@ -49,6 +51,44 @@ export async function checkAccountPage(page: Page, origin: string) {
   const sessions = page.getByRole('region', { name: 'Active sessions' }).getByRole('listitem')
   await expect(sessions).toHaveCount(2)
   await expect(page.getByText('Current session')).toHaveCount(1)
+
+  await expect(others).toBeVisible()
+  await others.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect(sessions).toHaveCount(1)
+  await expect(page.getByText('Current session')).toBeVisible()
+  await expect(edit).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Load more sessions' })).toHaveCount(0)
+  await expect(page.getByText('POST sessions/logout-others', { exact: true })).toHaveCount(1)
+  await expect(page.getByText('POST sessions/logout-all', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Logout completions 0')).toBeAttached()
+
+  await page.goto(account + '?devices=retry')
+  await expect(page.getByText('Current session')).toBeVisible()
+  const cookie = await page.evaluate(() => document.cookie)
+  await others.press('Enter')
+  await expect(page.getByRole('alert')).toHaveText('Could not end sessions. Try again.')
+  await expect(others).toBeFocused()
+  const more = page.getByRole('button', { name: 'Load more sessions' })
+  await more.click()
+  await retry.click()
+  await expect(sessions).toHaveCount(2)
+  await more.click()
+  await others.press('Enter')
+  await expect(others).toHaveAttribute('aria-disabled', 'true')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert')).toHaveText('Could not load sessions.')
+  await expect(sessions).toHaveCount(0)
+  await retry.press('Enter')
+  await expect(page.getByText('Current session')).toBeVisible()
+  await expect(page.getByText('Third page returned')).toBeAttached()
+  await expect(sessions).toHaveCount(1)
+  await expect(more).toHaveCount(0)
+  await expect(edit).toBeVisible()
+  expect(await page.evaluate(() => document.cookie)).toBe(cookie)
+  await expect(page.getByText('POST sessions/logout-others', { exact: true })).toHaveCount(2)
+  await expect(page.getByText('POST sessions/logout-all', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Logout completions 0')).toBeAttached()
 
   await page.goto(account + '?capabilities=profile&panel=api-keys')
   await expect(edit).toBeVisible()
@@ -75,6 +115,7 @@ export async function checkAccountPage(page: Page, origin: string) {
   await expect(page.getByRole('main').getByText('Ada Demo', { exact: true })).toBeVisible()
 
   await page.goto(account + '?capabilities=example')
+  await expect(others).toHaveCount(0)
   const appearance = page.getByRole('heading', { name: 'Language and appearance' })
   await expect(devices).toBeVisible()
   await expect(appearance).toBeVisible()
@@ -220,10 +261,31 @@ export async function checkAccountPage(page: Page, origin: string) {
         }
         await page.keyboard.press('Escape')
         await expect(page.getByRole(view === 'desktop' ? 'menu' : 'dialog')).toHaveCount(0)
+
+        await page.setViewportSize({ width: view === 'phone' ? 320 : width, height: 1000 })
+        await page.goto(account + '?devices=demo')
+        await expect(page.getByText('Current session')).toBeVisible()
+        await expect(others).toBeVisible()
+        await others.press('Shift+Tab')
+        await page.keyboard.press('Tab')
+        await expect(others).toBeFocused()
+        await expect(page.locator(':focus-visible')).toHaveText('Sign out all other devices')
+        await page
+          .locator('[data-slot="card"]')
+          .filter({ has: devices })
+          .screenshot({
+            animations: 'disabled',
+            path: join(screenshots, `account-devices-${view}-${colorScheme}.png`),
+          })
+        await page.setViewportSize({ width, height: 1000 })
+        await page.goto(account)
+        await expect(edit).toBeVisible()
       }
     }
   }
   await page.setViewportSize({ width: 390, height: 900 })
+  // CSS can hide the desktop sidebar before Vue switches to the mobile sidebar.
+  await expect(page.locator('[data-slot="sidebar"][data-state]')).toHaveCount(0)
   await expect(navigation).toHaveCount(0)
   await page.getByRole('button', { name: 'Toggle navigation' }).press('Enter')
   const library = navigation.getByRole('group', { name: 'Library' })

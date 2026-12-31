@@ -26,3 +26,24 @@ Your app uses one account page for personal controls and one settings page for a
 Open your old bookmarks and follow a test email link and a test provider return. Check that the signed-in menu has Your account, Settings and Sign out. Open each panel with the keyboard and use Back to close it. Check the phone sidebar in both themes with demo data.
 
 See the [shared component reference](custom-components.md#app-layouts) and the [account management guide](custom-components.md#customaccounts) for the controls behind the page.
+
+## Sign out all other devices
+
+Update the server to accounts-go v0.9.0 or later first. Review the [v0.9.0 changes](https://github.com/ostendorf-cloud/accounts-go/releases/tag/v0.9.0) for fresh phone sign-in approval and session and profile cleanup. Verify that the browser mount supports `POST /v1/sessions/logout-others` with the session cookie and CSRF proof. Then update the UI through the usual dependency updates.
+
+Keep `CustomAccountSessions` in `#devices` with the same account state. Forward `logoutOthers` and `canLogoutOthers` if the app wraps the state in a store. Supply the header slot only for a server that supports the action. The action is absent on mobile.
+
+```vue
+<template v-if="supportsLogoutOthers && state.logoutOthers" #devices-action>
+  <UiButton
+    variant="ghost"
+    class="h-auto min-h-11 max-w-full whitespace-normal text-muted-foreground"
+    :aria-disabled="!state.canLogoutOthers"
+    @click="state.logoutOthers?.()"
+  >
+    {{ labels.logoutOthers }}
+  </UiButton>
+</template>
+```
+
+Translate the button as “Sign out all other devices” or “Alle anderen abmelden”. The current browser stays signed in. The session list reloads from page one. If the write fails, the user can activate the button again. If the reload fails, the list offers a retry that only reads sessions. Keep the existing cache cleanup for `logout-all`.

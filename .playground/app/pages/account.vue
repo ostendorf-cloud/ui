@@ -8,7 +8,7 @@ import german from '#ui/accounts/settings.de-DE.json'
 import { profileName } from '#ui/accounts/actions'
 import { settingsLabels } from '#ui/settings'
 import { fixture } from '../accounts/fixture'
-import { managementLabels } from '../accounts/labels'
+import { logoutOthersLabels, managementLabels } from '../accounts/labels'
 import { menuLabels } from '../menu'
 
 definePageMeta({
@@ -32,14 +32,17 @@ const labels = computed(() => ({
 }))
 const example = route.query.capabilities === 'example'
 const extras = ref(true)
+const requests = ref<string[]>([])
 const state = useAccounts(
   fixture(
-    example
-      ? 'sessionsAccountExample'
-      : route.query.mail === 'rejected'
-        ? 'sessionsAccountMailRejected'
-        : 'sessionsAccount',
-    [],
+    route.query.devices === 'retry'
+      ? 'sessionsAccountRetry'
+      : example
+        ? 'sessionsAccountExample'
+        : route.query.mail === 'rejected'
+          ? 'sessionsAccountMailRejected'
+          : 'sessionsAccount',
+    requests.value,
   ),
   () => labels.value,
   () => ({ confirmationMail: !sparse.value }),
@@ -206,7 +209,7 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
           title: 'Your account',
           description: 'Manage your profile, sign-in and data.',
           signIn: 'Sign-in',
-          devices: 'Signed-in devices',
+          devices: locale === 'de-DE' ? 'Angemeldete Geräte' : 'Signed-in devices',
           appearance: 'Language and appearance',
           data: 'Access and data',
           close: 'Close panel',
@@ -232,6 +235,16 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
           <UiButton v-if="mail" :disabled="state.pending" @click="state.sendConfirmationMail()">{{
             labels.sendMail
           }}</UiButton>
+        </template>
+        <template v-if="!example && state.logoutOthers && labels.sessions" #devices-action>
+          <UiButton
+            variant="ghost"
+            class="h-auto min-h-11 max-w-full whitespace-normal text-muted-foreground"
+            :aria-disabled="!state.canLogoutOthers"
+            @click="state.logoutOthers?.()"
+          >
+            {{ logoutOthersLabels[locale === 'de-DE' ? 'de-DE' : 'en-US'] }}
+          </UiButton>
         </template>
         <template v-if="extras && !sparse && state.sessions && labels.sessions && profile" #devices>
           <CustomAccountSessions
@@ -329,6 +342,13 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
           />
         </template>
       </CustomAccountPage>
+      <details v-if="route.query.devices">
+        <summary>Demo requests</summary>
+        <p>Logout completions {{ state.logoutAllCount }}</p>
+        <ul>
+          <li v-for="(request, index) in requests" :key="index">{{ request }}</li>
+        </ul>
+      </details>
     </UiSidebarInset>
   </UiSidebarProvider>
 </template>

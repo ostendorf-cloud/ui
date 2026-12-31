@@ -35,6 +35,7 @@ const slots = defineSlots<
     [P in AccountPanel]?: (props: { close: () => void }) => unknown
   } & {
     devices?(): unknown
+    'devices-action'?(): unknown
     appearance?(): unknown
     empty?(): unknown
   }
@@ -138,9 +139,12 @@ const visibleSections = () =>
           data-layout-group
         >
           <UiCard v-for="section in visibleSections()" :key="section.id" class="gap-2 py-4">
-            <UiCardHeader
-              ><h2 class="font-semibold">{{ labels[section.id] }}</h2></UiCardHeader
-            >
+            <UiCardHeader>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-semibold">{{ labels[section.id] }}</h2>
+                <slot v-if="section.id === 'devices'" name="devices-action" />
+              </div>
+            </UiCardHeader>
             <UiCardContent class="min-w-0">
               <slot
                 v-if="section.id === 'devices' || section.id === 'appearance'"
