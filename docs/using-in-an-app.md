@@ -238,6 +238,36 @@ function role(payload: unknown) {
 
 Both flags default to true and only hide controls. The server checks each action. If someone may list invitations but cannot create them, set `create: false`. A permission denial clears the list. Omit `scope` for personal invitations. The server rejects an empty scope.
 
+### One external provider
+
+If your app handles one OIDC provider without the accounts API, pass its stable `id` and optional logo `kind`. Translate the full button label, for example “Sign in” or “Sign in with Google”. The button emits `choose(id)` synchronously. Start navigation immediately in the handler. Replace `/login/` with your app’s route. Set `busy` to disable the button during navigation. It defaults to false.
+
+```vue
+<script setup lang="ts">
+const { t } = useI18n()
+const provider = { id: 'work', kind: 'google' }
+const busy = ref(false)
+
+function choose(id: string) {
+  busy.value = true
+  window.location.assign('/login/' + encodeURIComponent(id))
+}
+</script>
+
+<template>
+  <CustomSignIn
+    primary
+    :provider="provider"
+    :heading="t('signInHeading')"
+    :button-label="t('signIn')"
+    :busy="busy"
+    @choose="choose"
+  />
+</template>
+```
+
+The app handles discovery, redirects and sessions. For accounts-go, even with one provider, keep `state` and `labels` for account actions and return handling.
+
 ### Provider redirects
 
 Use [CustomSignIn](custom-components.md#customsignin) on a dedicated page or pass `signIn` to `CustomAccounts`. Share one `useAccounts` state. The app supplies the logo slot, localized heading, divider, account labels, legal links and one language switch.

@@ -13,3 +13,33 @@ Die [Vorschau](../../.playground/app/accounts/labels.ts) enthält die Beschriftu
 Unter Einstellungen zeigt `CustomAccounts` Passwort, Zwei-Faktor-Authentifizierung und E-Mail-Bestätigung in eigenen Zeilen. Passkeys stehen mit ihrem Hinzufügedatum in einer Liste. Bei verknüpften Anmeldediensten steht die zugehörige E-Mail-Adresse, sofern sie vorliegt. Wenn Bestätigungsmails aktiviert sind, entscheidet der Server, ob er eine Mail verschickt.
 
 Die Sprache wählst du unter „Darstellung“. Zum Abmelden öffnest du das Benutzermenü der App.
+
+## Anmeldung über einen einzelnen Dienst
+
+Wenn deine App einen OIDC-Dienst ohne die Konten-API nutzt, übergib die feste Kennung `id`. Mit `kind` kannst du das Logo wählen. Übersetze die ganze Beschriftung, etwa „Anmelden“ oder „Mit Google anmelden“. Die Schaltfläche löst `choose(id)` synchron aus. Starte die Weiterleitung direkt in der Funktion und ersetze `/login/` durch den Pfad deiner App. Mit `busy` sperrst du die Schaltfläche während der Weiterleitung. Der Standardwert ist `false`.
+
+```vue
+<script setup lang="ts">
+const { t } = useI18n()
+const provider = { id: 'work', kind: 'google' }
+const busy = ref(false)
+
+function choose(id: string) {
+  busy.value = true
+  window.location.assign('/login/' + encodeURIComponent(id))
+}
+</script>
+
+<template>
+  <CustomSignIn
+    primary
+    :provider="provider"
+    :heading="t('signInHeading')"
+    :button-label="t('signIn')"
+    :busy="busy"
+    @choose="choose"
+  />
+</template>
+```
+
+Deine App ermittelt die Konfiguration des Dienstes und übernimmt Weiterleitungen und Sitzungen. Wenn du accounts-go nutzt, behalte auch bei einem einzelnen Dienst `state` und `labels` für Kontoaktionen und die Rückkehr zur App.

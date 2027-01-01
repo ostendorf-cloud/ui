@@ -4,6 +4,7 @@ import {
   prepareProvider,
   providerAccountUrl,
 } from '../app/accounts/provider.ts'
+import { waitForScripts } from './playground.ts'
 import deletionEnglish from '../app/accounts/deletion.en-US.json' with { type: 'json' }
 import deletionGerman from '../app/accounts/deletion.de-DE.json' with { type: 'json' }
 import { english, german } from '../.playground/app/accounts/labels.ts'
@@ -651,14 +652,17 @@ export async function checkAccounts(page: Page) {
     'Die Anfrage ist fehlgeschlagen. Versuche es erneut.',
   )
   await close()
-  await page.reload({ waitUntil: 'networkidle' })
-  await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible()
+  const reloadInGerman = async () => {
+    await page.reload({ waitUntil: 'networkidle' })
+    await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible()
+    await waitForScripts(page)
+  }
+  await reloadInGerman()
   await page.evaluate(() => localStorage.removeItem('ui-locale'))
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'languages', { value: ['de-AT'], configurable: true }),
   )
-  await page.reload({ waitUntil: 'networkidle' })
-  await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible()
+  await reloadInGerman()
   expect(await page.evaluate(() => localStorage.getItem('ui-locale'))).toBeNull()
   await page.addInitScript(() => {
     const get = Storage.prototype.getItem
@@ -1815,6 +1819,9 @@ export async function checkMobile(page: Page) {
   await button('Delete account').press('Enter')
   await dialog.getByRole('combobox').selectOption('passkey')
   await dialog.getByRole('button', { name: 'Send link' }).press('Enter')
+  await expect(dialog).toHaveCount(0)
+  await expect(panel.getByRole('status').filter({ hasText: 'We sent an email' })).toBeFocused()
+  await expect(button('Withdraw request')).toBeEnabled()
   await button('Withdraw request').press('Enter')
   await expect(panel).toContainText(deletionEnglish.withdrawn)
   await button('Profile').press('Enter')

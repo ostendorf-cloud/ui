@@ -1,5 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+const route = useRoute()
+const signIn = computed(() => ['/sign-in', '/sign-in-single'].includes(route.path))
 const groups = [
   { to: '/actions', label: 'Actions' },
   { to: '/forms', label: 'Forms' },
@@ -46,7 +48,7 @@ const locales = [
     </UiSidebarProvider>
     <div v-else class="min-h-screen">
       <header
-        v-if="$route.path !== '/sign-in'"
+        v-if="!signIn"
         :class="{ 'lg:sticky': $route.path !== '/settings' }"
         class="top-0 z-40 border-b bg-background"
       >
@@ -78,8 +80,8 @@ const locales = [
       </header>
       <main
         :class="{
-          'mx-auto px-4 py-10': $route.path !== '/sign-in',
-          'max-w-6xl': !['/settings', '/page-frames', '/sign-in'].includes($route.path),
+          'mx-auto px-4 py-10': !signIn,
+          'max-w-6xl': !signIn && !['/settings', '/page-frames'].includes($route.path),
         }"
       >
         <NuxtPage />

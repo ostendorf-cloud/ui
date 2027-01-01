@@ -52,9 +52,11 @@ export async function checkAiSettings(page: Page) {
     await expect(key).toHaveValue('')
     await model.fill('Edited')
     await test.press('Enter')
-    await expect(editor.getByRole('status')).toHaveText(l.pending)
-    await expect(test).toBeDisabled()
-    await expect(save).toBeDisabled()
+    await Promise.all([
+      expect(editor.getByRole('status')).toHaveText(l.pending),
+      expect(test).toBeDisabled(),
+      expect(save).toBeDisabled(),
+    ])
     await expect(editor.getByRole('status')).toHaveText(l.success)
     await expect(actions).toHaveText('openai · https://north.example.com/v1 · Edited · ' + l.stored)
 

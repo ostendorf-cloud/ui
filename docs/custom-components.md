@@ -138,6 +138,36 @@ Use `primary` for the page heading. Center the component on the page with mobile
 
 For an integrated view, pass `:sign-in="{ heading: title, divider: orLabel, legal: links }"` and the same `logo` slot to `CustomAccounts`. It uses the login label by default and omits optional content. Pass `:state="state"` to share an existing state. Render only one sign-in view at a time. Activating a provider starts the request immediately. Review the target and submit a protected settings change separately after proof.
 
+### One external provider
+
+If your app handles one OIDC provider without the accounts API, pass its stable `id` and optional logo `kind`. Translate the full button label, for example “Sign in” or “Sign in with Google”. The button emits `choose(id)` synchronously. Start navigation immediately in the handler. Replace `/login/` with your app’s route. Set `busy` to disable the button during navigation. It defaults to false.
+
+```vue
+<script setup lang="ts">
+const { t } = useI18n()
+const provider = { id: 'work', kind: 'google' }
+const busy = ref(false)
+
+function choose(id: string) {
+  busy.value = true
+  window.location.assign('/login/' + encodeURIComponent(id))
+}
+</script>
+
+<template>
+  <CustomSignIn
+    primary
+    :provider="provider"
+    :heading="t('signInHeading')"
+    :button-label="t('signIn')"
+    :busy="busy"
+    @choose="choose"
+  />
+</template>
+```
+
+The app handles discovery, redirects and sessions. For accounts-go, even with one provider, keep `state` and `labels` for account actions and return handling.
+
 ## CustomAccounts
 
 Use one panel per app shell. It shows sign-in when signed out and the profile menu, security settings and enabled account actions after sign-in. [Connect the panel](using-in-an-app.md#accounts) to the app's account mount.
