@@ -4,7 +4,40 @@ import { checkAccountPlacement } from './layout.mjs'
 import { waitForScripts } from './playground.ts'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { compileStyle, parse } from 'vue/compiler-sfc'
 import axe from 'axe-core'
+
+const appearanceFile = 'app/components/custom/CustomAccountAppearance.vue'
+const appearanceStyle = parse(
+  readFileSync(new URL('../' + appearanceFile, import.meta.url), 'utf8'),
+).descriptor.styles[0]!.content
+
+// The minifier wraps selector lists in :is() for older browsers, which raises their specificity.
+// Apps in development get the styles as written, so the rows must not depend on the built form.
+async function useUnminifiedAppearance(page: Page) {
+  const id = await page.locator('.account-appearance').evaluate((element) => {
+    const scope = element.getAttributeNames().find((name) => name.startsWith('data-v-'))!
+    const remove = (parent: CSSStyleSheet | CSSGroupingRule) => {
+      for (let index = parent.cssRules.length - 1; index >= 0; index--) {
+        const rule = parent.cssRules[index]!
+        if (rule instanceof CSSStyleRule && rule.selectorText.includes(scope))
+          parent.deleteRule(index)
+        else if (rule instanceof CSSGroupingRule) remove(rule)
+      }
+    }
+    for (const sheet of document.styleSheets) remove(sheet)
+    return scope
+  })
+  const { code, errors } = compileStyle({
+    source: appearanceStyle,
+    filename: appearanceFile,
+    id,
+    scoped: true,
+  })
+  expect(errors).toEqual([])
+  await page.addStyleTag({ content: code })
+}
 
 export async function checkAccountPage(page: Page, origin: string) {
   const size = page.viewportSize()!
@@ -47,6 +80,106 @@ export async function checkAccountPage(page: Page, origin: string) {
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
   await themeChoices.getByText('System', { exact: true }).press('Enter')
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'system')
+
+  // Rows an app writes itself get the same tile and the same three choices as the page's own rows.
+  const appearanceCard = page
+    .locator('[data-slot="card"]')
+    .filter({ has: page.getByRole('heading', { name: 'Language and appearance' }) })
+  const tiles = appearanceCard.locator('[data-layout-mark]')
+  for (const query of ['?factor=on', '?appearance=tiles']) {
+    await open(account + query)
+    await expect(tiles).toHaveCount(2)
+    await expect(appearanceCard.locator('.bg-muted.size-9:visible')).toHaveCount(0)
+    await expect(themeChoices.getByRole('button')).toHaveText(['Light', 'Dark', 'System'])
+    await expect(page.getByText('Current session')).toBeVisible()
+    await expect(secondFactor).toHaveCSS('width', '38px')
+    const track = await secondFactor.evaluate((element) => {
+      const probe = document.createElement('span')
+      const on = element.getAttribute('aria-checked') === 'true'
+      probe.style.backgroundColor = on ? 'var(--primary)' : 'var(--input)'
+      document.body.append(probe)
+      const colors = [element, probe].map((item) => getComputedStyle(item).backgroundColor)
+      probe.remove()
+      return colors
+    })
+    expect(track[0]).toBe(track[1])
+    await page.setViewportSize({ width: 390, height: 900 })
+    const boxes = await page
+      .locator('[data-ui-account-page] [data-layout-mark]')
+      .evaluateAll((marks) =>
+        marks.map((mark) => {
+          const { left, width, height } = mark.getBoundingClientRect()
+          return [left, width, height]
+        }),
+      )
+    expect(boxes.length).toBe(10)
+    for (const box of boxes) expect(box).toEqual([boxes[0]![0], 36, 36])
+    await page.setViewportSize(size)
+  }
+  await expect(secondFactor).not.toBeChecked()
+
+  for (const query of ['', '?appearance=tiles', '?appearance=wrapped-switch']) {
+    await open(account + query)
+    await expect(tiles).toHaveCount(2)
+    await useUnminifiedAppearance(page)
+    await expect(appearanceCard.locator('[data-account-language]')).toHaveCSS('display', 'contents')
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const lefts = await tiles.evaluateAll((marks) =>
+        marks.map((mark) => mark.getBoundingClientRect().left),
+      )
+      expect(lefts).toEqual([lefts[0], lefts[0]])
+    }
+  }
+  await page.setViewportSize(size)
+
+  for (const variant of ['wrapped-switch', 'missing-divider']) {
+    await open(account + '?appearance=' + variant)
+    const language = appearanceCard.getByRole('button', { name: 'Language' })
+    const rows = appearanceCard.locator('[data-layout-settings-row]')
+    await expect(rows).toHaveCount(2)
+    await expect(tiles).toHaveCount(2)
+    const divider = await rows.evaluateAll(([first, second]) => [
+      parseFloat(getComputedStyle(first!).borderBottomWidth),
+      parseFloat(getComputedStyle(second!).borderTopWidth),
+    ])
+    expect(divider).toEqual(variant === 'wrapped-switch' ? [1, 0] : [0, 1])
+    await expect(language.locator('svg')).toHaveCount(1)
+    expect(await language.evaluate((button) => getComputedStyle(button, '::after').content)).toBe(
+      'none',
+    )
+    await expect(tiles.first()).toHaveCSS('border-top-width', '0px')
+    expect(await tiles.first().evaluate((tile) => getComputedStyle(tile, '::after').content)).toBe(
+      'none',
+    )
+    const colors = await tiles.first().evaluate((tile) => {
+      const probe = document.createElement('span')
+      probe.style.backgroundColor = 'var(--mark-amber-soft)'
+      document.body.append(probe)
+      const colors = [tile, probe].map((element) => getComputedStyle(element).backgroundColor)
+      probe.remove()
+      return colors
+    })
+    expect(colors[0]).toBe(colors[1])
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const boxes = await tiles.evaluateAll((marks) =>
+        marks.map((mark) => {
+          const { left, width, height } = mark.getBoundingClientRect()
+          return [left, width, height]
+        }),
+      )
+      expect(boxes).toEqual([
+        [boxes[0]![0], 36, 36],
+        [boxes[0]![0], 36, 36],
+      ])
+    }
+    await language.press('Enter')
+    await expect(page.getByRole('menuitemradio', { name: 'Deutsch' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(language).toBeFocused()
+  }
+  await page.setViewportSize(size)
 
   await open(origin + '/profile?panel=profile&keep=1#heading')
   await expect(page).toHaveURL(account + '?panel=profile&keep=1#heading')

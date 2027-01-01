@@ -22,6 +22,8 @@ export async function checkAppParts(page: Page) {
   expect(accept!.x).toBeGreaterThan(amount!.x + amount!.width)
   expect(accept!.y).toBeLessThan(amount!.y + amount!.height)
   expect((await arrow.boundingBox())!.x).toBeGreaterThan(accept!.x + accept!.width)
+  // An added tone must not recolor the marks that take their color from the key.
+  await expect(page.getByText('WS', { exact: true }).first()).toHaveClass(/bg-mark-amber(?!-)/)
   await willow.click()
   await expect(page.getByRole('dialog', { name: 'Invoice from Willow Studio' })).toBeVisible()
   await page.keyboard.press('Escape')

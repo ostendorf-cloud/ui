@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { Monitor } from '@lucide/vue'
 import type { AccountState, SessionLabels } from '#ui/accounts'
 const props = defineProps<{
   state: AccountState
@@ -78,17 +79,31 @@ async function logout() {
     <p v-if="state.sessions.pending" role="status">{{ labels.loading }}</p>
     <p v-else-if="state.sessions.failed" role="alert">{{ labels.loadError }}</p>
     <p v-else-if="state.sessions.items?.length === 0" role="status">{{ labels.empty }}</p>
-    <ul v-if="state.sessions.items?.length" class="grid gap-2">
-      <li v-for="(session, i) in state.sessions.items" :key="i" class="rounded-md border p-3">
-        <p v-if="session.current" class="font-medium">{{ labels.current }}</p>
-        <dl class="text-sm">
-          <div v-for="key in times" :key="key" class="flex flex-wrap gap-x-2">
-            <dt class="text-muted-foreground">{{ labels[labelsByTime[key]] }}</dt>
-            <dd>
-              <time :datetime="session[key]">{{ format(session[key]) }}</time>
-            </dd>
-          </div>
-        </dl>
+    <ul v-if="state.sessions.items?.length" :class="compact ? 'divide-y' : 'grid gap-2'">
+      <li
+        v-for="(session, i) in state.sessions.items"
+        :key="i"
+        :class="compact ? 'flex gap-3 py-2.5' : 'rounded-md border p-3'"
+      >
+        <CustomMark v-if="compact" color-key="device" tone="violet" soft class="size-9!"
+          ><Monitor class="size-4.5"
+        /></CustomMark>
+        <div class="min-w-0">
+          <p
+            v-if="session.current"
+            :class="compact ? 'text-[0.9375rem]/5.5 font-semibold' : 'font-medium'"
+          >
+            {{ labels.current }}
+          </p>
+          <dl class="text-sm">
+            <div v-for="key in times" :key="key" class="flex flex-wrap gap-x-2">
+              <dt class="text-muted-foreground">{{ labels[labelsByTime[key]] }}</dt>
+              <dd>
+                <time :datetime="session[key]">{{ format(session[key]) }}</time>
+              </dd>
+            </div>
+          </dl>
+        </div>
       </li>
     </ul>
     <div class="flex flex-wrap gap-2">

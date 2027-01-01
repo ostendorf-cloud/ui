@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import { ChartColumn, Folder, House, Wallet } from '@lucide/vue'
+import { ChartColumn, Folder, Globe, House, Moon, Wallet } from '@lucide/vue'
+import { Primitive } from 'reka-ui'
 import { accountPath, settingsPath, type AccountPanel } from '#ui/account-page'
 import { accountDeletionLabels, useAccounts, type Command } from '#ui/accounts'
 import english from '#ui/accounts/settings.en-US.json'
@@ -19,6 +20,11 @@ definePageMeta({
   },
 })
 const route = useRoute()
+const wrappedSwitch = computed(() => route.query.appearance === 'wrapped-switch')
+const select = [
+  '*:min-h-11 *:border *:border-input *:bg-background *:shadow-xs',
+  "*:after:-mt-1 *:after:size-2 *:after:rotate-45 *:after:border-r-[1.5px] *:after:border-b-[1.5px] *:after:content-['']",
+]
 const menuDescriptions = {
   accountDescription: 'Profile, sign-in, devices, data',
   settingsDescription: 'AI, notifications, app options',
@@ -224,7 +230,9 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
         }"
         :profile="profile"
         :panels="panels"
-        :second-factor-enabled="state.snapshot?.methods?.totp_enabled"
+        :second-factor-enabled="
+          route.query.factor === 'on' || state.snapshot?.methods?.totp_enabled
+        "
         :loading="!profile && state.pending"
         :error="!profile && state.failed ? state.message : undefined"
         @retry="state.reload()"
@@ -262,7 +270,98 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
           />
         </template>
         <template v-if="extras && !sparse && profile" #appearance>
-          <div class="max-w-3xl divide-y">
+          <Primitive
+            v-if="wrappedSwitch || route.query.appearance === 'missing-divider'"
+            :as-child="!wrappedSwitch"
+            :class="wrappedSwitch ? 'divide-y' : undefined"
+          >
+            <CustomSettingsRow>
+              <div v-if="wrappedSwitch" class="flex items-center gap-3">
+                <span
+                  class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground max-sm:hidden"
+                >
+                  <Globe class="size-4" aria-hidden="true" />
+                </span>
+                <p class="text-sm font-medium">{{ settings.language }}</p>
+              </div>
+              <template v-else>{{ settings.language }}</template>
+              <template #control>
+                <Primitive :as-child="!wrappedSwitch" :class="wrappedSwitch ? select : undefined">
+                  <CustomLanguageSwitch
+                    v-model="locale"
+                    show-name
+                    :label="settings.language"
+                    :locales="locales"
+                  />
+                </Primitive>
+              </template>
+            </CustomSettingsRow>
+            <CustomSettingsRow>
+              <div v-if="wrappedSwitch" class="flex items-center gap-3">
+                <span
+                  class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground max-sm:hidden"
+                >
+                  <Moon class="size-4" aria-hidden="true" />
+                </span>
+                <p class="text-sm font-medium">{{ settings.theme }}</p>
+              </div>
+              <template v-else>{{ settings.theme }}</template>
+              <template #control>
+                <CustomThemeSwitch
+                  inline
+                  :label="settings.theme"
+                  :light-label="settings.light"
+                  :dark-label="settings.dark"
+                  :system-label="settings.system"
+                />
+              </template>
+            </CustomSettingsRow>
+          </Primitive>
+          <!-- Rows with tiles of the app's own, as some apps write them. -->
+          <div v-else-if="route.query.appearance === 'tiles'" class="divide-y [&_button]:min-h-11">
+            <div
+              class="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+            >
+              <div class="flex min-w-0 flex-1 basis-40 items-center gap-3">
+                <span
+                  class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+                >
+                  <House class="size-4" aria-hidden="true" />
+                </span>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium">{{ settings.language }}</p>
+                  <p class="text-sm text-muted-foreground">{{ 'Applies to emails too' }}</p>
+                </div>
+              </div>
+              <CustomLanguageSwitch
+                v-model="locale"
+                class="ml-auto"
+                show-name
+                :label="settings.language"
+                :locales="locales"
+              />
+            </div>
+            <CustomSettingsRow class="flex-wrap py-2 [&>*]:max-w-full [&>*]:basis-auto">
+              <div class="flex items-center gap-3 text-sm font-medium">
+                <span
+                  class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+                >
+                  <House class="size-4" aria-hidden="true" />
+                </span>
+                {{ settings.theme }}
+              </div>
+              <template #control>
+                <CustomThemeSwitch
+                  show-name
+                  :label="settings.theme"
+                  :light-label="settings.light"
+                  :dark-label="settings.dark"
+                  :system-label="settings.system"
+                />
+              </template>
+            </CustomSettingsRow>
+          </div>
+          <div v-else class="max-w-3xl divide-y">
             <div class="flex flex-wrap items-center justify-between gap-2 py-2">
               {{ settings.language }}
               <CustomLanguageSwitch
