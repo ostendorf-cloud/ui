@@ -48,6 +48,43 @@ export async function checkAccountPage(page: Page, origin: string) {
   await themeChoices.getByText('System', { exact: true }).press('Enter')
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'system')
 
+  // Rows an app writes itself get the same tile and the same three choices as the page's own rows.
+  const appearanceCard = page
+    .locator('[data-slot="card"]')
+    .filter({ has: page.getByRole('heading', { name: 'Language and appearance' }) })
+  const tiles = appearanceCard.locator('[data-layout-mark]')
+  for (const query of ['?factor=on', '?appearance=tiles']) {
+    await open(account + query)
+    await expect(tiles).toHaveCount(2)
+    await expect(appearanceCard.locator('.bg-muted.size-9:visible')).toHaveCount(0)
+    await expect(themeChoices.getByRole('button')).toHaveText(['Light', 'Dark', 'System'])
+    await expect(page.getByText('Current session')).toBeVisible()
+    await expect(secondFactor).toHaveCSS('width', '38px')
+    const track = await secondFactor.evaluate((element) => {
+      const probe = document.createElement('span')
+      const on = element.getAttribute('aria-checked') === 'true'
+      probe.style.backgroundColor = on ? 'var(--primary)' : 'var(--input)'
+      document.body.append(probe)
+      const colors = [element, probe].map((item) => getComputedStyle(item).backgroundColor)
+      probe.remove()
+      return colors
+    })
+    expect(track[0]).toBe(track[1])
+    await page.setViewportSize({ width: 390, height: 900 })
+    const boxes = await page
+      .locator('[data-ui-account-page] [data-layout-mark]')
+      .evaluateAll((marks) =>
+        marks.map((mark) => {
+          const { left, width, height } = mark.getBoundingClientRect()
+          return [left, width, height]
+        }),
+      )
+    expect(boxes.length).toBe(10)
+    for (const box of boxes) expect(box).toEqual([boxes[0]![0], 36, 36])
+    await page.setViewportSize(size)
+  }
+  await expect(secondFactor).not.toBeChecked()
+
   await open(origin + '/profile?panel=profile&keep=1#heading')
   await expect(page).toHaveURL(account + '?panel=profile&keep=1#heading')
   await expect(panel).toBeVisible()

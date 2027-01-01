@@ -224,7 +224,9 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
         }"
         :profile="profile"
         :panels="panels"
-        :second-factor-enabled="state.snapshot?.methods?.totp_enabled"
+        :second-factor-enabled="
+          route.query.factor === 'on' || state.snapshot?.methods?.totp_enabled
+        "
         :loading="!profile && state.pending"
         :error="!profile && state.failed ? state.message : undefined"
         @retry="state.reload()"
@@ -262,7 +264,51 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
           />
         </template>
         <template v-if="extras && !sparse && profile" #appearance>
-          <div class="max-w-3xl divide-y">
+          <!-- Rows with tiles of the app's own, as some apps write them. -->
+          <div v-if="route.query.appearance === 'tiles'" class="divide-y [&_button]:min-h-11">
+            <div
+              class="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+            >
+              <div class="flex min-w-0 flex-1 basis-40 items-center gap-3">
+                <span
+                  class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+                >
+                  <House class="size-4" aria-hidden="true" />
+                </span>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium">{{ settings.language }}</p>
+                  <p class="text-sm text-muted-foreground">{{ 'Applies to emails too' }}</p>
+                </div>
+              </div>
+              <CustomLanguageSwitch
+                v-model="locale"
+                class="ml-auto"
+                show-name
+                :label="settings.language"
+                :locales="locales"
+              />
+            </div>
+            <CustomSettingsRow class="flex-wrap py-2 [&>*]:max-w-full [&>*]:basis-auto">
+              <div class="flex items-center gap-3 text-sm font-medium">
+                <span
+                  class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+                >
+                  <House class="size-4" aria-hidden="true" />
+                </span>
+                {{ settings.theme }}
+              </div>
+              <template #control>
+                <CustomThemeSwitch
+                  show-name
+                  :label="settings.theme"
+                  :light-label="settings.light"
+                  :dark-label="settings.dark"
+                  :system-label="settings.system"
+                />
+              </template>
+            </CustomSettingsRow>
+          </div>
+          <div v-else class="max-w-3xl divide-y">
             <div class="flex flex-wrap items-center justify-between gap-2 py-2">
               {{ settings.language }}
               <CustomLanguageSwitch

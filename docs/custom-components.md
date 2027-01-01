@@ -23,17 +23,17 @@ The optional `#devices-action` slot places a control beside the devices heading 
 
 Open the [app parts playground](../.playground/app/pages/app-parts.vue) to try the components together.
 
-| Component              | Use                                                                                                                                                                                                                                                 |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CustomMark`           | Pass a stable `colorKey`, plus `logo`, `initials` or an icon in the default slot. Set `tone` to blue, teal, violet, amber, green, red, slate or indigo to override the palette choice. The adjacent heading names the item.                         |
-| `CustomFigureStrip`    | Pass `figures` with `label`, formatted `value` and optional `detail`. The first four share one card. Set `tone` to `income` for a green value.                                                                                                      |
-| `CustomDetailList`     | Wrap rows with the same columns in one card to align them.                                                                                                                                                                                          |
-| `CustomDetailRow`      | Pass `title`, optional `subtitle`, `columns` with label and value, `amount` and `state`. Use the `mark` slot for its mark, and `decision` for independent actions. Listen for `open` or place the row in a detail panel's trigger slot.             |
-| `CustomConnectionTile` | Pass `title`, `state` and optional `access`, `accounts` and `lastSync` as display text. Set `tone` to `success` or `destructive`. Pass an `action` label to replace the arrow and handle the `action` event. Use the `mark` slot and handle `open`. |
-| `CustomAddTile`        | Pass `title` and optional `description`. Handle `open` and use the `mark` slot to replace the plus icon.                                                                                                                                            |
-| `CustomChoiceTiles`    | Bind the chosen value with `v-model`. Pass a group `label` and `choices` with value, label, optional description and disabled state. The `mark` and `actions` slots receive the value.                                                              |
-| `CustomDetailPanel`    | Pass `title`, `closeLabel` and optional `description`. Use the `mark` slot for the header. Put the control that opens it in `trigger`. The default slot receives a `close` function.                                                                |
-| `CustomListMenu`       | Pass `label`, `groups` with key, label and labeled options, and a `selection` keyed by group. Apply the key and value from `select`.                                                                                                                |
+| Component              | Use                                                                                                                                                                                                                                                                                 |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CustomMark`           | Pass a stable `colorKey`, plus `logo`, `initials` or an icon in the default slot. Set `tone` to blue, teal, violet, amber, green, red, slate, indigo or pink to override the palette choice. Set `soft` for a tinted tile with a colored icon. The adjacent heading names the item. |
+| `CustomFigureStrip`    | Pass `figures` with `label`, formatted `value` and optional `detail`. The first four share one card. Set `tone` to `income` for a green value.                                                                                                                                      |
+| `CustomDetailList`     | Wrap rows with the same columns in one card to align them.                                                                                                                                                                                                                          |
+| `CustomDetailRow`      | Pass `title`, optional `subtitle`, `columns` with label and value, `amount` and `state`. Use the `mark` slot for its mark, and `decision` for independent actions. Listen for `open` or place the row in a detail panel's trigger slot.                                             |
+| `CustomConnectionTile` | Pass `title`, `state` and optional `access`, `accounts` and `lastSync` as display text. Set `tone` to `success` or `destructive`. Pass an `action` label to replace the arrow and handle the `action` event. Use the `mark` slot and handle `open`.                                 |
+| `CustomAddTile`        | Pass `title` and optional `description`. Handle `open` and use the `mark` slot to replace the plus icon.                                                                                                                                                                            |
+| `CustomChoiceTiles`    | Bind the chosen value with `v-model`. Pass a group `label` and `choices` with value, label, optional description and disabled state. The `mark` and `actions` slots receive the value.                                                                                              |
+| `CustomDetailPanel`    | Pass `title`, `closeLabel` and optional `description`. Use the `mark` slot for the header. Put the control that opens it in `trigger`. The default slot receives a `close` function.                                                                                                |
+| `CustomListMenu`       | Pass `label`, `groups` with key, label and labeled options, and a `selection` keyed by group. Apply the key and value from `select`.                                                                                                                                                |
 
 For a shareable detail panel, set `address` to a query key and a public value for the item. Opening adds a history entry. Closing goes back to the previous list when opened there, or removes the query value when opened from a direct link. For a panel without an address, bind `v-model:open` if you need to close it from app code.
 
@@ -391,13 +391,15 @@ One ghost icon button that opens a dropdown menu with a radio item for light, da
 | `systemLabel` | `string`  | Name of the choice that follows the system                   |
 | `inline`      | `boolean` | Show all three choices as a group. Defaults to `false`.      |
 
+In the `#appearance` slot of `CustomAccountPage` the switch always shows the group and adds the tile of its row.
+
 ```vue
 <CustomThemeSwitch label="Theme" light-label="Light" dark-label="Dark" system-label="System" />
 ```
 
 ### CustomLanguageSwitch
 
-A ghost icon button that shows only the flag of the active language, never its name or its code, and opens a dropdown menu with one radio item per language. Each item shows the flag and the name of the language. It reports the chosen code and does not navigate. The app changes its route or its locale itself.
+A ghost icon button that shows only the flag of the active language, never its name or its code, and opens a dropdown menu with one radio item per language. Each item shows the flag and the name of the language. It reports the chosen code and does not navigate. The app changes its route or its locale itself. In the `#appearance` slot of `CustomAccountPage` it looks like a select and adds the tile of its row.
 
 | Prop      | Type                               | Default  | Description                                                               |
 | --------- | ---------------------------------- | -------- | ------------------------------------------------------------------------- |

@@ -1,14 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import {
-  ChevronRight,
-  Download,
-  Fingerprint,
-  KeyRound,
-  Link2,
-  ShieldCheck,
-  Trash2,
-} from '@lucide/vue'
+import { ChevronRight, CircleCheck, Download, Fingerprint, KeyRound, Mail, X } from '@lucide/vue'
 import type { AccountPanel, AccountPanelLabel } from '#ui/account-page'
 
 const props = withDefaults(
@@ -49,10 +41,10 @@ const sections = [
   {
     id: 'signIn',
     items: [
-      { id: 'passkeys', icon: Fingerprint },
-      { id: 'password', icon: KeyRound },
-      { id: 'second-factor', icon: ShieldCheck },
-      { id: 'linked-sign-ins', icon: Link2 },
+      { id: 'passkeys', icon: Fingerprint, tone: 'green' },
+      { id: 'password', icon: KeyRound, tone: 'blue' },
+      { id: 'second-factor', icon: CircleCheck, tone: 'teal' },
+      { id: 'linked-sign-ins', icon: Mail, tone: 'pink' },
     ],
   },
   { id: 'devices', items: [] },
@@ -60,9 +52,9 @@ const sections = [
   {
     id: 'data',
     items: [
-      { id: 'api-keys', icon: KeyRound },
-      { id: 'export', icon: Download },
-      { id: 'delete', icon: Trash2 },
+      { id: 'api-keys', icon: KeyRound, tone: 'blue' },
+      { id: 'export', icon: Download, tone: 'teal' },
+      { id: 'delete', icon: X, tone: 'red' },
     ],
   },
 ] as const
@@ -84,8 +76,10 @@ const visibleSections = () =>
   <div data-ui-account-page>
     <CustomPageFrame kind="settings">
       <template #header>
-        <h1 tabindex="-1" class="text-2xl font-semibold">{{ labels.title }}</h1>
-        <p v-if="labels.description" class="mt-1 text-muted-foreground">{{ labels.description }}</p>
+        <h1 tabindex="-1" class="text-xl font-semibold">{{ labels.title }}</h1>
+        <p v-if="labels.description" class="text-sm text-muted-foreground">
+          {{ labels.description }}
+        </p>
       </template>
       <div v-if="loading" role="status">
         <span class="sr-only">{{ labels.loading }}</span>
@@ -101,14 +95,14 @@ const visibleSections = () =>
         >
       </div>
       <div v-else class="space-y-4">
-        <UiCard v-if="profile" class="py-4">
-          <UiCardContent class="flex flex-wrap items-center gap-4">
+        <UiCard v-if="profile" class="py-4.5">
+          <UiCardContent class="flex flex-wrap items-center gap-4.5 px-4.5">
             <CustomAvatar
               :account-id="profile.id"
               :identity="profile.name || profile.email || ''"
               :picture-url="profile.pictureUrl"
               decorative
-              class="size-16 text-xl"
+              class="size-17 text-[1.625rem] font-bold"
             />
             <div class="min-w-0 flex-1">
               <p v-if="profile.name" class="text-lg font-semibold">{{ profile.name }}</p>
@@ -127,7 +121,7 @@ const visibleSections = () =>
               <template #trigger>
                 <UiButton
                   variant="outline"
-                  class="h-auto min-h-11 whitespace-normal max-sm:w-full"
+                  class="h-auto min-h-11 whitespace-normal max-sm:w-full md:min-h-9"
                   >{{ panels.profile.label }}</UiButton
                 >
               </template>
@@ -146,28 +140,27 @@ const visibleSections = () =>
             v-for="section in visibleSections()"
             :key="section.id"
             :title="labels[section.id]"
+            class="gap-0.5 py-4.5 *:px-4.5 [&_h2]:text-[0.9375rem]/5.5 **:data-[slot=card-action]:-my-[0.6875rem] [&_[data-slot=card-action]_button]:px-0 [&_[data-slot=card-action]_button]:text-[0.8125rem] [&_[data-slot=card-action]_button]:font-normal"
           >
             <template v-if="section.id === 'devices' && $slots['devices-action']" #action>
               <slot name="devices-action" />
             </template>
-            <slot
-              v-if="section.id === 'devices' || section.id === 'appearance'"
-              :name="section.id"
-            />
+            <slot v-if="section.id === 'devices'" name="devices" />
+            <CustomAccountAppearance v-else-if="section.id === 'appearance'"
+              ><slot name="appearance"
+            /></CustomAccountAppearance>
             <ul v-else class="divide-y">
               <li v-for="item in section.items" :key="item.id">
                 <CustomSettingsRow
                   v-if="item.id === 'second-factor' && secondFactorEnabled !== undefined"
-                  class="py-2"
+                  class="py-2.5"
                 >
                   <div class="flex items-center gap-3">
-                    <span
-                      class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
-                    >
-                      <ShieldCheck class="size-4" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p class="text-sm font-medium">{{ item.label }}</p>
+                    <CustomMark :color-key="item.id" :tone="item.tone" soft class="size-9!"
+                      ><component :is="item.icon" class="size-4.5"
+                    /></CustomMark>
+                    <div class="min-w-0">
+                      <p class="text-[0.9375rem]/5.5 font-semibold">{{ item.label }}</p>
                       <p v-if="item.summary" class="text-sm text-muted-foreground">
                         {{ item.summary }}
                       </p>
@@ -181,7 +174,12 @@ const visibleSections = () =>
                       :address="{ key: 'panel', value: item.id }"
                     >
                       <template #trigger>
-                        <UiSwitch :model-value="secondFactorEnabled" :aria-label="item.label" />
+                        <!-- The trigger replaces data-state, so the track takes its color from aria-checked. -->
+                        <UiSwitch
+                          :model-value="secondFactorEnabled"
+                          :aria-label="item.label"
+                          class="h-5.5 w-9.5 bg-input px-0.5 aria-checked:bg-primary [&>[data-state=checked]]:translate-x-4"
+                        />
                       </template>
                       <template #default="{ close }">
                         <div data-ui-account-panel><slot :name="item.id" :close="close" /></div>
@@ -199,19 +197,15 @@ const visibleSections = () =>
                   <template #trigger>
                     <UiButton
                       variant="ghost"
-                      class="h-auto min-h-11 w-full justify-start gap-3 px-1 py-2 text-left whitespace-normal"
+                      class="-mx-2 h-auto min-h-11 w-[calc(100%+1rem)] justify-start gap-3 px-2! py-2.5 text-left whitespace-normal"
                     >
-                      <span
-                        class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
-                      >
-                        <component :is="item.icon" aria-hidden="true" />
-                      </span>
+                      <CustomMark :color-key="item.id" :tone="item.tone" soft class="size-9!"
+                        ><component :is="item.icon" class="size-4.5"
+                      /></CustomMark>
                       <span class="min-w-0 flex-1 wrap-anywhere">
-                        <span
-                          class="block font-medium"
-                          :class="{ 'text-destructive': item.id === 'delete' }"
-                          >{{ item.label }}</span
-                        >
+                        <span class="block text-[0.9375rem]/5.5 font-semibold">{{
+                          item.label
+                        }}</span>
                         <span
                           v-if="item.summary"
                           class="block text-sm font-normal text-muted-foreground"

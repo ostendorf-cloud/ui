@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { Monitor, Moon, Sun } from '@lucide/vue'
+import { accountAppearance } from '#ui/settings/panel'
 
 // Light, dark or system as one icon button with a menu. The choice is kept by @nuxtjs/color-mode and
 // stored at once by the plugin color-mode-storage, which removes the entry for system. The button
@@ -9,6 +10,8 @@ import { Monitor, Moon, Sun } from '@lucide/vue'
 // stored choice before the first paint, so the icon is right at once and the server and the client
 // render the same DOM. System is never shown as the resolved light or dark.
 // The component holds no text: every label comes from the caller.
+// In the appearance card of the account page it adds the tile of its row and is always inline.
+defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   /** The accessible name and the title of the button, for example "Theme". */
   label: string
@@ -22,6 +25,7 @@ const props = defineProps<{
   systemLabel: string
 }>()
 
+const inAccount = inject(accountAppearance, false)
 const colorMode = useColorMode()
 
 const options = computed(() => [
@@ -32,10 +36,14 @@ const options = computed(() => [
 </script>
 
 <template>
+  <CustomMark v-if="inAccount" color-key="appearance" tone="amber" soft class="size-9!"
+    ><Moon class="size-4.5"
+  /></CustomMark>
   <UiToggleGroup
-    v-if="inline"
+    v-if="inline || inAccount"
+    v-bind="$attrs"
     type="single"
-    variant="outline"
+    class="rounded-lg border"
     :aria-label="label"
     data-ui-account-part="appearance"
     :model-value="colorMode.preference"
@@ -49,12 +57,12 @@ const options = computed(() => [
       v-for="option in options"
       :key="option.value"
       :value="option.value"
-      class="min-h-11 px-2"
+      class="h-11 px-3.5 font-normal data-[state=on]:font-semibold md:h-8.5"
     >
       {{ option.label }}
     </UiToggleGroupItem>
   </UiToggleGroup>
-  <UiDropdownMenu v-else>
+  <UiDropdownMenu v-else v-bind="$attrs">
     <UiDropdownMenuTrigger as-child>
       <UiButton
         data-ui-account-part="appearance"
