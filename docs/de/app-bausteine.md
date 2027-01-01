@@ -13,6 +13,10 @@ Die [Beispielseite](../../.playground/app/pages/app-parts.vue) zeigt die Baustei
 | `CustomDetailPanel`                     | Öffnet Details am rechten Rand und füllt auf dem Handy den Bildschirm. Für einen teilbaren Link übergib einen öffentlichen Wert als Abfrageparameter.                          |
 | `CustomListMenu`                        | Zeigt Optionen zum Gruppieren und Sortieren in einem Menü.                                                                                                                     |
 
+## Einstellungsgruppen
+
+In `CustomSettingsPage` markiert eine farbige Linie die aktuelle Gruppe. Sie ist am Link als `aria-current="page"` ausgezeichnet. Mit der Tabulatortaste wechselst du zwischen den Links. Mit der Eingabetaste öffnest du die Gruppe. Bei Platzmangel lässt sich die Zeile seitlich scrollen.
+
 ## KI-Einstellungen
 
 Übergib in `presentation` einen Satz zur Aufgabe der KI, verständliche Modellnamen und Verarbeitungsorte. Beschreibe in drei kurzen Listen, welche Daten die App sendet, vorher ersetzt oder nie sendet. Verlinke die ausführliche Beschreibung der App.

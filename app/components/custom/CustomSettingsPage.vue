@@ -135,22 +135,17 @@ onMounted(() => {
         <p v-if="description" class="mt-1 text-sm text-muted-foreground">{{ description }}</p>
       </template>
       <template v-if="showNavigation" #aside>
-        <nav data-layout-settings-tabs :aria-label="labels.navigation" class="border-b pb-2">
-          <ul class="flex gap-1 overflow-x-auto p-1">
+        <nav data-layout-settings-tabs :aria-label="labels.navigation" class="border-b">
+          <ul class="-mb-px flex gap-6.5 overflow-x-auto">
             <li v-for="group in groups" :key="group.id" class="shrink-0">
               <NuxtLink v-slot="{ href, navigate }" custom :to="settingsLink(route, group.id)">
-                <UiButton
-                  as-child
-                  :variant="active === group.id ? 'secondary' : 'ghost'"
-                  class="h-auto min-h-11 whitespace-nowrap sm:min-h-9"
+                <a
+                  :href="href ?? undefined"
+                  :aria-current="active === group.id ? 'page' : undefined"
+                  class="relative flex min-h-11 items-center px-0.5 text-sm font-medium whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:text-foreground aria-[current=page]:after:pointer-events-none aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:bottom-0 aria-[current=page]:after:border-b-2 aria-[current=page]:after:border-primary sm:min-h-9"
+                  @click="navigate"
+                  >{{ group.label }}</a
                 >
-                  <a
-                    :href="href ?? undefined"
-                    :aria-current="active === group.id ? 'page' : undefined"
-                    @click="navigate"
-                    >{{ group.label }}</a
-                  >
-                </UiButton>
               </NuxtLink>
             </li>
           </ul>

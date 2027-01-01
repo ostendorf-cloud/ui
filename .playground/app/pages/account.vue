@@ -19,6 +19,10 @@ definePageMeta({
   },
 })
 const route = useRoute()
+const menuDescriptions = {
+  accountDescription: 'Profile, sign-in, devices, data',
+  settingsDescription: 'AI, notifications, app options',
+}
 const sparse = computed(() => route.query.capabilities === 'profile')
 const locale = ref('en-US')
 const locales = [
@@ -195,6 +199,7 @@ useHead({ title: 'Your account', htmlAttrs: { lang: locale } })
             accountTo: accountPath,
             settingsTo: { path: settingsPath, query: { demo: 'account' } },
             label: 'Your account',
+            ...(route.query.menu === 'descriptions' ? menuDescriptions : {}),
           }"
           :labels="menuLabels"
           @sign-out="state.signOut()"

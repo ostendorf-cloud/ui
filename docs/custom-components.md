@@ -649,7 +649,7 @@ Only supply available cards. Empty groups disappear. General (`general`) starts 
 
 Use one named slot per card. A visible fragment wins over a single valid `tab` query value, followed by the first available group. The page leaves the URL intact as availability changes. `settingsLink(route, groupId, cardId?)` keeps the path and other query values and clears the fragment without a card. A fragment inside a card does not select its group, so add `tab` to such a link. See the [app example](using-in-an-app.md#settings-page).
 
-The group links sit above the cards. The row scrolls horizontally when the links exceed its width.
+The group links sit above the cards. An accent underline marks the current group, which the link exposes with `aria-current="page"`. Use Tab to move between links and Enter to open a group. The row scrolls horizontally when the links exceed its width.
 
 ### Settings cards
 
@@ -669,6 +669,8 @@ Notifications, deletion and each export action accept a boolean `pending` and tr
 ## User menu and sign-in
 
 `CustomUserMenu` takes the active locale through `v-model`, the list of locales, `account-id`, `name`, an optional `picture-url`, `labels` of type `UserMenuLabels` and an optional `settings-to`. Its default slot holds extra menu items. Handle `sign-out` in the app. Use the default inside a sidebar provider or choose `variant="button"` for an avatar trigger. Inside `CustomSettingsPage`, `CustomAccounts` starts with its heading and fills the card. Use Appearance for language and the app’s user menu for sign-out. Outside settings, pass an empty list of locales when the app’s menu handles language.
+
+Pass `account-navigation` with `accountTo`, `settingsTo` and the translated account `label` to show separate links for Your account and Settings. Set `accountDescription` and `settingsDescription` on that object to add translated text below the corresponding links, for example “Profile, sign-in, devices, data” and “AI, notifications, app options”. Both are optional strings. If you omit a description, its link has one line.
 
 `CustomLanguageOptions` and `CustomThemeOptions` are the radio groups used by both the menu and the switches. Language takes the same model and locales as the menu. Theme takes light, dark and system labels. Set `show-name` on either switch to display the active choice as in settings.
 
