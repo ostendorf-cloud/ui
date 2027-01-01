@@ -18,7 +18,10 @@ provide(accountAppearance, true)
 .account-appearance :deep([data-layout-settings-row]:has([data-layout-mark])),
 .account-appearance
   :deep(
-    :has(> :is([data-layout-mark], [data-account-language])):not([data-layout-settings-row] *)
+    :has(> :is([data-layout-mark], [data-account-language])):not(
+      [data-layout-settings-row] *,
+      [data-account-language]
+    )
   ) {
   display: flex;
   flex-wrap: wrap;

@@ -4,7 +4,40 @@ import { checkAccountPlacement } from './layout.mjs'
 import { waitForScripts } from './playground.ts'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { compileStyle, parse } from 'vue/compiler-sfc'
 import axe from 'axe-core'
+
+const appearanceFile = 'app/components/custom/CustomAccountAppearance.vue'
+const appearanceStyle = parse(
+  readFileSync(new URL('../' + appearanceFile, import.meta.url), 'utf8'),
+).descriptor.styles[0]!.content
+
+// The minifier wraps selector lists in :is() for older browsers, which raises their specificity.
+// Apps in development get the styles as written, so the rows must not depend on the built form.
+async function useUnminifiedAppearance(page: Page) {
+  const id = await page.locator('.account-appearance').evaluate((element) => {
+    const scope = element.getAttributeNames().find((name) => name.startsWith('data-v-'))!
+    const remove = (parent: CSSStyleSheet | CSSGroupingRule) => {
+      for (let index = parent.cssRules.length - 1; index >= 0; index--) {
+        const rule = parent.cssRules[index]!
+        if (rule instanceof CSSStyleRule && rule.selectorText.includes(scope))
+          parent.deleteRule(index)
+        else if (rule instanceof CSSGroupingRule) remove(rule)
+      }
+    }
+    for (const sheet of document.styleSheets) remove(sheet)
+    return scope
+  })
+  const { code, errors } = compileStyle({
+    source: appearanceStyle,
+    filename: appearanceFile,
+    id,
+    scoped: true,
+  })
+  expect(errors).toEqual([])
+  await page.addStyleTag({ content: code })
+}
 
 export async function checkAccountPage(page: Page, origin: string) {
   const size = page.viewportSize()!
@@ -84,6 +117,21 @@ export async function checkAccountPage(page: Page, origin: string) {
     await page.setViewportSize(size)
   }
   await expect(secondFactor).not.toBeChecked()
+
+  for (const query of ['', '?appearance=tiles', '?appearance=wrapped-switch']) {
+    await open(account + query)
+    await expect(tiles).toHaveCount(2)
+    await useUnminifiedAppearance(page)
+    await expect(appearanceCard.locator('[data-account-language]')).toHaveCSS('display', 'contents')
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const lefts = await tiles.evaluateAll((marks) =>
+        marks.map((mark) => mark.getBoundingClientRect().left),
+      )
+      expect(lefts).toEqual([lefts[0], lefts[0]])
+    }
+  }
+  await page.setViewportSize(size)
 
   for (const variant of ['wrapped-switch', 'missing-divider']) {
     await open(account + '?appearance=' + variant)
