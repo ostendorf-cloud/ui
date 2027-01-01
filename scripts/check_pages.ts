@@ -3,6 +3,7 @@ import {
   checkAccountManagement,
   checkSettingsAccountManagement,
 } from '../tests/account-management.ts'
+import { checkScriptPrefetch } from '../tests/playground.ts'
 import { checkUserMenu } from './check_user_menu.ts'
 import { checkAccountPage } from './check_account_page.ts'
 import { checkCustomPageFrames, checkPageFrames } from './check_page_frames.ts'
@@ -211,6 +212,9 @@ async function checkPagination(page: Page) {
 const problems: string[] = []
 const browser = await chromium.launch()
 try {
+  const prefetchPage = await browser.newPage()
+  await checkScriptPrefetch(prefetchPage)
+  await prefetchPage.close()
   for (const path of paths) {
     const report = (problem: string) => problems.push(`${path}: ${problem}`)
     const context = await browser.newContext({ hasTouch: path === '/custom', timezoneId: 'UTC' })
