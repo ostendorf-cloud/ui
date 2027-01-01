@@ -26,6 +26,13 @@ const enabled = computed(() => (props.cloudflare ? [props.cloudflare] : []))
           Cloudflare verarbeitet diese Daten, um die Website auszuliefern und vor Angriffen zu
           schützen. Dabei können Daten in die USA gelangen.
         </p>
+        <!-- legal-change: cloudflare-contract -->
+        <p>
+          Anbieter ist die Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA. Mit
+          Cloudflare besteht ein Vertrag über Auftragsverarbeitung. Cloudflare ist nach dem EU-US
+          Data Privacy Framework zertifiziert. Ergänzend gelten die Standardvertragsklauseln der
+          EU-Kommission.
+        </p>
         <p>
           Dies erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Wir haben ein berechtigtes
           Interesse an der zuverlässigen Auslieferung und am Schutz unserer Website.
@@ -48,6 +55,13 @@ const enabled = computed(() => (props.cloudflare ? [props.cloudflare] : []))
         <p>
           Cloudflare processes this data to deliver the website and to protect it against attacks.
           Data can reach the USA in the process.
+        </p>
+        <!-- legal-change: cloudflare-contract -->
+        <p>
+          The provider is Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA. A
+          data processing agreement is in place with Cloudflare. Cloudflare is certified under the
+          EU-US Data Privacy Framework. In addition, the standard contractual clauses of the
+          European Commission apply.
         </p>
         <p>
           This is carried out on the basis of Art. 6(1)(f) GDPR. We have a legitimate interest in

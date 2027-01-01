@@ -98,7 +98,11 @@ class LegalText(unittest.TestCase):
         expected = {
             "LegalHosting": ["hosting-rented"],
             "LegalServerLogs": ["logs-rented"],
-            "LegalCloudflare": ["cloudflare-proxy", "cloudflare-private-network"],
+            "LegalCloudflare": [
+                "cloudflare-proxy",
+                "cloudflare-contract",
+                "cloudflare-private-network",
+            ],
             "LegalCopies": ["copies-at-hetzner"],
             "LegalEncryption": ["tls-in-transit", "tls-cloudflare", "tls-private-network"],
             "LegalContact": ["contact-recipients", "mail-rented-server"],
@@ -110,6 +114,34 @@ class LegalText(unittest.TestCase):
                 path = ROOT / "app/components/legal" / f"{component}.vue"
                 for part in parts(path.read_text(encoding="utf-8")):
                     self.assertEqual(CHANGE.findall(part), changes)
+
+    def test_cloudflare_names_provider_contract_and_transfer_basis(self) -> None:
+        path = ROOT / "app/components/legal/LegalCloudflare.vue"
+        german, english = parts(path.read_text(encoding="utf-8"))
+        expected = [
+            (
+                german,
+                "Dabei können Daten in die USA gelangen.",
+                "Anbieter ist die Cloudflare, Inc., 101 Townsend Street, San Francisco, "
+                "CA 94107, USA. Mit Cloudflare besteht ein Vertrag über Auftragsverarbeitung. "
+                "Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert. "
+                "Ergänzend gelten die Standardvertragsklauseln der EU-Kommission.",
+            ),
+            (
+                english,
+                "Data can reach the USA in the process.",
+                "The provider is Cloudflare, Inc., 101 Townsend Street, San Francisco, "
+                "CA 94107, USA. A data processing agreement is in place with Cloudflare. "
+                "Cloudflare is certified under the EU-US Data Privacy Framework. "
+                "In addition, the standard contractual clauses of the European Commission apply.",
+            ),
+        ]
+        for part, before, text in expected:
+            with self.subTest(text=before):
+                self.assertIn(
+                    f"{before} </p> <!-- legal-change: cloudflare-contract --> <p> {text} </p>",
+                    " ".join(part.split()),
+                )
 
     def test_the_changed_storage_key_is_marked(self):
         text = (ROOT / "app/components/legal/LegalLocalStorage.vue").read_text(encoding="utf-8")
