@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, type Page } from '@playwright/test'
+import { waitForScripts } from './playground.ts'
 export async function checkUserMenu(page: Page) {
   const size = page.viewportSize()!
   await page.setViewportSize({ width: 390, height: 800 })
@@ -43,6 +44,7 @@ export async function checkUserMenu(page: Page) {
   for (const theme of ['dark', 'light']) {
     if (theme === 'light') {
       await page.evaluate(() => localStorage.removeItem('ui-color-mode'))
+      await waitForScripts(page, 20_000)
       await page.reload({ waitUntil: 'networkidle' })
     }
     const choices = demo.locator('button:enabled').filter({ hasText: 'Continue with' })

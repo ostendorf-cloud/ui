@@ -3,8 +3,7 @@ import {
   checkAccountManagement,
   checkSettingsAccountManagement,
 } from '../tests/account-management.ts'
-import { checkScriptPrefetch } from '../tests/playground.ts'
-import { checkUserMenu } from './check_user_menu.ts'
+import { checkScriptPrefetch, checkUserMenuWithPendingPrefetch } from '../tests/playground.ts'
 import { checkAccountPage } from './check_account_page.ts'
 import { checkCustomPageFrames, checkPageFrames } from './check_page_frames.ts'
 import { checkSettings } from './check_settings.ts'
@@ -288,7 +287,7 @@ try {
       }
       if (path === '/custom') {
         await checkCustomPageFrames(page)
-        await checkUserMenu(page)
+        await checkUserMenuWithPendingPrefetch(page)
         await checkPagination(page)
         await checkVersions(page)
         await checkAiSettings(page)
