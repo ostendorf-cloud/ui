@@ -19,4 +19,5 @@
 - Put `LegalModelProvider` inside the model section. Omit `shared-model` for the default recipient wording.
 - If users can choose a personal model, pass `shared-model` to name only the shared model’s provider.
 - Keep both country markers for either wording. Deploy one country for both languages or a country per language.
+- Run [ui-site-check](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#check-the-legal-pages-of-a-built-site) on the built site in CI.
 - Respect reserved `Legal*` rights. Set `imprint_url` and `privacy_url` for other operators.

@@ -4,6 +4,8 @@
 // Chromium: header, footer, start page, imprint and privacy page. Each case is a deployment with other
 // settings. It fails on a console error, a policy violation, a page error or a failed request, and so
 // on a hydration mismatch: static-server removes elements, and Vue has to expect exactly that.
+// The names, links and settings belong to .playground-site. What holds for every site is in
+// scripts/site, which the package ships as ui-site-check.
 //
 // Usage: node scripts/check_site.ts [directory]
 import { spawn } from 'node:child_process'
@@ -13,6 +15,7 @@ import { resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { chromium, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import { localeKey } from '../app/locale.ts'
+import { legalTexts } from './site/check.mjs'
 
 const root = resolve(process.argv[2] ?? '.playground-site/.output/public')
 const manifest = resolve('.playground-site/static-server.yaml')
@@ -649,12 +652,7 @@ async function run(browser: Browser, test: Case, problems: string[]): Promise<vo
     }
     const notice = main.locator('#consumer-dispute-resolution')
     if (kind === 'imprint') {
-      const heading = german
-        ? 'Verbraucherstreitbeilegung/Universalschlichtungsstelle'
-        : 'Consumer dispute resolution'
-      const paragraph = german
-        ? 'Wir sind weder verpflichtet noch bereit, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.'
-        : 'We are neither obliged nor willing to take part in dispute resolution proceedings before a consumer arbitration board.'
+      const { heading, paragraph } = legalTexts(language)
       expect((await notice.count()) === 1, `${where}: expected one dispute resolution notice`)
       expect(
         (await notice.getByRole('heading').innerText()) === heading,
