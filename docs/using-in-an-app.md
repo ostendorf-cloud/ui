@@ -488,6 +488,36 @@ headings, code blocks, pictures and internal links. The command exits with
 `0` on success, `1` for findings or a read error and `2` for incorrect arguments.
 Run `pnpm exec ui-i18n-check --help` for the command syntax.
 
+## Check the legal pages of a built site
+
+[Deutsch](de/impressum.md#prüfung-in-der-ci)
+
+`ui-site-check` reads the prerendered HTML of a site. Run it in CI after `nuxt generate`, with the directory of the built site as its only argument:
+
+```sh
+pnpm exec nuxt generate
+pnpm exec ui-site-check .output/public
+```
+
+In a GitHub Actions job that installs the packages:
+
+```yaml
+- run: pnpm exec nuxt generate
+- run: pnpm exec ui-site-check .output/public
+```
+
+The command needs no browser and no running server. Check the build output before static-server fills in the operator. The command finds the languages by their folders, such as `de-DE` and `en-US`, and names them when it passes. A folder with a short name such as `de` counts when the `lang` attribute of its start page matches.
+
+Every language needs `imprint/index.html` and `privacy/index.html`, built with `CustomLegalPage`:
+
+| Page    | What the command checks                                                                                                                                               |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Both    | The page has a `main` element, a level 1 heading and the sentence on the binding German version. Its text holds no `undefined` or `null`                              |
+| Imprint | The note on consumer dispute resolution appears once, directly below the contact details, with the exact heading and text of the language and without a link          |
+| Privacy | The sections of `LegalController`, `LegalRights` and `LegalEncryption` appear once, the controller has an email address, and the note on dispute resolution is absent |
+
+German folders need the German text, all others the English text. The command cannot check a single page app, because its HTML holds no page text. It exits with `0` on success, `1` for findings or a read error and `2` for incorrect arguments.
+
 ## Shared parts of a site
 
 The layer has parts that every site needs. Each one is optional: a site or an app switches it on by using it, and an update changes nothing for an app that uses none.
