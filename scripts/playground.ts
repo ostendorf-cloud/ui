@@ -51,7 +51,7 @@ export async function waitForScripts(page: Page) {
       const cutoff = Date.now() - 500
       if (mounted > cutoff) return false
       return (await page.requests()).every((request) => {
-        if (request.resourceType() !== 'script') return true
+        if (request.resourceType() !== 'script' || request.failure()) return true
         const { startTime, responseEnd } = request.timing()
         return responseEnd >= 0 && startTime + responseEnd <= cutoff
       })

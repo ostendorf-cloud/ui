@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, type Page } from '@playwright/test'
 import { checkAccountPlacement } from './layout.mjs'
+import { waitForScripts } from './playground.ts'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import axe from 'axe-core'
@@ -8,6 +9,10 @@ import axe from 'axe-core'
 export async function checkAccountPage(page: Page, origin: string) {
   const size = page.viewportSize()!
   const account = origin + '/account'
+  const open = async (url: string) => {
+    await waitForScripts(page)
+    await page.goto(url)
+  }
   const edit = page.getByRole('button', { name: 'Edit profile' })
   const panel = page.getByRole('dialog', { name: 'Edit profile' })
   await expect(edit).toBeVisible()
@@ -43,12 +48,12 @@ export async function checkAccountPage(page: Page, origin: string) {
   await themeChoices.getByText('System', { exact: true }).press('Enter')
   await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'system')
 
-  await page.goto(origin + '/profile?panel=profile&keep=1#heading')
+  await open(origin + '/profile?panel=profile&keep=1#heading')
   await expect(page).toHaveURL(account + '?panel=profile&keep=1#heading')
   await expect(panel).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(account + '?keep=1#heading')
-  await page.goto(account + '?devices=demo')
+  await open(account + '?devices=demo')
 
   const devices = page.getByRole('heading', { name: 'Signed-in devices' })
   const others = page.getByRole('button', { name: 'Sign out all other devices' })
@@ -75,7 +80,7 @@ export async function checkAccountPage(page: Page, origin: string) {
   await expect(page.getByText('POST sessions/logout-all', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Logout completions 0')).toBeAttached()
 
-  await page.goto(account + '?devices=retry')
+  await open(account + '?devices=retry')
   await expect(page.getByText('Current session')).toBeVisible()
   const cookie = await page.evaluate(() => document.cookie)
   await others.press('Enter')
@@ -102,7 +107,7 @@ export async function checkAccountPage(page: Page, origin: string) {
   await expect(page.getByText('POST sessions/logout-all', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Logout completions 0')).toBeAttached()
 
-  await page.goto(account + '?capabilities=profile&panel=api-keys')
+  await open(account + '?capabilities=profile&panel=api-keys')
   await expect(edit).toBeVisible()
   for (const name of ['Sign-in', 'Signed-in devices', 'Language and appearance', 'Access and data'])
     await expect(page.getByRole('heading', { name, exact: true })).toHaveCount(0)
@@ -112,7 +117,7 @@ export async function checkAccountPage(page: Page, origin: string) {
   await expect(panel).toBeVisible()
   await expect(send).toHaveCount(0)
 
-  await page.goto(account + '?mail=rejected')
+  await open(account + '?mail=rejected')
   await edit.click()
   await send.click()
   const status = panel.getByRole('status')
@@ -126,7 +131,7 @@ export async function checkAccountPage(page: Page, origin: string) {
   await page.keyboard.press('Escape')
   await expect(page.getByRole('main').getByText('Ada Demo', { exact: true })).toBeVisible()
 
-  await page.goto(account + '?capabilities=example')
+  await open(account + '?capabilities=example')
   await expect(others).toHaveCount(0)
   const appearance = page.getByRole('heading', { name: 'Language and appearance' })
   await expect(devices).toBeVisible()
@@ -219,7 +224,7 @@ export async function checkAccountPage(page: Page, origin: string) {
   )
 
   const menu = page.getByRole('button', { name: 'Ada Example' })
-  await page.goto(account + '?menu=descriptions')
+  await open(account + '?menu=descriptions')
   await menu.press('Enter')
   const accountItem = page.getByRole('menuitem', { name: 'Your account', exact: true })
   const settingsItem = page.getByRole('menuitem', { name: 'Settings', exact: true })
@@ -231,7 +236,7 @@ export async function checkAccountPage(page: Page, origin: string) {
   await page.keyboard.press('Escape')
   await expect(menu).toBeFocused()
 
-  await page.goto(account)
+  await open(account)
   await menu.press('Enter')
   await expect(page.getByRole('menuitem')).toHaveText(['Your account', 'Settings', 'Sign out'])
   await page.getByRole('menuitem', { name: 'Settings' }).click()
@@ -287,7 +292,7 @@ export async function checkAccountPage(page: Page, origin: string) {
         await expect(page.getByRole(view === 'desktop' ? 'menu' : 'dialog')).toHaveCount(0)
 
         await page.setViewportSize({ width: view === 'phone' ? 320 : width, height: 1000 })
-        await page.goto(account + '?devices=demo')
+        await open(account + '?devices=demo')
         await expect(page.getByText('Current session')).toBeVisible()
         await expect(others).toBeVisible()
         await others.press('Shift+Tab')
@@ -302,7 +307,7 @@ export async function checkAccountPage(page: Page, origin: string) {
             path: join(screenshots, `account-devices-${view}-${colorScheme}.png`),
           })
         await page.setViewportSize({ width, height: 1000 })
-        await page.goto(account)
+        await open(account)
         await expect(edit).toBeVisible()
       }
     }
