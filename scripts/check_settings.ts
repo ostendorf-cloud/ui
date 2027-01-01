@@ -79,7 +79,9 @@ export async function checkSettings(page: Page, origin: string) {
   await expect(links.nth(1)).toHaveCSS('outline-style', 'solid')
   await page.keyboard.press('Enter')
   await expect(current).toHaveText('Workspace')
-  await expect(current).toHaveCSS('border-bottom-width', '2px')
+  expect(
+    await current.evaluate((link) => getComputedStyle(link, '::after').borderBottomWidth),
+  ).toBe('2px')
   await expect(links.nth(1)).toBeFocused()
   expect(new URL(page.url()).hash).toBe('')
   await reason.evaluate((el) => (el as HTMLElement).focus())

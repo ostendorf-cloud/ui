@@ -142,7 +142,7 @@ onMounted(() => {
                 <a
                   :href="href ?? undefined"
                   :aria-current="active === group.id ? 'page' : undefined"
-                  class="flex min-h-11 items-center border-b-2 border-transparent px-0.5 text-sm font-medium whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:border-primary aria-[current=page]:text-foreground sm:min-h-9"
+                  class="relative flex min-h-11 items-center px-0.5 text-sm font-medium whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:text-foreground aria-[current=page]:after:pointer-events-none aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:bottom-0 aria-[current=page]:after:border-b-2 aria-[current=page]:after:border-primary sm:min-h-9"
                   @click="navigate"
                   >{{ group.label }}</a
                 >
