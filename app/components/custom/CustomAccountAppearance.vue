@@ -12,8 +12,14 @@ provide(accountAppearance, true)
 </template>
 
 <style scoped>
+.account-appearance > :deep([data-layout-settings-row] + [data-layout-settings-row]) {
+  border-top: 1px solid var(--border);
+}
 .account-appearance :deep([data-layout-settings-row]:has([data-layout-mark])),
-.account-appearance :deep(:has(> [data-layout-mark]):not([data-layout-settings-row] > *)) {
+.account-appearance
+  :deep(
+    :has(> :is([data-layout-mark], [data-account-language])):not([data-layout-settings-row] *)
+  ) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -25,8 +31,14 @@ provide(accountAppearance, true)
   line-height: 1.375rem;
   overflow-wrap: break-word;
 }
-.account-appearance :deep([data-layout-settings-row] > :has(> [data-layout-mark])) {
+.account-appearance :deep([data-layout-settings-row] > :has([data-layout-mark])),
+.account-appearance :deep([data-layout-settings-row] :has(> [data-account-language])),
+.account-appearance :deep([data-account-language]) {
   display: contents;
+}
+/* Some apps add a select arrow to each direct child of their control wrapper. */
+.account-appearance :deep([data-account-language]::after) {
+  content: none;
 }
 .account-appearance :deep([data-layout-mark]) {
   order: -1;
@@ -34,7 +46,7 @@ provide(accountAppearance, true)
 /* The label takes the free space and wraps its words before the control moves below it. */
 .account-appearance :deep([data-layout-label]),
 .account-appearance :deep([data-layout-mark] ~ div),
-.account-appearance :deep(div:has(~ [data-layout-mark])) {
+.account-appearance :deep(div:has(~ :is([data-layout-mark], [data-account-language]))) {
   flex: 1 1 0;
   min-width: min-content;
   overflow-wrap: inherit;

@@ -85,6 +85,54 @@ export async function checkAccountPage(page: Page, origin: string) {
   }
   await expect(secondFactor).not.toBeChecked()
 
+  for (const variant of ['wrapped-switch', 'missing-divider']) {
+    await open(account + '?appearance=' + variant)
+    const language = appearanceCard.getByRole('button', { name: 'Language' })
+    const rows = appearanceCard.locator('[data-layout-settings-row]')
+    await expect(rows).toHaveCount(2)
+    await expect(tiles).toHaveCount(2)
+    const divider = await rows.evaluateAll(([first, second]) => [
+      parseFloat(getComputedStyle(first!).borderBottomWidth),
+      parseFloat(getComputedStyle(second!).borderTopWidth),
+    ])
+    expect(divider).toEqual(variant === 'wrapped-switch' ? [1, 0] : [0, 1])
+    await expect(language.locator('svg')).toHaveCount(1)
+    expect(await language.evaluate((button) => getComputedStyle(button, '::after').content)).toBe(
+      'none',
+    )
+    await expect(tiles.first()).toHaveCSS('border-top-width', '0px')
+    expect(await tiles.first().evaluate((tile) => getComputedStyle(tile, '::after').content)).toBe(
+      'none',
+    )
+    const colors = await tiles.first().evaluate((tile) => {
+      const probe = document.createElement('span')
+      probe.style.backgroundColor = 'var(--mark-amber-soft)'
+      document.body.append(probe)
+      const colors = [tile, probe].map((element) => getComputedStyle(element).backgroundColor)
+      probe.remove()
+      return colors
+    })
+    expect(colors[0]).toBe(colors[1])
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const boxes = await tiles.evaluateAll((marks) =>
+        marks.map((mark) => {
+          const { left, width, height } = mark.getBoundingClientRect()
+          return [left, width, height]
+        }),
+      )
+      expect(boxes).toEqual([
+        [boxes[0]![0], 36, 36],
+        [boxes[0]![0], 36, 36],
+      ])
+    }
+    await language.press('Enter')
+    await expect(page.getByRole('menuitemradio', { name: 'Deutsch' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(language).toBeFocused()
+  }
+  await page.setViewportSize(size)
+
   await open(origin + '/profile?panel=profile&keep=1#heading')
   await expect(page).toHaveURL(account + '?panel=profile&keep=1#heading')
   await expect(panel).toBeVisible()
