@@ -218,10 +218,31 @@ function select(key: string, value: string) {
             'red',
             'slate',
             'indigo',
+            'pink',
           ] as const"
           :key="tone"
           :color-key="tone"
           :tone="tone"
+          :initials="tone.slice(0, 2).toUpperCase()"
+        />
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <CustomMark
+          v-for="tone in [
+            'blue',
+            'teal',
+            'violet',
+            'amber',
+            'green',
+            'red',
+            'slate',
+            'indigo',
+            'pink',
+          ] as const"
+          :key="tone"
+          :color-key="tone"
+          :tone="tone"
+          soft
           :initials="tone.slice(0, 2).toUpperCase()"
         />
       </div>

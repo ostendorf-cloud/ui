@@ -74,7 +74,7 @@ class CheckTest(unittest.TestCase):
         lines, failures = check_contrast.check(css)
         self.assertEqual(failures, [])
         for mode in ("light", "dark"):
-            for tone in ("blue", "teal", "violet", "amber"):
+            for tone in ("blue", "teal", "violet", "amber", "pink", "pink-soft"):
                 with self.subTest(mode=mode, tone=tone):
                     self.assertTrue(
                         any(line.split()[:2] == [mode, f"--mark-{tone}"] for line in lines)
