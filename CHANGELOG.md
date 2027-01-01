@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.20.0](https://github.com/ostendorf-cloud/ui/compare/v0.19.0...v0.20.0) (2027-01-01)
+
+### Features
+
+- **ui:** support one external provider on the sign-in page ([#102](https://github.com/ostendorf-cloud/ui/pull/102))
+
+### Bug Fixes
+
+- **ui:** match settings tabs and account menu drafts ([#100](https://github.com/ostendorf-cloud/ui/pull/100))
+
 ## [v0.19.0](https://github.com/ostendorf-cloud/ui/compare/v0.18.0...v0.19.0) (2026-12-31)
 
 ### Features
