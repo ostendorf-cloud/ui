@@ -44,14 +44,16 @@ export async function serve(page: Page, origin: string) {
 }
 
 export async function waitForScripts(page: Page) {
-  // Lazy tooltip imports can start after networkidle and the next reload would abort them.
+  // Lazy imports and prefetches can outlast networkidle and be aborted by the next navigation.
   const mounted = Date.now()
   await expect
     .poll(async () => {
       const cutoff = Date.now() - 500
       if (mounted > cutoff) return false
       return (await page.requests()).every((request) => {
-        if (request.resourceType() !== 'script') return true
+        if (request.failure()) return true
+        if (request.resourceType() !== 'script' && request.headers()['sec-purpose'] !== 'prefetch')
+          return true
         const { startTime, responseEnd } = request.timing()
         return responseEnd >= 0 && startTime + responseEnd <= cutoff
       })
