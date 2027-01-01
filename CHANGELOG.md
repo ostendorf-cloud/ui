@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.21.0](https://github.com/ostendorf-cloud/ui/compare/v0.20.0...v0.21.0) (2027-01-01)
+
+### Features
+
+- **legal:** name the contract and transfer basis for Cloudflare ([#108](https://github.com/ostendorf-cloud/ui/pull/108))
+- **ui:** color the account page marks and align their rows ([#107](https://github.com/ostendorf-cloud/ui/pull/107))
+- **site:** ship the check of built sites as ui-site-check ([#103](https://github.com/ostendorf-cloud/ui/pull/103))
+
+### Bug Fixes
+
+- **checks:** wait for script prefetches before the theme reload ([#106](https://github.com/ostendorf-cloud/ui/pull/106))
+- **checks:** wait for scripts before account page navigation ([#105](https://github.com/ostendorf-cloud/ui/pull/105))
+
 ## [v0.20.0](https://github.com/ostendorf-cloud/ui/compare/v0.19.0...v0.20.0) (2027-01-01)
 
 ### Features
