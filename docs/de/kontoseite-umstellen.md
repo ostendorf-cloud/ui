@@ -12,6 +12,8 @@ Deine App zeigt persönliche Funktionen unter „Dein Konto“ und App-Optionen 
 5. Übergib `CustomUserMenu` über `account-navigation` die Ziele `accountTo` und `settingsTo` und den übersetzten Namen `label` für „Dein Konto“. Setze `CustomSidebarNavigation` in `UiSidebarContent` ein. Stelle die Übersicht zuerst in eine Gruppe ohne Namen. Gib den weiteren Gruppen Namen und jedem Eintrag ein Symbol. Übernimm bestehende Zähler in den Slot `trailing`. Behalte die Menütaste auf dem Handy.
 6. Rufe `checkAccountPlacement(page)` aus `@ostendorf-cloud/ui/scripts/layout.mjs` auf, sobald die Seite für angemeldete Personen bereit ist. Markiere eigene Kontofunktionen zum Beispiel mit `data-ui-account-part="profile"`. Prüfe auch die früheren Fundstellen, die neue Kontoseite und ihre geöffneten Seitenleisten. Prüfe E-Mail-Links und Rücksprünge in den Tests der jeweiligen Abläufe.
 
+Mit `accountDescription` und `settingsDescription` in `account-navigation` kannst du unter den Links einen übersetzten Hinweis anzeigen, etwa „Profil, Anmeldung, Geräte, Daten“ oder „KI, Benachrichtigungen“. Ohne Hinweis bleibt der jeweilige Link einzeilig.
+
 Öffne alte Lesezeichen und prüfe eine Test-E-Mail und die Rückkehr von einem Anmeldedienst. Öffne die Seitenleisten per Tastatur und schließe sie mit der Zurück-Taste des Browsers. Prüfe die Navigation auf dem Handy in beiden Farbschemata mit Demodaten.
 
 Die [englische Anleitung](../account-page-migration.md) enthält die Zuordnung für einzelne Aktionen und Links zu den vorhandenen Komponenten.

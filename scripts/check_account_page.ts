@@ -218,8 +218,20 @@ export async function checkAccountPage(page: Page, origin: string) {
     'account parts outside Your account: language, appearance',
   )
 
-  await page.goto(account)
   const menu = page.getByRole('button', { name: 'Ada Example' })
+  await page.goto(account + '?menu=descriptions')
+  await menu.press('Enter')
+  const accountItem = page.getByRole('menuitem', { name: 'Your account', exact: true })
+  const settingsItem = page.getByRole('menuitem', { name: 'Settings', exact: true })
+  await expect(accountItem).toBeFocused()
+  await expect(accountItem).toHaveAccessibleDescription('Profile, sign-in, devices, data')
+  await page.keyboard.press('ArrowDown')
+  await expect(settingsItem).toBeFocused()
+  await expect(settingsItem).toHaveAccessibleDescription('AI, notifications, app options')
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+
+  await page.goto(account)
   await menu.press('Enter')
   await expect(page.getByRole('menuitem')).toHaveText(['Your account', 'Settings', 'Sign out'])
   await page.getByRole('menuitem', { name: 'Settings' }).click()

@@ -10,12 +10,23 @@ const props = defineProps<{
   pictureUrl?: string
   locales?: { code: string; name: string }[]
   settingsTo?: RouteLocationRaw
-  accountNavigation?: { accountTo: RouteLocationRaw; settingsTo: RouteLocationRaw; label: string }
+  accountNavigation?: {
+    accountTo: RouteLocationRaw
+    settingsTo: RouteLocationRaw
+    label: string
+    accountDescription?: string
+    settingsDescription?: string
+  }
   labels: UserMenuLabels
 }>()
 defineEmits<{ signOut: [] }>()
 const locale = defineModel<string>()
 const button = computed(() => props.variant === 'button')
+const descriptionId = useId()
+const hasDescriptions = computed(
+  () =>
+    !!(props.accountNavigation?.accountDescription || props.accountNavigation?.settingsDescription),
+)
 const controls = computed(() =>
   !props.accountNavigation && (props.locales?.length ?? 0) > 1
     ? 'user-menu sign-out language'
@@ -52,13 +63,35 @@ const avatar = computed(() => ({
     <UiDropdownMenuContent
       :side="button ? 'bottom' : 'top'"
       :align="button ? 'end' : 'start'"
-      class="min-w-48 max-w-72"
+      :class="
+        hasDescriptions
+          ? 'w-72 max-w-(--reka-dropdown-menu-content-available-width) rounded-xl p-1.5'
+          : 'min-w-48 max-w-72'
+      "
     >
       <UiDropdownMenuLabel v-if="button" class="break-words">{{ name }}</UiDropdownMenuLabel>
-      <UiDropdownMenuItem v-if="accountNavigation" as-child>
-        <NuxtLink :to="accountNavigation.accountTo"
-          ><UserRound />{{ accountNavigation.label }}</NuxtLink
+      <UiDropdownMenuItem
+        v-if="accountNavigation"
+        as-child
+        :text-value="accountNavigation.label"
+        :class="accountNavigation.accountDescription && 'gap-2.5 rounded-md p-2.5'"
+      >
+        <NuxtLink
+          :to="accountNavigation.accountTo"
+          :aria-label="accountNavigation.accountDescription ? accountNavigation.label : undefined"
+          :aria-describedby="
+            accountNavigation.accountDescription ? descriptionId + '-account' : undefined
+          "
         >
+          <UserRound />
+          <span v-if="accountNavigation.accountDescription" class="min-w-0 wrap-anywhere">
+            <span class="block font-semibold">{{ accountNavigation.label }}</span>
+            <span :id="descriptionId + '-account'" class="block text-muted-foreground">{{
+              accountNavigation.accountDescription
+            }}</span>
+          </span>
+          <template v-else>{{ accountNavigation.label }}</template>
+        </NuxtLink>
       </UiDropdownMenuItem>
       <template v-else>
         <UiDropdownMenuSub v-if="locales && locales.length > 1 && locale !== undefined"
@@ -83,11 +116,29 @@ const avatar = computed(() => ({
         <template v-if="$slots.default"><UiDropdownMenuSeparator /><slot /></template>
         <UiDropdownMenuSeparator />
       </template>
-      <UiDropdownMenuItem v-if="accountNavigation || settingsTo" as-child
-        ><NuxtLink :to="accountNavigation?.settingsTo ?? settingsTo!"
-          ><Settings />{{ labels.settings }}</NuxtLink
-        ></UiDropdownMenuItem
+      <UiDropdownMenuItem
+        v-if="accountNavigation || settingsTo"
+        as-child
+        :text-value="labels.settings"
+        :class="accountNavigation?.settingsDescription && 'gap-2.5 rounded-md p-2.5'"
       >
+        <NuxtLink
+          :to="accountNavigation?.settingsTo ?? settingsTo!"
+          :aria-label="accountNavigation?.settingsDescription ? labels.settings : undefined"
+          :aria-describedby="
+            accountNavigation?.settingsDescription ? descriptionId + '-settings' : undefined
+          "
+        >
+          <Settings />
+          <span v-if="accountNavigation?.settingsDescription" class="min-w-0 wrap-anywhere">
+            <span class="block font-semibold">{{ labels.settings }}</span>
+            <span :id="descriptionId + '-settings'" class="block text-muted-foreground">{{
+              accountNavigation.settingsDescription
+            }}</span>
+          </span>
+          <template v-else>{{ labels.settings }}</template>
+        </NuxtLink>
+      </UiDropdownMenuItem>
       <UiDropdownMenuSeparator v-if="accountNavigation" />
       <UiDropdownMenuItem @select="$emit('signOut')"
         ><LogOut />{{ labels.signOut }}</UiDropdownMenuItem

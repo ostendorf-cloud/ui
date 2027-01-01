@@ -1,6 +1,7 @@
 # Accounts
 
 - Use `CustomUserMenu` in the sidebar or its button variant in a header.
+- Pass translated `accountDescription` and `settingsDescription` in `account-navigation` to explain the two links.
 - Offer language and theme in the user menu, signed-out header controls and General. Group header switches in `CustomHeaderControls`.
 - Use `CustomSignInButtons` with a `{provider}` placeholder for provider sign-in.
 - Pass accountDeletionLabels for the locale as labels.accountDeletion with accounts-go v0.6.0.
