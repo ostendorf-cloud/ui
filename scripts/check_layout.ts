@@ -14,6 +14,7 @@ try {
   await checkLayoutFixtures(layout, origin)
 
   urls.push(
+    origin + '/account?appearance=tiles',
     origin + '/settings?deletion=general&groups=10&tab=general',
     origin + '/settings?groups=10&tab=ai',
     origin + '/settings?layout=review&tab=general',

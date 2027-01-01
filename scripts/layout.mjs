@@ -312,6 +312,27 @@ async function measure() {
       faults.push(`${name(nav)} settings tabs must be above ${name(panel)}`)
   }
 
+  // Only account and settings cards: lists elsewhere may indent their tiles on purpose.
+  const mark = '[data-layout-mark]'
+  const tiles = new Map()
+  for (const tile of document.querySelectorAll('[data-layout-frame=settings] ' + mark)) {
+    const panel = tile.closest(card)
+    if (!panel || !tile.checkVisibility({ visibilityProperty: true })) continue
+    let line = tile
+    while (line.parentElement !== panel && line.parentElement.querySelectorAll(mark).length === 1)
+      line = line.parentElement
+    const rect = box(line)
+    const lines = tiles.get(line.parentElement) ?? []
+    const above = lines.findLast(
+      (other) =>
+        other.rect.bottom <= rect.top + 1 &&
+        other.rect.right > rect.left + 1 &&
+        other.rect.left < rect.right - 1,
+    )
+    if (above) compare(tile, above.tile, 'tile left', box(tile).left, box(above.tile).left)
+    tiles.set(line.parentElement, [...lines, { tile, rect }])
+  }
+
   const controls = all(action)
   if (innerWidth >= 1920) {
     for (const row of all('[data-layout-settings-row]')) {

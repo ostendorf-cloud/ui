@@ -75,6 +75,18 @@ const settings = `
     <label for="settings-toggle">Alerts</label>
     <button id="settings-toggle" role="switch" aria-checked="false"></button>
   </div>
+  <div class="card" id="tiles">
+    <div><span data-layout-mark aria-hidden="true">A</span> Passkeys</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr">
+      <div><span data-layout-mark id="grid-left">B</span></div>
+      <div><span data-layout-mark id="grid-right">C</span></div>
+    </div>
+  </div>
+  <div class="card" id="rows">
+    <div><span data-layout-mark aria-hidden="true">A</span> Passkeys</div>
+    <div><span data-layout-mark id="straight-tile">B</span> Password</div>
+    <div style="padding-left: 12px"><span data-layout-mark id="shifted-tile">C</span> Second factor</div>
+  </div>
 </div>`
 
 async function checkPageLimits(page: Page, origin: string) {
@@ -220,9 +232,12 @@ export async function checkLayoutFixtures(page: Page, origin: string) {
           '#base overlaps #intruder',
           '#repeat duplicate record (2) at #one',
           '#cut clipped Width',
+          '#shifted-tile tile left',
           '#first overlaps #overlap',
         ])
           assert.ok(messages.includes(expected), prefix + expected)
+        for (const id of ['straight-tile', 'grid-left', 'grid-right'])
+          assert.equal(messages.includes(`#${id} tile left`), false, prefix + id)
         assert.equal(messages.includes('label gap'), width > 390)
         assert.equal(
           messages.includes('#settings-frame settings frame 2560px exceeds 880px'),
