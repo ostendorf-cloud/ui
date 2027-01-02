@@ -215,11 +215,17 @@ export function identityFlow() {
               if (!unauthorized(error)) throw error
               await checkSession(error)
               if (cancel !== stop) return
-              state.open = true
               if (proof && state.totp) {
                 state.view = 'code'
+                state.open = true
                 if (!code) return
+              } else if (proof) {
+                // Without a code to add, the same proof would only be rejected again.
+                proof = undefined
+                if (!state.choices.length) throw error
+                state.view = 'choices'
               }
+              state.open = true
               state.problem = error
             }
           } catch (error) {

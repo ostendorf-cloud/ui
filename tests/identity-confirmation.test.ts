@@ -201,6 +201,31 @@ test('return matches operation, account and time and cannot be replayed', async 
   }
   assert.equal(sends, 1)
 })
+test('a rejected return without authenticator leads back to the choices', async () => {
+  const { config } = mobile()
+  const old = 'b'.repeat(43)
+  const writes: Proof[] = []
+  const { state, run } = useIdentityConfirmation(config, {
+    operation,
+    resume: { ...resume(), challenge: old },
+  })
+  const done = run(async (proof) => {
+    writes.push(proof)
+    if (proof.challenge === old) throw { status: 401 }
+    return 42
+  })
+  await setImmediate()
+  assert.equal(state.open, true)
+  assert.equal(state.view, 'choices')
+  assert.equal(state.pending, false)
+  assert.deepEqual(state.problem, { status: 401 })
+  await state.confirm('code')
+  assert.deepEqual(writes, [{ challenge: old }])
+  await state.confirm('passkey')
+  assert.equal(await done, 42)
+  assert.equal(state.open, false)
+  assert.deepEqual(writes, [{ challenge: old }, { challenge }])
+})
 test('expired passkey is discarded before retry', async () => {
   const flow = identityFlow()
   let writes = 0
