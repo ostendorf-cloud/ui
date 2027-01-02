@@ -406,8 +406,9 @@ export async function checkAccounts(page: Page) {
   await open(unlink + ' · second')
   await expect(dialog).toContainText('Example ID · reader@example.com · second')
   await expect(dialog.getByRole('button', { name: 'Example ID' })).toHaveCount(0)
-  await dialog.getByRole('combobox').selectOption('passkey')
+  await expect(dialog.getByRole('combobox')).toHaveCount(0)
   await submit('Unlink provider')
+  await submit('Confirm with passkey')
   await expect(dialog).toHaveCount(0)
   await expect(button(unlink + ' · second')).toHaveCount(0)
   await expect(button(unlink + ' · sample')).toBeVisible()
@@ -498,11 +499,11 @@ export async function checkAccounts(page: Page) {
   await run('Disable authenticator')
   await run('Add passkey')
   await open('Remove passkey AQID')
-  await dialog.getByRole('combobox').selectOption('passkey')
+  await expect(dialog.getByRole('combobox')).toHaveCount(0)
   await submit('Remove passkey')
   await button('Link provider Example ID').click()
   await open(unlink + ' · sample')
-  await dialog.getByRole('button', { name: 'Example ID', exact: true }).click()
+  await expect(dialog.getByRole('combobox')).toHaveCount(0)
   await submit('Unlink provider')
   await open('Change password')
   await password()
@@ -520,23 +521,26 @@ export async function checkAccounts(page: Page) {
     'POST accounts/current/deletion',
   )
   await open('Delete account')
-  await dialog.getByLabel('Current password').fill('invalid')
   await submit('Delete account')
+  await submit('Confirm with password')
+  await dialog.getByLabel('Current password').fill('invalid')
+  await submit('Confirm with password')
   await expect(dialog.getByRole('status')).toHaveText('Check your credentials and try again.')
   await dialog.getByLabel('Current password').fill('demo-password')
-  await submit('Delete account')
+  await submit('Confirm with password')
   await expect(panel.getByRole('status')).toHaveText('Account disabled. Cleanup is pending.')
   await expect(button('Profile')).toHaveCount(0)
   await signup()
   await run('Add passkey')
   await open('Delete account')
-  await dialog.getByRole('combobox').selectOption('passkey')
   await submit('Delete account')
+  await submit('Confirm with passkey')
   await expect(panel.getByRole('status')).toHaveText('Account disabled. Cleanup is pending.')
   await signup()
   await button('Link provider Example ID').click()
   await open('Delete account')
-  await dialog.getByRole('button', { name: 'Example ID', exact: true }).click()
+  await submit('Delete account')
+  await submit('Sign in with Example ID')
   await submit('Delete account')
   await expect(panel.getByRole('status')).toHaveText('Account disabled. Cleanup is pending.')
   await mode.selectOption('confirmEmail')
@@ -598,9 +602,9 @@ export async function checkAccounts(page: Page) {
   await mode.selectOption('fresh')
   await signup()
   await createKey()
-  await expect(dialog.getByRole('status')).toHaveText('Verify your identity again.')
+  await submit('Confirm with password')
   await dialog.getByLabel('Current password').fill('demo-password')
-  await submit('Create API key')
+  await submit('Confirm with password')
   await expect(dialog).toContainText('demo-once')
   await close()
   await expect(page.getByText('demo-once')).toHaveCount(0)
@@ -704,11 +708,22 @@ export async function checkAccountKeyboard(page: Page) {
   await checkProfile(page, false)
   await button('Delete account').focus()
   await key('Enter')
-  await expect(dialog.getByRole('combobox')).toBeFocused()
+  await expect(dialog.getByRole('combobox')).toHaveCount(0)
+  const remove = dialog.getByRole('button', { name: 'Delete account' })
+  await remove.press('Enter')
+  await expect(button('Confirm with password')).toBeFocused()
   await key('Tab')
+  await expect(button('Cancel')).toBeFocused()
+  await key('Escape')
+  await expect(remove).toBeFocused()
+  await key('Enter')
+  await expect(button('Confirm with password')).toBeFocused()
+  await key('Enter')
+  await expect(dialog.getByLabel('Current password')).toBeFocused()
   await page.keyboard.type('invalid')
   await key('Enter')
   await expect(dialog.getByRole('status')).toHaveText('Check your credentials and try again.')
+  await key('Escape')
   await key('Escape')
   await expect(button('Delete account')).toBeFocused()
 }
@@ -841,6 +856,7 @@ async function checkProfile(page: Page, touch: boolean) {
 // The provider and registered callback are separate documents. Only the result
 // endpoint sees the attempt from this tab and the browser's HttpOnly cookie.
 export async function checkProvider(page: Page, origin: string) {
+  const storedProofs = await observeStorage(page)
   const home = origin + '/custom'
   const landing = origin + '/provider-return'
   const callback = origin + '/demo/auth/v1/oidc/demo/callback'
@@ -1168,8 +1184,12 @@ export async function checkProvider(page: Page, origin: string) {
           ? 'Delete account'
           : 'Link provider'
     await button(action === 'Link provider' ? action + ' Example ID' : action).click()
-    if (flow !== 'link')
-      await dialog.getByRole('button', { name: 'Example ID', exact: true }).click()
+    if (flow === 'credential') {
+      await dialog.getByLabel('New password').fill('replacement-password')
+      await submit(action)
+    }
+    if (flow === 'deletion') await submit('Delete account')
+    if (flow !== 'link') await submit('Sign in with Example ID')
     await approve()
     if (flow !== 'link') {
       await expect(dialog.getByRole('heading')).toHaveText(action)
@@ -1264,9 +1284,8 @@ export async function checkProvider(page: Page, origin: string) {
     await submit('Create API key')
   }
   await button('Create API key').click()
-  await dialog.getByRole('button', { name: 'Example ID', exact: true }).click()
-  await expect(dialog.getByLabel('Key name')).toHaveCount(0)
-  await expect(dialog.getByLabel('Scope')).toHaveCount(0)
+  await fillKey()
+  await submit('Sign in with Example ID')
   await approve()
   await fillKey()
   await expect(page.getByText('Request failed. Try again.', { exact: true })).toHaveCount(1)
@@ -1278,7 +1297,8 @@ export async function checkProvider(page: Page, origin: string) {
   await clean()
   scenario = 'afterUnlink'
   await unlink.click()
-  await dialog.getByRole('button', { name: 'Example ID', exact: true }).click()
+  await submit('Unlink provider')
+  await submit('Sign in with Example ID')
   await approve()
   await submit('Unlink provider')
   await retryRefresh()
@@ -1303,6 +1323,7 @@ export async function checkProvider(page: Page, origin: string) {
   await expect(dialog).toHaveCount(0)
   expect(methods).toContain('POST')
   expect(methods).toContain('GET')
+  expect(storedProofs).toEqual([])
   expect(reads).toBe(starts + 1 + staleIdentities.length + mismatches.length)
   expect(log.filter((entry) => entry.startsWith('exception '))).toEqual([])
   await clean()
@@ -1599,15 +1620,17 @@ export async function checkDeletion(page: Page, origin: string) {
   const starts = history.getByText('POST accounts/current/credential-changes/oidc/start', {
     exact: true,
   })
-  await dialog.getByRole('combobox').press('Tab')
-  await expect(button('Alternate ID')).toBeFocused()
+  await dialog.getByRole('button', { name: 'Change password' }).press('Enter')
+  await expect(button('Confirm with passkey')).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(button('Example ID')).toBeFocused()
+  await expect(button('Sign in with Alternate ID')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(button('Sign in with Example ID')).toBeFocused()
   await expect(starts).toHaveCount(0)
   await page.keyboard.press('Enter')
   await expect(starts).toHaveCount(1)
   await expect(dialog.getByLabel('New password')).toHaveValue('')
-  await expect(history.getByText(/^POST /)).toHaveCount(1)
+  await expect(history.getByText(/^POST /)).toHaveCount(2)
   await expect(dialog.getByRole('button', { name: 'Recovery code' })).toBeVisible()
   await page.keyboard.press('Escape')
   expect(Object.keys(deletionGerman).sort()).toEqual(Object.keys(deletionEnglish).sort())
@@ -1650,13 +1673,17 @@ export async function checkDeletion(page: Page, origin: string) {
     const now = mode === 'deleteNow' || mode === 'legacyMail'
     if (mode === 'deleteNow') await expect(dialog).toContainText('deleted at once')
     if (!now) await expect(dialog).toContainText('You get an email')
-    await password()
-    if (mode === 'deleteFactor') {
-      await dialog.getByRole('textbox', { name: 'Authenticator code' }).first().focus()
-      await page.keyboard.type('123456')
-    }
-    if (mode === 'deleteMail') await dialog.getByRole('combobox').selectOption('passkey')
     await (now ? dialog.getByRole('button', { name: 'Delete account' }) : send).press('Enter')
+    if (mode === 'deleteMail') await button('Confirm with passkey').click()
+    else {
+      await button('Confirm with password').click()
+      await password()
+      if (mode === 'deleteFactor') {
+        await dialog.getByRole('textbox', { name: 'Authenticator code' }).first().focus()
+        await page.keyboard.type('123456')
+      }
+      await button('Confirm with password').click()
+    }
     if (mode === 'deleteRefuse' || mode === 'deleteChange') {
       await expect(dialog.getByRole('status')).toContainText(
         mode === 'deleteRefuse' ? 'Transfer ownership' : 'works differently',
@@ -1817,8 +1844,8 @@ export async function checkMobile(page: Page) {
   await expect(log).toContainText('/pictures/')
   await expect(button('Sign out all other devices')).toHaveCount(0)
   await button('Delete account').press('Enter')
-  await dialog.getByRole('combobox').selectOption('passkey')
   await dialog.getByRole('button', { name: 'Send link' }).press('Enter')
+  await dialog.getByRole('button', { name: 'Confirm with passkey' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(panel.getByRole('status').filter({ hasText: 'We sent an email' })).toBeFocused()
   await expect(button('Withdraw request')).toBeEnabled()
@@ -1834,8 +1861,10 @@ export async function checkMobile(page: Page) {
   await expect(log).toContainText('Offline erase')
   await mode.selectOption('mobileError')
   await button('Delete account').press('Enter')
-  await dialog.getByLabel('Current password').fill('demo-password')
   await dialog.getByRole('button', { name: 'Send link' }).press('Enter')
+  await dialog.getByRole('button', { name: 'Confirm with password' }).click()
+  await dialog.getByLabel('Current password').fill('demo-password')
+  await dialog.getByRole('button', { name: 'Confirm with password' }).click()
   await expect(dialog.getByRole('status')).toContainText(english.error)
   await expect(page.locator('body')).not.toContainText('sample-private-value')
   expect(leaks).toEqual([])
@@ -1844,7 +1873,8 @@ export async function checkMobile(page: Page) {
   await mode.selectOption('mobileNow')
   await expect(log).toContainText('GET invitations')
   await button('Delete account').press('Enter')
-  await dialog.getByRole('button', { name: 'Example ID', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Delete account' }).press('Enter')
+  await dialog.getByRole('button', { name: 'Sign in with Example ID' }).click()
   await dialog.getByRole('button', { name: 'Delete account' }).press('Enter')
   await expect(log.getByText('Host verification', { exact: true })).toHaveCount(2)
   await expect(log.getByText('Revoke and erase', { exact: true })).toHaveCount(2)
@@ -1859,8 +1889,10 @@ export async function checkMobile(page: Page) {
     await mode.selectOption(scenario)
     if (write) {
       await button('Delete account').press('Enter')
-      await dialog.getByLabel('Current password').fill('demo-password')
       await dialog.getByRole('button', { name: 'Send link' }).press('Enter')
+      await dialog.getByRole('button', { name: 'Confirm with password' }).click()
+      await dialog.getByLabel('Current password').fill('demo-password')
+      await dialog.getByRole('button', { name: 'Confirm with password' }).click()
     }
     await expect(panel).toContainText(english.problems.unauthorized!)
     await expect(panel).not.toContainText(english.success)
@@ -1912,4 +1944,145 @@ export async function checkMobilePrivacy(page: Page) {
   await expect(paragraphs.nth(1)).toContainText('APNs')
   await picker.press('Home')
   await expect(paragraphs).toHaveCount(0)
+}
+
+async function observeStorage(page: Page) {
+  const violations: string[] = []
+  await page.exposeFunction('reportStoredProof', () => violations.push('secret in sessionStorage'))
+  await page.addInitScript(() => {
+    const set = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (
+        this === sessionStorage &&
+        (/"challenge"|"current_password"|"new_password"|demo-password|replacement-password|discard-this-password/.test(
+          value,
+        ) ||
+          value.includes('a'.repeat(43)))
+      )
+        void (window as Window & { reportStoredProof?: () => void }).reportStoredProof?.()
+      set.call(this, key, value)
+    }
+  })
+  return violations
+}
+
+export async function checkIdentity(page: Page, origin: string) {
+  const violations = await observeStorage(page)
+  const pictures =
+    process.env.UI_IDENTITY_SCREENSHOTS || '.playground/.output/identity-confirmation'
+  const dialog = page.getByRole('dialog')
+  const example = page.getByRole('region', { name: 'Identity confirmation' })
+  const button = (name: string) => dialog.getByRole('button', { name, exact: true })
+  const escape = () => page.keyboard.press('Escape')
+  async function capture(kind: string) {
+    await expect(dialog).toHaveCount(1)
+    for (const width of [390, 1440, 2560]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 })
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme })
+        await expect(page.locator('html')).toHaveCSS('color-scheme', colorScheme)
+        await page.evaluate(() => document.fonts.ready)
+        await page.screenshot({
+          path: pictures + '/' + kind + '-' + width + '-' + colorScheme + '.png',
+          animations: 'disabled',
+        })
+      }
+    }
+  }
+  for (const [language, labels] of [
+    ['de-DE', german],
+    ['en-US', english],
+  ] as const) {
+    await page.goto(origin + '/custom', { waitUntil: 'networkidle' })
+    await page.locator('#account-language').selectOption(language)
+    await example.getByLabel('Example language').selectOption(language)
+    const l = labels.confirmation!
+    const panel = page.getByRole('region', { name: labels.account, exact: true })
+    const mode = page.getByLabel('Account demo')
+    const open = (name: string) => panel.getByRole('button', { name, exact: true }).click()
+    const submit = (name: string) => button(name).click()
+    async function password() {
+      await submit(l.password)
+      await dialog.getByLabel(labels.currentPassword).fill('demo-password')
+      await submit(l.password)
+    }
+    async function start(name: string, detail = '') {
+      await open(name + detail)
+      await expect(dialog.getByRole('combobox')).toHaveCount(0)
+      await submit(name)
+    }
+    if (language === 'de-DE') {
+      await example.getByRole('button', { name: l.title }).click()
+      await capture('dialog')
+      await escape()
+    }
+    await example.getByLabel('Confirmation example').selectOption('recovery')
+    await example.getByRole('button', { name: l.title }).click()
+    await expect(dialog.getByLabel(labels.recovery, { exact: true })).toBeVisible()
+    await escape()
+    await mode.selectOption('oldPasskey')
+    await open(labels.change_password)
+    const change = async () => {
+      await dialog.getByLabel(labels.newPassword).fill('replacement-password')
+      await submit(labels.change_password)
+      await expect(button(l.passkey)).toBeFocused()
+    }
+    await change()
+    if (language === 'de-DE') await capture('account')
+    await escape()
+    await expect(dialog.getByRole('status')).toHaveText(labels.canceled)
+    await change()
+    await submit(l.passkey)
+    await expect(panel.getByRole('button', { name: labels.login, exact: true })).toBeVisible()
+    await mode.selectOption('oldPassword')
+    await start(labels.register_passkey)
+    await expect(button(l.passkey)).toHaveCount(0)
+    await password()
+    await start(labels.remove_passkey, ' AQID')
+    await submit(l.passkey)
+    await open(labels.link_oidc + ' Example ID')
+    await password()
+    await start(labels.unlink_oidc, ' Example ID · reader@example.com · sample')
+    await password()
+    await start(labels.setup_totp)
+    await password()
+    await dialog.getByRole('textbox').first().focus()
+    await page.keyboard.type('123456')
+    await submit(labels.confirmTotp)
+    await expect(dialog).toContainText('abcde-23456')
+    await escape()
+    for (const action of [labels.regenerate_codes, labels.disable_totp]) {
+      await start(action)
+      await submit(l.password)
+      await dialog.getByLabel(labels.currentPassword).fill('demo-password')
+      await submit(labels.recovery)
+      await dialog.getByLabel(labels.recovery, { exact: true }).fill('abcde-23456')
+      await submit(l.password)
+      if (action === labels.regenerate_codes) {
+        await expect(dialog).toContainText('abcde-23456')
+        await escape()
+      }
+    }
+    await start(labels.deletion)
+    await password()
+    await expect(dialog).toHaveCount(0)
+    await mode.selectOption('oldCode')
+    await open(labels.create_api_key)
+    await dialog.getByLabel(labels.name).fill('Reports')
+    await dialog.getByLabel(labels.scope).fill('read')
+    await submit(labels.create_api_key)
+    await submit(l.passkey)
+    await dialog.getByLabel(labels.otp, { exact: true }).fill('123456')
+    await submit(labels.verify)
+    await expect(dialog).toContainText('demo-once')
+    await escape()
+    await example.getByLabel(labels.name).fill('Reports')
+    await example.getByLabel(labels.scope).fill('read')
+    await example.getByRole('button', { name: labels.create_api_key }).click()
+    await submit(l.provider.replace('{provider}', 'Example ID'))
+    await page.getByRole('button', { name: /^(Approve|Zustimmen)$/ }).click()
+    await expect(example.getByRole('status')).toHaveText('Reports · read · 1')
+    await page.evaluate(() => sessionStorage.clear())
+  }
+  expect(violations).toEqual([])
 }

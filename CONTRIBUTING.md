@@ -48,3 +48,5 @@ The text in `app/components/legal/` and `app/legal/` is legal text. It is taken 
 - Three checks guard this: `commit-subjects` (the subject form), `commit-signoff` (the `Signed-off-by` line) and `commit-signatures` (GitHub reports every commit as verified).
 - One feature per pull request, with its tests and its documentation.
 - Pull requests are squash merged.
+
+The account checks in `check:web-pages` capture the identity dialog and a password change at 390, 1440 and 2560 pixels in light and dark. They write PNG files to `.playground/.output/identity-confirmation` or the directory set by `UI_IDENTITY_SCREENSHOTS`.

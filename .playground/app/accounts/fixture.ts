@@ -42,18 +42,34 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   let pageCount = 0
   let reads = 0
   let offline = true
-  const redirect = mode === 'redirect'
-  const server = redirect && document.cookie.includes('demo-server=yes')
+  const old = mode.startsWith('old')
+  const app = mode === 'appAction'
+  if (app) document.cookie = 'demo-action-csrf=0; SameSite=Strict; Path=/'
+  const redirect = mode === 'redirect' || app
+  const server = !app && redirect && document.cookie.includes('demo-server=yes')
   const scenario = redirect ? sessionStorage.getItem('demo-flow') : null
   let failWithdrawal = mode === 'deleteFactor'
   let waiting = scenario === 'waiting'
   let signed =
-      extended || (deletion && mode !== 'mobileLogin') || (!!scenario && scenario !== 'login'),
-    totp = mode === 'deleteFactor' || (server && scenario === 'change_password'),
-    passkey = deletion || mode === 'mixed',
+      old ||
+      app ||
+      extended ||
+      (deletion && mode !== 'mobileLogin') ||
+      (!!scenario && scenario !== 'login'),
+    totp =
+      mode === 'oldCode' ||
+      mode === 'oldFactor' ||
+      mode === 'deleteFactor' ||
+      (server && scenario === 'change_password'),
+    passkey = app || mode === 'oldPasskey' || mode === 'oldCode' || deletion || mode === 'mixed',
     failed = false
-  if ((deletion || extended) && !mobile) document.cookie = 'demo-csrf=0; SameSite=Strict; Path=/'
-  const linked = deletion || (redirect && sessionStorage.getItem('demo-linked') === 'yes')
+  if ((old || deletion || extended) && !mobile)
+    document.cookie = 'demo-csrf=0; SameSite=Strict; Path=/'
+  const linked =
+    app ||
+    mode === 'oldCode' ||
+    deletion ||
+    (redirect && sessionStorage.getItem('demo-linked') === 'yes')
   const subjects = new Set(
     extended
       ? ['sample', 'unsafe', 'missing']
@@ -95,7 +111,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     if (!mobile) document.cookie = 'demo-csrf=' + ++csrf + '; SameSite=Strict; Path=/'
     return json(profile)
   }
-  let csrf = redirect ? Number(document.cookie.match(/demo-csrf=(\d+)/)?.[1] ?? 0) : 0
+  let csrf = redirect && !app ? Number(document.cookie.match(/demo-csrf=(\d+)/)?.[1] ?? 0) : 0
   let nextKey = 1
   let failAfterWrite = false
   let failRead = false
@@ -175,7 +191,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           },
         },
       }
-    : { mount: '/demo/auth/', csrfCookie: 'demo-csrf' }
+    : { mount: '/demo/auth/', csrfCookie: app ? 'demo-action-csrf' : 'demo-csrf' }
   return {
     ...transport,
     providerReturnPath: '/provider-return',
@@ -252,6 +268,31 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
       const requestCopy = request.clone()
       const upload = route === 'PUT accounts/current/profile/picture'
       const body = request.body && !upload ? await request.json() : {}
+      const protectedAction =
+        /^POST accounts\/current\/(password|api-keys|passkeys\/registration\/begin|oidc\/(start|unlink)|totp-enrollments|totp\/(disable|recovery-codes)|deletion)$/.test(
+          route,
+        ) || route.startsWith('DELETE accounts/current/passkeys/')
+      if (
+        protectedAction &&
+        (old ||
+          app ||
+          mode === 'fresh' ||
+          (server && !route.endsWith('/oidc/start')) ||
+          (mode === 'deleteFactor' && route.endsWith('/password')) ||
+          (mode === 'mixed' && route.endsWith('/unlink')))
+      ) {
+        if (!body.current_password && !body.challenge)
+          return problem(403, 'fresh_authentication_required')
+        if (
+          (old || app || mode === 'fresh') &&
+          ((body.current_password !== 'demo-password' && body.challenge !== challenge.challenge) ||
+            (totp &&
+              (!body.challenge || mode === 'oldCode') &&
+              body.totp_code !== '123456' &&
+              body.recovery_code !== 'abcde-23456'))
+        )
+          return problem(401, 'unauthorized')
+      }
       if (redirect && route.endsWith('/oidc/start')) {
         if (body.redirect !== true) return problem(400, 'invalid')
         const flow = route.startsWith('POST sessions')
@@ -705,8 +746,6 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             return json({ items: [], next_cursor: 'page2' })
           return json(page(keys))
         case 'POST accounts/current/api-keys': {
-          if (mode === 'fresh' && !body.current_password && !body.challenge)
-            return problem(403, 'fresh_authentication_required')
           const key = { id: String(nextKey++), name: body.name, scope: body.scope }
           keys.push(key)
           issued()

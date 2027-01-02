@@ -13,6 +13,7 @@ import { checkAiSettings } from './check_ai_settings.ts'
 import {
   checkInvitations,
   checkAccounts,
+  checkIdentity,
   checkMobile,
   checkMobilePrivacy,
   checkDeletion,
@@ -229,6 +230,10 @@ try {
     }
     await serve(page, origin)
     if (path === '/provider-return') {
+      const identity = await browser.newPage()
+      await serve(identity, origin)
+      await checkIdentity(identity, origin)
+      await identity.close()
       await checkProvider(page, origin)
       await Promise.all(
         providerAddresses.map(async ([from, address, accepted]) => {
