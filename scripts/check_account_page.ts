@@ -39,6 +39,49 @@ async function useUnminifiedAppearance(page: Page) {
   await page.addStyleTag({ content: code })
 }
 
+// Every control stays inside its card on a phone at twice the text size, in both languages.
+async function checkLargeText(page: Page, open: (url: string) => Promise<void>, account: string) {
+  const size = page.viewportSize()!
+  await page.setViewportSize({ width: 360, height: 740 })
+  for (const query of ['', '?appearance=tiles', '?appearance=wrapped-switch']) {
+    await open(account + query)
+    await expect(page.locator('[data-ui-account-page] time').first()).toBeVisible()
+    await page.addStyleTag({ content: 'html { font-size: 200% }' })
+    for (const language of ['English', 'Deutsch']) {
+      if (language === 'Deutsch') {
+        await page.locator('[data-ui-account-part="language"]').press('Enter')
+        await page.getByRole('menuitemradio', { name: language }).press('Enter')
+        await expect(page.getByRole('menu')).toHaveCount(0)
+      }
+      await expect(page.locator('[data-ui-account-part="language"]')).toContainText(language)
+      const faults = await page.evaluate(() => {
+        const root = document.documentElement
+        const outside = [
+          ...document.querySelectorAll(
+            '[data-ui-account-page] [data-slot="card"] :is(button, time, [role="group"])',
+          ),
+        ].filter((element) => {
+          const box = element.getBoundingClientRect()
+          const card = element.closest('[data-slot="card"]')!.getBoundingClientRect()
+          const text = document.createRange()
+          text.selectNodeContents(element)
+          return [box, text.getBoundingClientRect()].some(
+            ({ left, right }) => left < card.left || right > card.right,
+          )
+        })
+        return [
+          ...(root.scrollWidth > root.clientWidth
+            ? [`page ${root.scrollWidth - root.clientWidth}px too wide`]
+            : []),
+          ...outside.map((element) => 'outside its card: ' + element.textContent!.trim()),
+        ]
+      })
+      expect(faults, `${language} ${query}`).toEqual([])
+    }
+  }
+  await page.setViewportSize(size)
+}
+
 export async function checkAccountPage(page: Page, origin: string) {
   const size = page.viewportSize()!
   const account = origin + '/account'
@@ -180,6 +223,8 @@ export async function checkAccountPage(page: Page, origin: string) {
     await expect(language).toBeFocused()
   }
   await page.setViewportSize(size)
+
+  await checkLargeText(page, open, account)
 
   await open(origin + '/profile?panel=profile&keep=1#heading')
   await expect(page).toHaveURL(account + '?panel=profile&keep=1#heading')

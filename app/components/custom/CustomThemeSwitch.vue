@@ -44,6 +44,7 @@ const options = computed(() => [
     v-bind="$attrs"
     type="single"
     class="rounded-lg border"
+    :class="{ 'max-w-full flex-wrap': inAccount }"
     :aria-label="label"
     data-ui-account-part="appearance"
     :model-value="colorMode.preference"
@@ -57,7 +58,12 @@ const options = computed(() => [
       v-for="option in options"
       :key="option.value"
       :value="option.value"
-      class="h-11 px-3.5 font-normal data-[state=on]:font-semibold md:h-8.5"
+      class="px-3.5 font-normal data-[state=on]:font-semibold"
+      :class="
+        inAccount
+          ? 'h-auto max-w-full py-3 wrap-anywhere whitespace-normal md:py-1.75'
+          : 'h-11 md:h-8.5'
+      "
     >
       {{ option.label }}
     </UiToggleGroupItem>
