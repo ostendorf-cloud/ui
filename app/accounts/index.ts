@@ -701,6 +701,7 @@ export function useAccounts(
           if (verified.value) {
             proof.challenge = challenge
             challenge = ''
+            expires = 0
             verified.value = false
           }
         }

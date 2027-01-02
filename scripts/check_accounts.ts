@@ -1885,6 +1885,38 @@ export async function checkMobile(page: Page) {
   await expect(log.getByText('Host verification', { exact: true })).toHaveCount(2)
   await expect(log.getByText('Revoke and erase', { exact: true })).toHaveCount(2)
   await expect(button('Profile')).toHaveCount(0)
+  await mode.selectOption('mobileCode')
+  await button('Change password').press('Enter')
+  const password = dialog.getByLabel('New password')
+  const submit = dialog.getByRole('button', { name: 'Change password' })
+  const provider = dialog.getByRole('button', { name: 'Sign in with Example ID' })
+  await password.fill('replacement-password')
+  await submit.press('Enter')
+  await provider.click()
+  await expect(provider).toHaveCount(0)
+  await password.fill('replacement-password')
+  await dialog.getByRole('textbox', { name: 'Authenticator code' }).first().focus()
+  await page.keyboard.type('000000')
+  await submit.press('Enter')
+  await expect(dialog.getByRole('status')).toContainText(english.problems.unauthorized!)
+  // The rejected proof is gone, so its expiry must not end a later attempt.
+  await page.evaluate(() => {
+    const now = Date.now
+    Object.assign(window, { restoreNow: () => (Date.now = now) })
+    Date.now = () => Date.parse('2032-01-01T00:00:00Z')
+  })
+  await password.fill('replacement-password')
+  await submit.press('Enter')
+  await expect(provider).toBeVisible()
+  await page.evaluate(() => (window as Window & { restoreNow?: () => void }).restoreNow?.())
+  await provider.click()
+  await expect(provider).toHaveCount(0)
+  await password.fill('replacement-password')
+  await dialog.getByRole('textbox', { name: 'Authenticator code' }).first().focus()
+  await page.keyboard.type('123456')
+  await submit.press('Enter')
+  await expect(log.getByText('Revoke and erase', { exact: true })).toHaveCount(3)
+  await expect(button('Profile')).toHaveCount(0)
   for (const scenario of ['mobileProfileExpired', 'mobilePreviewExpired']) {
     const write = scenario === 'mobileProfileExpired'
     const route = write ? 'GET accounts/current/profile' : 'POST invitations/preview'

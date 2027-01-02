@@ -25,6 +25,7 @@ const examples = [
   'branded',
   'mobileLogin',
   'mobileNow',
+  'mobileCode',
   'mobileOffline',
   'mobileError',
   'mobileProfileExpired',

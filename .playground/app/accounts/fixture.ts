@@ -42,7 +42,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   let pageCount = 0
   let reads = 0
   let offline = true
-  const old = mode.startsWith('old')
+  const old = mode.startsWith('old') || mode === 'mobileCode'
   const app = mode === 'appAction'
   if (app) document.cookie = 'demo-action-csrf=0; SameSite=Strict; Path=/'
   const redirect = mode === 'redirect' || app
@@ -59,6 +59,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     totp =
       mode === 'oldCode' ||
       mode === 'oldFactor' ||
+      mode === 'mobileCode' ||
       mode === 'deleteFactor' ||
       (server && scenario === 'change_password'),
     passkey = app || mode === 'oldPasskey' || mode === 'oldCode' || deletion || mode === 'mixed',
@@ -287,7 +288,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
           (old || app || mode === 'fresh') &&
           ((body.current_password !== 'demo-password' && body.challenge !== challenge.challenge) ||
             (totp &&
-              (!body.challenge || mode === 'oldCode') &&
+              (!body.challenge || mode === 'oldCode' || mode === 'mobileCode') &&
               body.totp_code !== '123456' &&
               body.recovery_code !== 'abcde-23456'))
         )
