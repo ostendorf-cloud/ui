@@ -215,7 +215,7 @@ While the first reads run, the panel announces progress. A failed read offers re
 
 Supply `labels.editor` to enable the Profile section. Use [the English and German sets](../.playground/app/accounts/labels.ts) for the complete `ProfileLabels` keys. The panel emits `profile` with a `ProfileAccount` when a saved name or the picture version changes for the same ID. Both events carry the optional `displayName`, `firstName`, `lastName`, `pictureUrl` and `pictureVersion` when available.
 
-During a provider return, `state.returning` stays true until completion or dismissal. The panel hides the profile editor and blocks profile changes during this time. A verified action sets `state.verified` and opens with empty fields. Hide verification choices, request any additional factor and wait for explicit submission. Use `dismiss` to discard the proof or close an error. Call `reload` on external session changes to discard pending state.
+During a provider return, `state.returning` stays true until completion or dismissal. The panel hides the profile editor and blocks profile changes during this time. A verified action sets `state.verified` and opens with empty fields. Request any additional factor and wait for explicit submission. Use `dismiss` to discard the proof or close an error. Call `reload` on external session changes to discard pending state.
 
 ### Account controls
 
