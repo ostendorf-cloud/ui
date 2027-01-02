@@ -111,6 +111,7 @@ async function logout() {
         v-if="canLoad"
         ref="pageButton"
         variant="outline"
+        class="h-auto min-h-9 max-w-full py-1.75 wrap-anywhere whitespace-normal"
         :disabled="busy"
         :aria-disabled="state.sessions.pending"
         @click="loadMore"
@@ -118,7 +119,12 @@ async function logout() {
       >
       <UiAlertDialog :open="confirm" @update:open="open">
         <UiAlertDialogTrigger as-child>
-          <UiButton variant="outline" :disabled="busy">{{ labels.logoutAll }}</UiButton>
+          <UiButton
+            variant="outline"
+            class="h-auto min-h-9 max-w-full py-1.75 wrap-anywhere whitespace-normal"
+            :disabled="busy"
+            >{{ labels.logoutAll }}</UiButton
+          >
         </UiAlertDialogTrigger>
         <UiAlertDialogContent>
           <UiAlertDialogHeader>

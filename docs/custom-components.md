@@ -391,7 +391,7 @@ One ghost icon button that opens a dropdown menu with a radio item for light, da
 | `systemLabel` | `string`  | Name of the choice that follows the system                   |
 | `inline`      | `boolean` | Show all three choices as a group. Defaults to `false`.      |
 
-In the `#appearance` slot of `CustomAccountPage` the switch always shows the group and adds the tile of its row.
+In the `#appearance` slot of `CustomAccountPage` the switch always shows the group and adds the tile of its row. Its buttons wrap when visitors enlarge text.
 
 ```vue
 <CustomThemeSwitch label="Theme" light-label="Light" dark-label="Dark" system-label="System" />
