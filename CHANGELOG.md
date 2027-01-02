@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.21.1](https://github.com/ostendorf-cloud/ui/compare/v0.21.0...v0.21.1) (2027-01-02)
+
+### Bug Fixes
+
+- **ui:** keep account page controls inside their cards with large text ([#111](https://github.com/ostendorf-cloud/ui/pull/111))
+- **deps:** raise node-html-parser to 9 ([#109](https://github.com/ostendorf-cloud/ui/pull/109))
+
 ## [v0.21.0](https://github.com/ostendorf-cloud/ui/compare/v0.20.0...v0.21.0) (2027-01-01)
 
 ### Features
