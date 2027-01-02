@@ -64,3 +64,10 @@ function choose(id: string) {
 ```
 
 The app handles discovery, redirects and sessions. For accounts-go, even with one provider, keep `state` and `labels` for account actions and return handling.
+
+## Identity confirmation
+
+- Set `labels.confirmation` from `accountConfirmationLabels[locale]`. Override `text` for an app action.
+- With a custom account form, render `CustomIdentityConfirmation` with `state.identity` and `labels`. Await `state.submit`.
+- For an app action, render the dialog with the state from `useIdentityConfirmation`. Pass the write to `run`. Keep secrets out of `input`. Use a flat string record of at most 2048 UTF-8 JSON bytes.
+- Read `resume` once from `takeProviderReturn` into a `shallowRef` before mounting the action. Validate the returned input. Pass the return to the panel only when there is no `resume`.

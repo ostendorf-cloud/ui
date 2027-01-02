@@ -1,0 +1,7 @@
+{
+  "title": "Confirm that it's you",
+  "text": "This keeps anyone else from changing your account.",
+  "passkey": "Confirm with passkey",
+  "password": "Confirm with password",
+  "provider": "Sign in with {provider}"
+}

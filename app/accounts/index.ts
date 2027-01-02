@@ -1,11 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
+import { identityFlow } from './confirmation'
 import { useInvitation, validProof } from './invitation'
 import { useSessionPages } from './management'
 import type { ProviderReturn } from './provider'
 import type { Router } from 'vue-router'
-import { toRaw, computed, ref, shallowRef, onMounted, onUnmounted, watch, reactive } from 'vue'
+import {
+  nextTick,
+  toRaw,
+  computed,
+  ref,
+  shallowRef,
+  onMounted,
+  onUnmounted,
+  watch,
+  reactive,
+} from 'vue'
 import {
   commands,
+  problemText,
   fields,
   type AccountActions,
   type AccountLabels,
@@ -15,6 +27,9 @@ import {
 } from './actions'
 import { hostCall, AccountError, type AccountConfig, type Schema } from './client'
 import { hostAction, operations, type Result, type Values } from './operations'
+export { useIdentityConfirmation, type IdentityConfirmationState } from './confirmation'
+export { accountConfirmationLabels, type AccountConfirmationLabels } from './confirmation-labels'
+export type { ProviderResume } from './provider'
 export { accountDeletionLabels, type AccountDeletionLabels } from './deletion'
 export {
   matchesProviderReturnPath,
@@ -171,6 +186,7 @@ export function useAccounts(
     }
   }
   const snapshot = shallowRef<Snapshot>()
+  const identity = identityFlow()
   const pending = ref(false)
   const selected = shallowRef<Command>()
   const result = shallowRef<Result>({})
@@ -280,15 +296,9 @@ export function useAccounts(
     if (accessNotice.value && l.access) return l.access[accessNotice.value]
     if (profileIssue.value && l.editor) return l.editor[profileIssue.value]
     const e = problem.value
-    if (e instanceof AccountError) {
-      if (!e.status && (e.code === 'unsupported' || e.code === 'canceled')) return l[e.code]
-      if (e.reason) return Object.hasOwn(l.problems, e.reason) ? l.problems[e.reason] : e.reason
-      if (e.code && Object.hasOwn(l.problems, e.code)) return l.problems[e.code]
-    }
-    if (e instanceof DOMException && ['NotAllowedError', 'AbortError'].includes(e.name))
-      return l.canceled
+    if (e) return problemText(l, e)
     if (notice.value === 'logoutAll') return l.sessions?.loggedOut ?? l.success
-    return e ? l.error : notice.value ? l[notice.value] : ''
+    return notice.value ? l[notice.value] : ''
   })
   const closed = ref(false)
   function invalidate() {
@@ -379,6 +389,10 @@ export function useAccounts(
     }
   }
   function clear() {
+    identity.cancel()
+    resetForm()
+  }
+  function resetForm() {
     logoutOthersFailed.value = false
     accessNotice.value = undefined
     profileIssue.value = undefined
@@ -508,6 +522,8 @@ export function useAccounts(
   }
   function choose(cmd: Command) {
     if (
+      identity.state.open ||
+      identity.state.pending ||
       pending.value ||
       returning.value ||
       selected.value ||
@@ -537,7 +553,7 @@ export function useAccounts(
       void leave()
       return
     }
-    if (pending.value) return
+    if (identity.state.open || identity.state.pending || pending.value) return
     if (selected.value && selected.value.action === mail.value?.action) mail.value = undefined
     clear()
     void leave()
@@ -562,6 +578,8 @@ export function useAccounts(
   async function withdrawDeletion() {
     const s = snapshot.value
     if (
+      identity.state.open ||
+      identity.state.pending ||
       pending.value ||
       !s?.account ||
       !s.deletion?.pending ||
@@ -592,7 +610,7 @@ export function useAccounts(
   async function submit(v: Values, method = 'recent') {
     const cmd = selected.value
     const s = snapshot.value
-    if (!cmd || pending.value || !s) return
+    if (!cmd || identity.state.open || identity.state.pending || pending.value || !s) return
     if (
       cmd.action === 'complete'
         ? !challenge
@@ -605,10 +623,7 @@ export function useAccounts(
     const proof: Schema['CredentialProof'] = {}
     if (verified.value) method = 'verified'
     const toProvider = cmd.proof && method.startsWith('provider:')
-    // The provider proves identity. The change itself needs a separate submission on return.
-    if (toProvider) v = {}
-    const factor =
-      cmd.action === 'complete' || (cmd.proof && method !== 'recent' && s.methods?.totp_enabled)
+    const factor = cmd.action === 'complete' || (verified.value && s.methods?.totp_enabled)
     problem.value = undefined
     deletionNotice.value = undefined
     notice.value = 'invalidInput'
@@ -620,16 +635,17 @@ export function useAccounts(
       (v.email && !/^[^\s@]+@[^\s@]+$/.test(v.email))
     )
       return
-    if (cmd.proof && !verified.value && !verification.value.some((choice) => choice.id === method))
+    if (
+      cmd.proof &&
+      !verified.value &&
+      method !== 'recent' &&
+      !verification.value.some((choice) => choice.id === method)
+    )
       return
-    if (factor && !toProvider) {
+    if (factor) {
       if (v.otp) proof.totp_code = v.otp
       else if (v.recovery) proof.recovery_code = v.recovery
-      else if (method !== 'passkey') return
-    }
-    if (cmd.proof && method === 'password') {
-      if (!v.currentPassword) return
-      proof.current_password = v.currentPassword
+      else return
     }
     deletionNotice.value = undefined
     notice.value = undefined
@@ -639,83 +655,89 @@ export function useAccounts(
         clear()
         throw new AccountError(410, 'oidc_stale')
       }
-      if (!verified.value && cmd.proof && method !== 'recent' && method !== 'password') {
-        const verifiedProof = await api.verify(
-          cmd,
-          s.account?.id,
-          method === 'passkey' ? undefined : method.slice(9),
-        )
-        if (version !== generation) return
-        if (toProvider) {
-          // A direct authorize callback stays on the page. Wait for the same final fields as a redirect.
-          challenge = verifiedProof.challenge!
-          expires = Date.parse(verifiedProof.expiresAt ?? '')
-          if (!Number.isFinite(expires) || expires <= Date.now()) {
-            clear()
-            throw new AccountError(410, 'oidc_stale')
-          }
-          verified.value = true
-          return
-        }
-        proof.challenge = verifiedProof.challenge
-      }
-      // A passkey ceremony or a provider round trip may have outlived the displayed warning.
-      if (verified.value || (cmd.action === 'deletion' && labels().accountDeletion)) {
-        const current = await api.load(actions())
-        if (version !== generation) return
-        if (current.account?.id !== s.account?.id) {
-          clear()
-          snapshot.value = current
-          throw new AccountError(401)
-        }
-        if (
-          cmd.action === 'deletion' &&
-          labels().accountDeletion &&
-          (!current.deletion ||
-            current.deletion.pending ||
-            current.deletion.email_confirmation_required !==
-              s.deletion?.email_confirmation_required)
-        ) {
-          snapshot.value = current
-          selected.value = choices.value.find((c) => c.action === 'deletion')
-          if (!selected.value) clear()
-          deletionNotice.value = 'changed'
-          return
-        }
-        const matches = commands(current, actions()).filter(
-          (c) =>
-            c.proof === cmd.proof &&
-            c.target === cmd.target &&
-            c.subject === cmd.subject &&
-            c.issuer === cmd.issuer,
-        )
-        if (
-          (verified.value && expires <= Date.now()) ||
-          matches.length !== 1 ||
-          current.methods?.totp_enabled !== s.methods?.totp_enabled
-        ) {
-          clear()
-          throw new AccountError(410, 'oidc_stale')
-        }
-        if (verified.value) {
-          proof.challenge = challenge
-          challenge = ''
-          verified.value = false
-        }
-      }
       const invited =
         invitation.active.value && ['provider', 'mailRequest', 'signup'].includes(cmd.action)
           ? invitation.proof()
           : undefined
-      const response = await api.run(
-        cmd,
-        v,
-        proof,
-        cmd.action === 'complete' ? challenge : (mail.value?.token ?? ''),
-        s.account?.id,
-        invited,
-      )
-      if (version !== generation) return
+      const send = async (proof: Schema['CredentialProof']) => {
+        // A passkey ceremony or a provider round trip may have outlived the displayed warning.
+        if (verified.value || (cmd.action === 'deletion' && labels().accountDeletion)) {
+          const current = await api.load(actions())
+          if (version !== generation || selected.value !== cmd) return
+          if (current.account?.id !== s.account?.id) {
+            resetForm()
+            snapshot.value = current
+            throw new AccountError(401)
+          }
+          if (
+            cmd.action === 'deletion' &&
+            labels().accountDeletion &&
+            (!current.deletion ||
+              current.deletion.pending ||
+              current.deletion.email_confirmation_required !==
+                s.deletion?.email_confirmation_required)
+          ) {
+            snapshot.value = current
+            selected.value = choices.value.find((c) => c.action === 'deletion')
+            if (!selected.value) resetForm()
+            deletionNotice.value = 'changed'
+            return
+          }
+          const matches = commands(current, actions()).filter(
+            (c) =>
+              c.proof === cmd.proof &&
+              c.target === cmd.target &&
+              c.subject === cmd.subject &&
+              c.issuer === cmd.issuer,
+          )
+          if (
+            (verified.value && expires <= Date.now()) ||
+            matches.length !== 1 ||
+            current.methods?.totp_enabled !== s.methods?.totp_enabled
+          ) {
+            resetForm()
+            throw new AccountError(410, 'oidc_stale')
+          }
+          if (verified.value) {
+            proof.challenge = challenge
+            challenge = ''
+            expires = 0
+            verified.value = false
+          }
+        }
+        return api.run(
+          cmd,
+          v,
+          proof,
+          cmd.action === 'complete' ? challenge : (mail.value?.token ?? ''),
+          s.account?.id,
+          invited,
+        )
+      }
+      const response =
+        cmd.proof && !verified.value
+          ? await identity.run<Awaited<ReturnType<typeof send>>>({
+              command: cmd,
+              api,
+              send,
+              method,
+              values: v,
+              snapshot: async () => {
+                fresh.value = true
+                pending.value = false
+                await nextTick()
+                return s
+              },
+              provider(result) {
+                challenge = result.challenge!
+                expires = Date.parse(result.expiresAt!)
+                verified.value = true
+                return undefined
+              },
+            })
+          : await send(proof)
+      if (version !== generation || !response) return
+      pending.value = true
       clear()
       if (cmd.action === 'mailLogin') mail.value = undefined
       if (cmd.action === 'mailRequest') {
@@ -774,6 +796,15 @@ export function useAccounts(
     } catch (error) {
       if (version !== generation) return
       if (config.mobile && error instanceof AccountError && error.status === 401) {
+        if (
+          method === 'verified' &&
+          s.account &&
+          (await api.current().catch(() => undefined)) === s.account.id
+        ) {
+          if (version === generation) problem.value = error
+          return
+        }
+        if (version !== generation) return
         invalidate()
         problem.value = error
         return
@@ -876,6 +907,7 @@ export function useAccounts(
     choices,
     selected,
     verification,
+    identity: identity.state,
     message,
     deletionMessage: computed(() =>
       deletionNotice.value && !selected.value && !pending.value && snapshot.value?.deletion

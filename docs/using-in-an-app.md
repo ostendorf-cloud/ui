@@ -343,6 +343,114 @@ The provider asks for consent. A refusal uses `canceled`. Translate `oidc_stale`
 
 A supplied `config.authorize(url)` takes precedence. The app owns navigation and returns the direct backend callback as a `Promise<Response>`. Preserve the status and body, including a 202 challenge or empty 204 for linking. Reject cancellation with an `AbortError`.
 
+## Confirm an app action
+
+To create an API key, pass `create_api_key` to `useIdentityConfirmation`. The first call to `send` gets an empty proof. If the server returns `fresh_authentication_required`, the dialog lists the available methods. After confirmation the same function gets the proof. A passkey may require another attempt with a code. Let the server check the scope, account and proof on every request.
+
+Use the same account configuration and translated `AccountLabels` on both pages. The examples import them from your app's `~/accounts` module. Set `config.providerReturnPath` to `/account/return` and follow [Provider redirects](#provider-redirects). Set `labels.confirmation` to a copy of `accountConfirmationLabels[locale]`. You can replace `labels.confirmation.text` with a sentence about your action.
+
+### Action page
+
+Save this component as `pages/keys.vue`. Keep a copy of the submitted values so edits during confirmation cannot change the request.
+
+```vue
+<script setup lang="ts">
+import {
+  accountClient,
+  accountHeader,
+  useIdentityConfirmation,
+  type ProviderResume,
+} from '#ui/accounts'
+import { problemText } from '#ui/accounts/actions'
+import { config, labels } from '~/accounts'
+
+const props = defineProps<{ resume?: ProviderResume }>()
+const { state, run } = useIdentityConfirmation(config, {
+  operation: 'create_api_key',
+  resume: props.resume,
+})
+const name = ref(props.resume?.input.name ?? '')
+const scope = ref(props.resume?.input.scope ?? '')
+const message = ref('')
+const secret = ref('')
+const busy = ref(false)
+
+async function create() {
+  const input = { name: name.value, scope: scope.value }
+  busy.value = true
+  message.value = ''
+  try {
+    const api = accountClient(config)
+    secret.value = await run(
+      async (proof) => {
+        const { data } = await api.POST('/v1/accounts/current/api-keys', {
+          params: { header: accountHeader(config) },
+          body: { ...input, ...proof },
+        })
+        return data!.secret
+      },
+      { input },
+    )
+  } catch (error) {
+    message.value = problemText(labels, error)
+  } finally {
+    busy.value = false
+  }
+}
+onMounted(() => {
+  if (props.resume) void create()
+})
+</script>
+<template>
+  <form v-if="!secret" @submit.prevent="create">
+    <UiInput v-model="name" :aria-label="labels.name" required />
+    <UiInput v-model="scope" :aria-label="labels.scope" required />
+    <UiButton type="submit" :disabled="busy">{{ labels.create_api_key }}</UiButton>
+  </form>
+  <div v-else>
+    <p>{{ labels.secret }}</p>
+    <code>{{ secret }}</code>
+    <UiButton @click="secret = ''">{{ labels.dismiss }}</UiButton>
+  </div>
+  <p role="status">{{ message }}</p>
+  <CustomIdentityConfirmation :state="state" :labels="labels" />
+</template>
+```
+
+**Keep secrets out of `input`.** The provider redirect writes it to session storage in this tab. Use a flat object with string values and at most 2048 bytes of UTF-8 JSON. The keys `__proto__`, `prototype` and `constructor` are reserved. Omit `input` for an action with no fields. Treat restored values as untrusted.
+
+### Return page
+
+Save this page as `pages/account/return.vue`. Read `resume` once into a `shallowRef`. Mount the action only after that read. The first run checks the operation, expiry and signed-in account before sending the proof. It skips the empty attempt. Reloading loses the proof. If your app has several actions, select the component by operation and check the expected destination.
+
+```vue
+<script setup lang="ts">
+import { takeProviderReturn, type ProviderResume, type ProviderReturn } from '#ui/accounts'
+import { config, labels, locale, locales } from '~/accounts'
+import Keys from '../keys.vue'
+
+const router = useRouter()
+const resume = shallowRef<ProviderResume>()
+const panel = shallowRef<ProviderReturn>()
+onMounted(async () => {
+  const result = await takeProviderReturn(router, config)
+  resume.value = result?.resume
+  if (!resume.value) panel.value = result
+})
+</script>
+<template>
+  <Keys v-if="resume" :resume="resume" />
+  <CustomAccounts
+    v-else-if="panel"
+    :config="config"
+    :provider-return="panel"
+    :labels="labels"
+    :locale="locale"
+    :locales="locales"
+  />
+</template>
+```
+
 ## Language model settings
 
 Use [CustomAiSettings](custom-components.md#customaisettings) with a snapshot from your app. Authorize the person or organization on every request. Recheck edit rights, model eligibility, destination and budgets on the server. Send personal data only to local models or models in Germany. Verify the actual host, network address and processing location. A protocol or a preset cannot establish location.

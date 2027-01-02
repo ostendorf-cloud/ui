@@ -43,3 +43,11 @@ function choose(id: string) {
 ```
 
 Deine App ermittelt die Konfiguration des Dienstes und übernimmt Weiterleitungen und Sitzungen. Wenn du accounts-go nutzt, behalte auch bei einem einzelnen Dienst `state` und `labels` für Kontoaktionen und die Rückkehr zur App.
+
+## Eine Änderung bestätigen
+
+Setze `labels.confirmation` auf eine Kopie von `accountConfirmationLabels['de-DE']`. Mit `labels.confirmation.text` kannst du erklären, was nach der Bestätigung passiert. `CustomAccountForm` öffnet den Dialog bei Bedarf. Zum Löschen des Kontos ist die Bestätigung immer erforderlich. Bei einem eigenen Formular mit `useAccounts` brauchst du zusätzlich `<CustomIdentityConfirmation :state="state.identity" :labels="labels" />`.
+
+Für eine eigene Aktion liefert `useIdentityConfirmation(config, { operation, resume })` den Zustand `state` für den Dialog und die Funktion `run`. Rufe `await run(send, { input })` auf. Zuerst erhält `send` ein leeres Objekt. Verlangt der Server eine Bestätigung, erhält `send` anschließend den Nachweis.
+
+Beim Wechsel zum Anmeldedienst speichert der Browser `input` im Tab. Übergib nur Zeichenketten in einem flachen Objekt mit höchstens 2048 Byte als UTF-8-JSON. Passwörter und andere Geheimnisse dürfen darin nicht vorkommen. Lies nach der Rückkehr `resume` aus dem Ergebnis von `takeProviderReturn` einmal in eine `shallowRef`. Prüfe die Eingaben erneut. Der erste Aufruf mit `resume` prüft Konto, Aktion und Ablaufzeit und verwendet direkt den Nachweis. Die [Beispiele für beide Seiten](../using-in-an-app.md#confirm-an-app-action) zeigen den Ablauf.

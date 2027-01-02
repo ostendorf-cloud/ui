@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import { accountConfirmationLabels } from '../../../app/accounts/confirmation-labels.ts'
 import type { AccountLabels } from '#ui/accounts'
 export const english: AccountLabels = {
+  confirmation: accountConfirmationLabels['en-US'],
   access: {
     mailRequest: 'Email me a sign-in link',
     mailLogin: 'Sign in with this link',
@@ -127,6 +129,7 @@ export const english: AccountLabels = {
   },
 }
 export const german: AccountLabels = {
+  confirmation: accountConfirmationLabels['de-DE'],
   access: {
     mailRequest: 'Anmeldelink anfordern',
     mailLogin: 'Mit diesem Link anmelden',

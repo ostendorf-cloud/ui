@@ -8,6 +8,7 @@ import { settingsLabels } from '#ui/settings'
 import { GitBranch } from '@lucide/vue'
 import DemoAiSettings from '../ai-settings/DemoAiSettings.vue'
 import DemoAccounts from '../accounts/DemoAccounts.vue'
+import IdentityConfirmationExamples from '../accounts/IdentityConfirmationExamples.vue'
 const signedOut = ref(false)
 
 const locale = ref('de-DE')
@@ -137,6 +138,7 @@ const messages = ['One', 'Two', 'Three']
     >
     <NuxtLink to="/sign-in" class="underline">Standalone sign-in</NuxtLink>
     <div data-layout-example class="max-w-xl"><DemoAccounts /></div>
+    <IdentityConfirmationExamples />
     <div class="grid min-w-0 gap-2">
       <CustomAvatar account-id="one" identity="李 明" picture-url="data:image/jpeg;base64,AAAA" />
       <CustomAvatar account-id="two" identity="Élodie" />

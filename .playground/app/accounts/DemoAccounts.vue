@@ -25,6 +25,7 @@ const examples = [
   'branded',
   'mobileLogin',
   'mobileNow',
+  'mobileCode',
   'mobileOffline',
   'mobileError',
   'mobileProfileExpired',
@@ -191,6 +192,10 @@ const panel = ref<HTMLElement>()
           'expired',
           'missing',
           'fresh',
+          'oldPassword',
+          'oldPasskey',
+          'oldFactor',
+          'oldCode',
           'refreshFailure',
           'sessionLoss',
           'cancel',
@@ -243,6 +248,7 @@ const panel = ref<HTMLElement>()
           : {
               ...labels,
               provider: mode === 'legacy' ? 'Sign in with' : labels.provider,
+              confirmation: mode === 'legacy' ? undefined : labels.confirmation,
               accountDeletion:
                 mode.startsWith('delete') || (mode === 'redirect' && redirectDeletion)
                   ? accountDeletionLabels[locale.startsWith('de') ? 'de-DE' : 'en-US']
