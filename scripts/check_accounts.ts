@@ -5,6 +5,8 @@ import {
   providerAccountUrl,
 } from '../app/accounts/provider.ts'
 import { waitForScripts } from './playground.ts'
+import confirmationEnglish from '../app/accounts/confirmation.en-US.json' with { type: 'json' }
+import confirmationGerman from '../app/accounts/confirmation.de-DE.json' with { type: 'json' }
 import deletionEnglish from '../app/accounts/deletion.en-US.json' with { type: 'json' }
 import deletionGerman from '../app/accounts/deletion.de-DE.json' with { type: 'json' }
 import { english, german } from '../.playground/app/accounts/labels.ts'
@@ -1787,6 +1789,218 @@ export async function checkDeletion(page: Page, origin: string) {
   await page.setViewportSize(size)
 }
 
+export async function checkEmailDeletion(page: Page, origin: string) {
+  await waitForScripts(page)
+  await page.goto(origin + '/custom', { waitUntil: 'networkidle' })
+  await page.locator('#account-language').selectOption('en-US')
+  const demo = page.getByLabel('Account demo')
+  const panel = page.getByRole('region', { name: 'Account', exact: true })
+  const dialog = page.getByRole('dialog')
+  const inDialog = (name: string) => dialog.getByRole('button', { name, exact: true })
+  const remove = panel.getByRole('button', { name: 'Delete account', exact: true })
+  const again = inDialog(confirmationEnglish.signInAgain)
+  const waiting = panel.getByRole('status').filter({ hasText: 'We sent an email' })
+  const log = page.locator('details').filter({ hasText: 'Demo requests' })
+  const entries = (text: string) => log.getByText(text, { exact: true })
+  const empty = entries('Deletion proof {}')
+  const requests = entries('POST accounts/current/deletion')
+  const logouts = entries('DELETE sessions/current')
+  const erased = entries('Revoke and erase')
+  const enter = async (target: Locator) => {
+    await expect(target).toBeEnabled()
+    await target.press('Enter')
+  }
+  // Every scenario states how many requests it may add, so none can slip through unseen.
+  async function expectAdded(
+    action: () => Promise<void>,
+    added: { requests: number; empty?: number; logouts?: number; erased?: number },
+  ) {
+    const counters = { requests, empty, logouts, erased }
+    const names = Object.keys(counters) as (keyof typeof counters)[]
+    const before = await Promise.all(names.map((name) => counters[name].count()))
+    await action()
+    for (const [index, name] of names.entries())
+      await expect(counters[name], name).toHaveCount(before[index]! + (added[name] ?? 0))
+  }
+  async function open(mode: string) {
+    await demo.selectOption(mode)
+    await enter(remove)
+    await expect(inDialog('Send link')).toBeEnabled()
+  }
+  const oldSignIn = async (mode: string) => {
+    await open(mode)
+    await enter(inDialog('Send link'))
+    await expect(again).toBeFocused()
+    await expect(dialog.getByRole('textbox')).toHaveCount(0)
+  }
+
+  for (const mode of ['deleteRecent', 'deleteRecentUnlinked'])
+    await expectAdded(
+      async () => {
+        await open(mode)
+        await inDialog('Send link').evaluate((element: HTMLButtonElement) => {
+          for (let i = 0; i < 3; i++) element.click()
+        })
+        await expect(inDialog('Send link')).toBeDisabled()
+        await page.keyboard.press('Enter')
+        await page.keyboard.press('Escape')
+        await expect(dialog).toHaveCount(1)
+        await expect(waiting).toBeFocused()
+        await expect(dialog).toHaveCount(0)
+        await expect(panel.getByRole('button', { name: 'Profile', exact: true })).toBeVisible()
+        await page.getByRole('button', { name: 'Reload profile' }).click()
+        await expect(waiting).toBeVisible()
+        await enter(panel.getByRole('button', { name: 'Withdraw request', exact: true }))
+        await expect(panel).toContainText(deletionEnglish.withdrawn)
+        await expect(remove).toBeVisible()
+      },
+      { requests: 1, empty: 1 },
+    )
+
+  for (const [mode, name] of [
+    ['deleteOnlyPassword', confirmationEnglish.password],
+    ['deleteOnlyPasskey', confirmationEnglish.passkey],
+    ['deleteOnlyProvider', 'Sign in with Example ID'],
+  ] as const) {
+    await open(mode)
+    await expectAdded(
+      async () => {
+        await enter(inDialog('Send link'))
+        await expect(inDialog(name)).toBeFocused()
+      },
+      { requests: 0 },
+    )
+    await expectAdded(
+      async () => {
+        await page.keyboard.press('Enter')
+        if (mode === 'deleteOnlyPassword') {
+          await expect(dialog.getByLabel('Current password')).toBeFocused()
+          await page.keyboard.type('demo-password')
+          await page.keyboard.press('Enter')
+        }
+        if (mode === 'deleteOnlyProvider') await enter(inDialog('Send link'))
+        await expect(waiting).toBeFocused()
+      },
+      { requests: 1 },
+    )
+  }
+
+  for (const mode of ['deleteRecentAppears', 'deleteRecentPending', 'deleteRecentChange'])
+    await expectAdded(
+      async () => {
+        await open(mode)
+        await enter(inDialog('Send link'))
+        if (mode === 'deleteRecentPending') {
+          await expect(dialog).toHaveCount(0)
+          await expect(waiting).toBeVisible()
+        } else {
+          await expect(dialog.getByRole('status')).toHaveText(deletionEnglish.changed)
+          if (mode === 'deleteRecentAppears') {
+            await enter(inDialog('Send link'))
+            await expect(inDialog(confirmationEnglish.password)).toBeFocused()
+            await page.keyboard.press('Escape')
+          } else {
+            await expect(dialog).toContainText(deletionEnglish.atOnce)
+            await enter(inDialog('Delete account'))
+            await expect(dialog.getByRole('status')).toHaveText(
+              english.problems.fresh_authentication_required!,
+            )
+          }
+          await page.keyboard.press('Escape')
+        }
+        await expect(dialog).toHaveCount(0)
+        await expect(panel).not.toContainText(english.success)
+      },
+      { requests: 0 },
+    )
+
+  await expectAdded(
+    async () => {
+      await open('deleteRecentOld')
+      await enter(inDialog('Send link'))
+      await expect(dialog.getByRole('status')).toHaveText(english.problems.invalid!)
+      await expect(again).toHaveCount(0)
+      await page.keyboard.press('Escape')
+    },
+    { requests: 1, empty: 1 },
+  )
+
+  // Canceling keeps the session. Signing in again then needs a new request by hand.
+  await expectAdded(
+    async () => {
+      await oldSignIn('deleteStale')
+      await expect(dialog).toContainText(confirmationEnglish.signInAgainText)
+      await page.keyboard.press('Tab')
+      await expect(inDialog('Cancel')).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(again).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(again).toHaveCount(0)
+      await expect(inDialog('Send link')).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(remove).toBeFocused()
+    },
+    { requests: 1, empty: 1 },
+  )
+  for (const mode of ['deleteStale', 'deleteStaleEnded', 'deleteStaleRetry', 'deleteStaleLegacy']) {
+    const retry = mode === 'deleteStaleRetry'
+    await demo.selectOption('full')
+    await expectAdded(
+      async () => {
+        if (mode === 'deleteStaleLegacy') {
+          await open(mode)
+          await enter(inDialog('Send link'))
+          await expect(dialog).toContainText(english.problems.fresh_authentication_required!)
+          await expect(inDialog(english.login)).toBeFocused()
+        } else await oldSignIn(mode)
+        await page.keyboard.press('Enter')
+        if (retry) {
+          await expect(dialog.getByRole('status')).toHaveText(english.error)
+          await expect(again).toBeFocused()
+          await page.keyboard.press('Enter')
+        }
+        await expect(dialog).toHaveCount(0)
+        await expect(panel.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+        await expect(page.getByText(english.success, { exact: true })).toHaveCount(0)
+        await expect(page.getByText(english.accepted, { exact: true })).toHaveCount(0)
+      },
+      { requests: 1, empty: 1, logouts: retry ? 2 : 1 },
+    )
+    if (mode !== 'deleteStale') continue
+    await panel.getByRole('button', { name: 'Use passkey' }).click()
+    await expectAdded(
+      async () => {
+        await enter(remove)
+        await enter(inDialog('Send link'))
+        await expect(waiting).toBeFocused()
+      },
+      { requests: 1, empty: 1 },
+    )
+  }
+
+  for (const mode of ['mobileStale', 'mobileStaleLate', 'mobileStaleRetry', 'mobileStaleError'])
+    await expectAdded(
+      async () => {
+        await oldSignIn(mode)
+        await page.keyboard.press('Enter')
+        if (mode === 'mobileStaleRetry') {
+          await expect(dialog.getByRole('status')).toHaveText(english.error)
+          await expect(again).toBeFocused()
+          await page.keyboard.press('Enter')
+        }
+        await expect(dialog).toHaveCount(0)
+        await expect(panel.getByRole('button', { name: 'Profile', exact: true })).toHaveCount(0)
+        await expect(panel).not.toContainText(english.success)
+        await expect(panel).not.toContainText(english.accepted)
+        if (mode === 'mobileStaleError') await expect(panel).toContainText(english.error)
+        else await expect(panel).not.toContainText(english.error)
+        await expect(page.locator('body')).not.toContainText('sample-private-value')
+      },
+      { requests: 1, empty: 1, erased: mode === 'mobileStaleError' ? 0 : 1 },
+    )
+  expect(Object.keys(confirmationGerman).sort()).toEqual(Object.keys(confirmationEnglish).sort())
+}
+
 // HTTP is only for a page and a provider that are both on a loopback host.
 export const providerAddresses: [origin: string, address: string, accepted: boolean][] = [
   ['http://localhost', 'http://localhost:9000/authorize', true],
@@ -2059,10 +2273,23 @@ export async function checkIdentity(page: Page, origin: string) {
       await capture('dialog')
       await escape()
     }
+    await example.getByLabel('Confirmation example').selectOption('sign in again')
+    await example.getByRole('button', { name: l.title }).click()
+    await expect(dialog).toContainText(l.signInAgainText!)
+    await expect(dialog.getByRole('button')).toHaveText([l.signInAgain!, ''])
+    await expect(dialog.getByRole('textbox')).toHaveCount(0)
+    await escape()
     await example.getByLabel('Confirmation example').selectOption('recovery')
     await example.getByRole('button', { name: l.title }).click()
     await expect(dialog.getByLabel(labels.recovery, { exact: true })).toBeVisible()
     await escape()
+    await mode.selectOption('deleteStale')
+    await open(labels.deletion)
+    await submit(language === 'de-DE' ? deletionGerman.request : deletionEnglish.request)
+    await expect(button(l.signInAgain!)).toBeFocused()
+    await capture('sign-in-again-' + language)
+    await submit(l.signInAgain!)
+    await expect(panel.getByRole('button', { name: labels.login, exact: true })).toBeVisible()
     await mode.selectOption('oldPasskey')
     await open(labels.change_password)
     const change = async () => {

@@ -4,14 +4,18 @@ import { test } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { effectScope } from 'vue'
 import { english } from '../.playground/app/accounts/labels.ts'
-import { identityFlow, useIdentityConfirmation } from '../app/accounts/confirmation.ts'
+import {
+  identityFlow,
+  recentDeletion,
+  useIdentityConfirmation,
+} from '../app/accounts/confirmation.ts'
 import {
   checkedInput,
   prepareProvider,
   takeProviderReturn,
   type ProviderResume,
 } from '../app/accounts/provider.ts'
-import type { Schema, MobileConfig } from '../app/accounts/client.ts'
+import { AccountError, type Schema, type MobileConfig } from '../app/accounts/client.ts'
 import { problemText, type Snapshot } from '../app/accounts/actions.ts'
 import type { Router } from 'vue-router'
 
@@ -329,4 +333,173 @@ test('app errors use translated codes or a readable fallback', () => {
   assert.equal(problemText(labels, new Refusal()), 'Confirm')
   assert.equal(problemText(labels, { code: 'missing' }), labels.error)
   assert.equal(problemText(labels, { reason: 'missing' }), 'missing')
+})
+
+const provider = { id: 'demo', display_name: 'Example' }
+type Methods = {
+  password?: boolean
+  passkey?: boolean
+  linked?: string
+  totp?: boolean
+  required?: boolean
+}
+function deletionSnapshot(o: Methods = {}) {
+  return {
+    account: { id: account, email: 'reader@example.com' },
+    offered: { providers: [provider] },
+    keys: [],
+    passkeys: o.passkey ? [{}] : [],
+    methods: {
+      password_set: !!o.password,
+      totp_enabled: !!o.totp,
+      identities: { items: o.linked ? [{ provider: { id: o.linked } }] : [] },
+    },
+    deletion: { email_confirmation_required: o.required ?? true, pending: false },
+  } as unknown as Snapshot
+}
+function requestDeletion(
+  s: Snapshot,
+  send: (proof: Proof) => Promise<string | undefined>,
+  signOut: () => Promise<string | undefined> = async () => 'signed out',
+) {
+  const flow = identityFlow()
+  let handoffs = 0
+  const done = flow.run<string | undefined>({
+    command: { action: 'deletion', proof: 'deletion' },
+    api: { verify: async () => ({ challenge, expiresAt }), current: async () => account },
+    snapshot: async () => s,
+    send,
+    async opening() {
+      handoffs++
+    },
+    signOut,
+  })
+  return { ...flow, done, handoffs: () => handoffs }
+}
+const tooOld = () => new AccountError(403, 'fresh_authentication_required')
+
+test('a recent sign-in sends one empty proof and never opens the dialog', async () => {
+  for (const s of [
+    deletionSnapshot(),
+    deletionSnapshot({ totp: true }),
+    deletionSnapshot({ linked: 'retired' }),
+  ]) {
+    const writes: Proof[] = []
+    let answer = (_: string | undefined) => {}
+    const { state, done, handoffs } = requestDeletion(s, (proof) => {
+      writes.push(proof)
+      return new Promise((resolve) => (answer = resolve))
+    })
+    await setImmediate()
+    assert.deepEqual([writes, state.open, handoffs()], [[{}], false, 0])
+    answer('pending')
+    assert.equal(await done, 'pending')
+  }
+  const changed = requestDeletion(deletionSnapshot(), async () => undefined)
+  assert.equal(await changed.done, undefined)
+  assert.equal(changed.state.open, false)
+})
+test('every available method asks for its proof before the request', async () => {
+  for (const [method, options] of [
+    ['password', { password: true }],
+    ['passkey', { passkey: true }],
+    ['provider:demo', { linked: 'demo' }],
+  ] as const) {
+    for (const totp of [false, true]) {
+      const s = deletionSnapshot({ ...options, totp })
+      assert.equal(recentDeletion(s), false)
+      const writes: Proof[] = []
+      const { state, done } = requestDeletion(s, async (proof) => {
+        writes.push(proof)
+        if (totp && !proof.totp_code) throw new AccountError(401, 'unauthorized')
+        return 'pending'
+      })
+      await setImmediate()
+      assert.deepEqual(writes, [])
+      assert.equal(state.open, true)
+      assert.deepEqual(
+        state.choices.map((c) => c.id),
+        [method],
+      )
+      await state.confirm(method, { currentPassword: 'example', otp: '123456' })
+      if (state.view === 'code') await state.confirm('code', { otp: '123456' })
+      assert.equal(await done, 'pending')
+      assert.ok(writes.every((proof) => proof.current_password || proof.challenge))
+    }
+  }
+})
+test('missing data or immediate deletion is refused without a request', async () => {
+  const { methods: _methods, ...unknownMethods } = deletionSnapshot()
+  const { deletion: _deletion, ...unknownMode } = deletionSnapshot()
+  for (const s of [unknownMethods, unknownMode, deletionSnapshot({ required: false })]) {
+    let writes = 0
+    const { state, done } = requestDeletion(s, async () => {
+      writes++
+      return 'pending'
+    })
+    await assert.rejects(done, tooOld())
+    assert.deepEqual([writes, state.open], [0, false])
+  }
+})
+test('only the exact refusal of an old sign-in offers to sign in again', async () => {
+  for (const error of [
+    new AccountError(400, 'invalid'),
+    new AccountError(409, 'deletion_refused', 'last_owner'),
+    new AccountError(401, 'fresh_authentication_required'),
+    new AccountError(400, 'fresh_authentication_required'),
+    new AccountError(403, 'forbidden'),
+    new AccountError(429, 'limited'),
+  ]) {
+    const { state, done } = requestDeletion(deletionSnapshot(), async () => {
+      throw error
+    })
+    await assert.rejects(done, (thrown) => thrown === error)
+    assert.equal(state.open, false)
+  }
+})
+test('an old sign-in is signed out once and the deletion is not repeated', async () => {
+  let writes = 0
+  let exits = 0
+  const send = async () => {
+    writes++
+    throw tooOld()
+  }
+  const canceledFlow = requestDeletion(deletionSnapshot({ totp: true }), send, async () => {
+    exits++
+    return ''
+  })
+  await setImmediate()
+  const { state } = canceledFlow
+  assert.deepEqual([state.view, state.open, state.totp], ['reauthenticate', true, false])
+  assert.equal(canceledFlow.handoffs(), 1)
+  await state.confirm('password', { currentPassword: 'example' })
+  state.dismiss()
+  await assert.rejects(canceledFlow.done, canceled)
+  assert.deepEqual([state.view, state.open, writes, exits], ['choices', false, 1, 0])
+
+  const failure = new AccountError(500)
+  const retried = requestDeletion(deletionSnapshot(), send, async () => {
+    if (++exits === 1) throw failure
+    return 'signed out'
+  })
+  await setImmediate()
+  await retried.state.confirm('reauthenticate')
+  assert.deepEqual(
+    [retried.state.open, retried.state.pending, retried.state.problem],
+    [true, false, failure],
+  )
+  const first = retried.state.confirm('reauthenticate')
+  retried.state.dismiss()
+  await Promise.all([first, retried.state.confirm('reauthenticate')])
+  assert.equal(await retried.done, 'signed out')
+  assert.deepEqual([writes, exits, retried.state.view], [2, 2, 'choices'])
+
+  const aborted = requestDeletion(deletionSnapshot(), send, async () => {
+    aborted.cancel()
+    return 'signed out'
+  })
+  await setImmediate()
+  await aborted.state.confirm('reauthenticate')
+  await assert.rejects(aborted.done, canceled)
+  assert.equal(aborted.state.pending, false)
 })

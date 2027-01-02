@@ -11,7 +11,7 @@ type Choice = { id: string; label: string }
 export interface IdentityConfirmationState {
   open: boolean
   choices: Choice[]
-  view: 'choices' | 'password' | 'code'
+  view: 'choices' | 'password' | 'code' | 'reauthenticate'
   totp: boolean
   recovery?: boolean
   pending: boolean
@@ -29,6 +29,12 @@ export function identityChoices(s: Snapshot) {
       .map((p) => ({ id: 'provider:' + p.id, label: p.display_name })),
     ...(methods.password_set ? [{ id: 'password', label: '' }] : []),
   ]
+}
+// A missing list of methods must never count as having none.
+export function recentDeletion(s: Snapshot) {
+  return (
+    !!s.methods && !identityChoices(s).length && s.deletion?.email_confirmation_required === true
+  )
 }
 const stale = () => new AccountError(410, 'oidc_stale')
 const canceled = () => new AccountError(0, 'canceled')
@@ -51,6 +57,8 @@ type Options<T> = {
   input?: Record<string, string>
   resume?: ProviderResume
   provider?: (proof: Result) => T
+  opening?: () => Promise<void>
+  signOut?: () => Promise<T>
 }
 
 export function identityFlow() {
@@ -76,6 +84,8 @@ export function identityFlow() {
     input,
     resume,
     provider,
+    opening,
+    signOut,
   }: Options<T>): Promise<T> {
     if (cancel) return Promise.reject(canceled())
     return new Promise<T>((resolve, reject) => {
@@ -85,6 +95,7 @@ export function identityFlow() {
         cancel = undefined
         state.open = false
         state.choices = []
+        state.view = 'choices'
         state.totp = false
         state.pending = false
         state.problem = undefined
@@ -136,8 +147,43 @@ export function identityFlow() {
           (resume.account !== s.account?.id || !(Date.parse(resume.expiresAt) > Date.now()))
         )
           throw stale()
-        state.choices = identityChoices(s)
-        if (!resume && !state.choices.length) throw refusal
+        const choices = identityChoices(s)
+        if (!resume && !choices.length) {
+          if (method !== 'recent' || command.proof !== 'deletion' || !recentDeletion(s))
+            throw refusal
+          try {
+            return success(await send({}))
+          } catch (error) {
+            if (
+              !signOut ||
+              !(error instanceof AccountError) ||
+              error.status !== 403 ||
+              error.code !== 'fresh_authentication_required'
+            )
+              throw error
+          }
+          if (cancel !== stop) return
+          await opening?.()
+          if (cancel !== stop) return
+          state.confirm = async (id) => {
+            if (id !== 'reauthenticate' || cancel !== stop || state.pending) return
+            state.problem = undefined
+            state.pending = true
+            try {
+              success(await signOut())
+            } catch (error) {
+              if (cancel !== stop) return
+              state.problem = error
+              state.pending = false
+            }
+          }
+          state.view = 'reauthenticate'
+          state.open = true
+          return
+        }
+        await opening?.()
+        if (cancel !== stop) return
+        state.choices = choices
         state.totp = !!s.methods?.totp_enabled
         state.view = resume ? 'code' : 'choices'
         state.open = !resume || state.totp

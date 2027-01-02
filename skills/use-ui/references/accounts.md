@@ -6,6 +6,8 @@
 - Use `CustomSignInButtons` with a `{provider}` placeholder for provider sign-in.
 - Pass accountDeletionLabels for the locale as labels.accountDeletion with accounts-go v0.6.0.
 - Share useAccounts with CustomAccountDeletion at the end of General and provide translated consequences.
+- For accounts without a password, passkey or linked provider, upgrade every server replica to accounts-go v0.10.0 or later. A recent sign-in then requests the deletion email with `{}`. Explicit proof stays required when the account has a method.
+- On a sign-in that is too old, show sign-in after `account` reports no account. Let the person restart the deletion. Never repeat the request.
 - Use CustomAccountDeletionPage on a dedicated route after takeMailLink removes the fragment.
 
 - Follow [account setup](https://github.com/ostendorf-cloud/ui/blob/main/docs/using-in-an-app.md#accounts) for the mount, CSRF cookie, enabled actions and session changes.
@@ -67,7 +69,7 @@ The app handles discovery, redirects and sessions. For accounts-go, even with on
 
 ## Identity confirmation
 
-- Set `labels.confirmation` from `accountConfirmationLabels[locale]`. Override `text` for an app action.
+- Set `labels.confirmation` from `accountConfirmationLabels[locale]`. Override `text` for an app action. In your own copy, add `signInAgain` and `signInAgainText` for the deletion dialog.
 - With a custom account form, render `CustomIdentityConfirmation` with `state.identity` and `labels`. Await `state.submit`.
 - For an app action, render the dialog with the state from `useIdentityConfirmation`. Pass the write to `run`. Keep secrets out of `input`. Use a flat string record of at most 2048 UTF-8 JSON bytes.
 - Read `resume` once from `takeProviderReturn` into a `shallowRef` before mounting the action. Validate the returned input. Pass the return to the panel only when there is no `resume`.

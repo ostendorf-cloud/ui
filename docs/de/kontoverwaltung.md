@@ -46,8 +46,18 @@ Deine App ermittelt die Konfiguration des Dienstes und übernimmt Weiterleitunge
 
 ## Eine Änderung bestätigen
 
-Setze `labels.confirmation` auf eine Kopie von `accountConfirmationLabels['de-DE']`. Mit `labels.confirmation.text` kannst du erklären, was nach der Bestätigung passiert. `CustomAccountForm` öffnet den Dialog bei Bedarf. Zum Löschen des Kontos ist die Bestätigung immer erforderlich. Bei einem eigenen Formular mit `useAccounts` brauchst du zusätzlich `<CustomIdentityConfirmation :state="state.identity" :labels="labels" />`.
+Setze `labels.confirmation` auf eine Kopie von `accountConfirmationLabels['de-DE']`. Mit `labels.confirmation.text` kannst du erklären, was nach der Bestätigung passiert. `CustomAccountForm` öffnet den Dialog bei Bedarf. Bei einem eigenen Formular mit `useAccounts` brauchst du zusätzlich `<CustomIdentityConfirmation :state="state.identity" :labels="labels" />`.
 
 Für eine eigene Aktion liefert `useIdentityConfirmation(config, { operation, resume })` den Zustand `state` für den Dialog und die Funktion `run`. Rufe `await run(send, { input })` auf. Zuerst erhält `send` ein leeres Objekt. Verlangt der Server eine Bestätigung, erhält `send` anschließend den Nachweis.
 
 Beim Wechsel zum Anmeldedienst speichert der Browser `input` im Tab. Übergib nur Zeichenketten in einem flachen Objekt mit höchstens 2048 Byte als UTF-8-JSON. Passwörter und andere Geheimnisse dürfen darin nicht vorkommen. Lies nach der Rückkehr `resume` aus dem Ergebnis von `takeProviderReturn` einmal in eine `shallowRef`. Prüfe die Eingaben erneut. Der erste Aufruf mit `resume` prüft Konto, Aktion und Ablaufzeit und verwendet direkt den Nachweis. Die [Beispiele für beide Seiten](../using-in-an-app.md#confirm-an-app-action) zeigen den Ablauf.
+
+## Konto ohne Passwort löschen
+
+Wer sich nur per E-Mail-Link oder über die eigene Organisation anmeldet, hat oft weder ein Passwort noch einen Passkey oder einen verknüpften Anmeldedienst. Ab accounts-go v0.10.0 reicht dann eine frische Anmeldung, um den Link zum Löschen anzufordern. Aktualisiere zuerst alle Instanzen des Servers. Ein älterer Server lehnt die Anfrage mit 400 `invalid` ab, und das Konto bleibt unverändert.
+
+Gibt es ein Passwort, einen Passkey oder einen verknüpften Dienst, den deine App anbietet, muss die Person das Löschen damit bestätigen. Nur wenn nichts davon vorhanden ist und das Löschen per E-Mail bestätigt wird, schickt **Link senden** einmal `{}` an den Server. Er prüft, ob die Anmeldung frisch genug ist. Voreingestellt sind zehn Minuten. Das Konto bleibt aktiv, bis die Person auf der Seite hinter dem Link bestätigt. So lange kann sie die Anfrage zurückziehen.
+
+Ist die Anmeldung zu alt, antwortet der Server mit 403 `fresh_authentication_required`, und im Dialog erscheint **Erneut anmelden**. Die Schaltfläche beendet die aktuelle Sitzung. Auf dem Handy ruft sie `mobile.signOut` auf. Zeige die Anmeldung, sobald das Ereignis `account` kein Konto mehr liefert. Danach fordert die Person den Link noch einmal selbst an, denn die Anfrage wird nicht automatisch wiederholt. Wenn das Abmelden scheitert, bleibt der Dialog offen. Wer abbricht, bleibt angemeldet.
+
+Die Texte dafür stehen in `accountConfirmationLabels['de-DE']`. Falls du eigene Texte in `labels.confirmation` verwendest, ergänze `signInAgain` und `signInAgainText`. Ohne sie erscheinen `labels.login` und `labels.problems.fresh_authentication_required`.

@@ -24,6 +24,7 @@ const samples = [
   'after passkey',
   'busy',
   'error',
+  'sign in again',
 ]
 const sample = reactive<IdentityConfirmationState>({
   open: false,
@@ -55,11 +56,13 @@ function show() {
   sample.recovery = mode === 'recovery'
   sample.totp = ['code', 'recovery', 'after passkey'].includes(mode)
   sample.view =
-    mode === 'after passkey'
-      ? 'code'
-      : sample.totp || mode === 'password open'
-        ? 'password'
-        : 'choices'
+    mode === 'sign in again'
+      ? 'reauthenticate'
+      : mode === 'after passkey'
+        ? 'code'
+        : sample.totp || mode === 'password open'
+          ? 'password'
+          : 'choices'
   sample.problem = mode === 'error' ? { code: 'unauthorized' } : undefined
   sample.pending = mode === 'busy'
   sample.open = true

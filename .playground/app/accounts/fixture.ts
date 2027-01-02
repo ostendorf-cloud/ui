@@ -38,6 +38,10 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
     mobile ||
     mode.startsWith('delete') ||
     mode === 'legacyMail'
+  const bare = /^(delete|mobile)(Recent|Stale)/.test(mode)
+  const single = mode.match(/^deleteOnly(.*)/)?.[1]
+  let stale = bare && mode.includes('Stale')
+  let methodReads = 0
 
   let pageCount = 0
   let reads = 0
@@ -62,7 +66,12 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
       mode === 'mobileCode' ||
       mode === 'deleteFactor' ||
       (server && scenario === 'change_password'),
-    passkey = app || mode === 'oldPasskey' || mode === 'oldCode' || deletion || mode === 'mixed',
+    passkey =
+      app ||
+      mode === 'oldPasskey' ||
+      mode === 'oldCode' ||
+      (deletion && !bare && (!single || single === 'Passkey')) ||
+      mode === 'mixed',
     failed = false
   if ((old || deletion || extended) && !mobile)
     document.cookie = 'demo-csrf=0; SameSite=Strict; Path=/'
@@ -78,9 +87,11 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
         ? ['sample', 'second']
         : mode === 'deleteFactor'
           ? ['alternate', 'sample']
-          : linked
-            ? ['sample']
-            : [],
+          : mode === 'deleteRecentUnlinked'
+            ? ['alternate']
+            : linked && !bare && (!single || single === 'Provider')
+              ? ['sample']
+              : [],
   )
   let keys: { id: string; name: string; scope: string }[] = []
   let named = accountExample
@@ -127,6 +138,7 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
   }
   function session(status = 200) {
     signed = true
+    stale = false
     if (scenario === 'login' && status === 200) linkProvider()
     if (redirect) sessionStorage.setItem('demo-flow', 'signed')
     if (!mobile) document.cookie = 'demo-csrf=' + ++csrf + '; SameSite=Strict; Path=/'
@@ -185,9 +197,12 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             return { challenge: challenge.challenge, expiresAt: challenge.expires_at }
           },
           async signOut() {
-            controller.abort()
+            if (mode === 'mobileStaleRetry' && ++logoutAttempts === 1)
+              throw new Error('sample-private-value')
+            if (!['mobileStaleLate', 'mobileStaleRetry'].includes(mode)) controller.abort()
             signed = false
-            if (mode === 'mobileEraseError') throw new Error('sample-private-value')
+            if (mode === 'mobileEraseError' || mode === 'mobileStaleError')
+              throw new Error('sample-private-value')
             requests.push(mode === 'mobileOffline' ? 'Offline erase' : 'Revoke and erase')
           },
         },
@@ -671,7 +686,10 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             return problem(500, 'other')
           }
           return json({
-            password_set: mode !== 'mobileNow',
+            password_set:
+              mode === 'deleteRecentAppears'
+                ? methodReads++ > 0
+                : mode !== 'mobileNow' && !bare && (!single || single === 'Password'),
             totp_enabled: totp,
             recovery_codes_remaining: totp ? 2 : 0,
             identities: page(
@@ -704,6 +722,11 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             ? session()
             : problem(400, 'invalid')
         case 'DELETE sessions/current':
+          if (mode === 'deleteStaleRetry' && ++logoutAttempts === 1) return problem(500, 'internal')
+          if (mode === 'deleteStaleEnded') {
+            signed = false
+            return problem(401, 'unauthorized')
+          }
           if (redirect) sessionStorage.removeItem('demo-flow')
           signed = false
           return empty()
@@ -784,8 +807,8 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             email_confirmation_required:
               mode !== 'mobileNow' &&
               mode !== 'deleteNow' &&
-              (mode !== 'deleteChange' || reads++ === 0),
-            pending: waiting,
+              (!['deleteChange', 'deleteRecentChange'].includes(mode) || reads++ === 0),
+            pending: waiting || (mode === 'deleteRecentPending' && reads++ > 0),
           })
         case 'DELETE accounts/current/deletion':
           if (failWithdrawal) {
@@ -809,6 +832,15 @@ export function fixture(mode: string, requests: string[]): AccountConfig {
             return json({ code: 'deletion_refused', reason: 'last_owner' }, 409)
           return json({ status: 'accepted' }, 202)
         case 'POST accounts/current/deletion':
+          requests.push('Deletion proof {' + Object.keys(body).join(', ') + '}')
+          if (bare) {
+            if (Object.keys(body).length || mode === 'deleteRecentOld')
+              return problem(400, 'invalid')
+            await new Promise((resolve) => setTimeout(resolve, 400))
+            if (stale) return problem(403, 'fresh_authentication_required')
+            waiting = true
+            return json({ status: 'confirmation_pending' }, 202)
+          }
           if (mode === 'mobileError')
             return json({ code: 'deletion_refused', reason: 'sample-private-value' }, 409)
           if (mode === 'deleteRefuse')

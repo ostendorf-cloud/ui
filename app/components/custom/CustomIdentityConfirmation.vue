@@ -11,17 +11,30 @@ const password = ref('')
 const code = ref('')
 const recovery = ref(false)
 const text = computed(() => props.labels.confirmation)
+const again = computed(() => props.state.view === 'reauthenticate')
+const explanation = computed(() =>
+  again.value
+    ? (text.value?.signInAgainText ??
+      props.labels.problems.fresh_authentication_required ??
+      props.labels.verify)
+    : text.value?.text,
+)
 const choices = computed(() =>
-  props.state.choices.filter((item) => item.id !== 'password' || props.state.view !== 'password'),
+  again.value
+    ? []
+    : props.state.choices.filter(
+        (item) => item.id !== 'password' || props.state.view !== 'password',
+      ),
 )
 function label(method: string, name = '') {
   if (method === 'password') return text.value?.password ?? props.labels.currentPassword
   if (method === 'passkey') return text.value?.passkey ?? props.labels.passkey
   return text.value?.provider.replace('{provider}', () => name) ?? name
 }
-const submitLabel = computed(() =>
-  props.state.view === 'password' ? label('password') : props.labels.verify,
-)
+const submitLabel = computed(() => {
+  if (again.value) return text.value?.signInAgain ?? props.labels.login
+  return props.state.view === 'password' ? label('password') : props.labels.verify
+})
 function reset() {
   password.value = ''
   code.value = ''
@@ -87,13 +100,13 @@ function confirm(method: string) {
           }}</UiDialogTitle>
         </div>
         <UiDialogDescription
-          :class="text?.text ? 'mt-[14px] mb-[18px] text-[13px] leading-[1.45]' : 'sr-only'"
-          >{{ text?.text || labels.verify }}</UiDialogDescription
+          :class="explanation ? 'mt-[14px] mb-[18px] text-[13px] leading-[1.45]' : 'sr-only'"
+          >{{ explanation || labels.verify }}</UiDialogDescription
         >
         <form
           ref="form"
           class="grid gap-2.5 [&_button]:min-h-11 md:[&_button]:min-h-9"
-          :class="{ 'mt-4': !text?.text }"
+          :class="{ 'mt-4': !explanation }"
           @submit.stop.prevent="confirm(state.view)"
         >
           <template v-if="state.view !== 'choices'">
@@ -109,7 +122,7 @@ function confirm(method: string) {
                 :disabled="state.pending"
               />
             </template>
-            <template v-if="state.totp">
+            <template v-if="state.totp && !again">
               <UiLabel :for="id + 'code'">{{ recovery ? labels.recovery : labels.otp }}</UiLabel>
               <UiInput
                 :id="id + 'code'"
