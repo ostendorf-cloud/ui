@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.22.0](https://github.com/ostendorf-cloud/ui/compare/v0.21.1...v0.22.0) (2027-01-02)
+
+### Features
+
+- **accounts:** confirm protected actions with one shared dialog ([#110](https://github.com/ostendorf-cloud/ui/pull/110))
+
 ## [v0.21.1](https://github.com/ostendorf-cloud/ui/compare/v0.21.0...v0.21.1) (2027-01-02)
 
 ### Bug Fixes
