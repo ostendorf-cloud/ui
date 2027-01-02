@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { AccountConfirmationLabels } from './confirmation-labels'
 import type { Schema } from './client'
 
 export interface AccountActions {
@@ -132,6 +133,7 @@ export type AccountLabels = Record<
   | 'signedOut',
   string
 > & {
+  confirmation?: AccountConfirmationLabels
   access?: Record<
     MailAction | 'inbox' | 'invalidMail' | 'closed' | 'invitation_only' | 'open' | 'combined',
     string
@@ -278,4 +280,17 @@ export function fields(action: Action): Field[] {
     default:
       return []
   }
+}
+
+export function problemText(l: AccountLabels, error: unknown) {
+  if (error instanceof DOMException && ['NotAllowedError', 'AbortError'].includes(error.name))
+    return l.canceled
+  if (error && typeof error === 'object') {
+    const { status, code, reason } = error as Record<string, unknown>
+    if (!status && (code === 'unsupported' || code === 'canceled')) return l[code]
+    if (typeof reason === 'string' && reason)
+      return Object.hasOwn(l.problems, reason) ? l.problems[reason] : reason
+    if (typeof code === 'string' && Object.hasOwn(l.problems, code)) return l.problems[code]
+  }
+  return l.error
 }

@@ -9,6 +9,7 @@ type Intent = Pick<Command, 'action' | 'target' | 'subject' | 'issuer'> & {
   path: string
   destination?: string
   attempt: string
+  input?: Record<string, string>
   expires: number
 }
 type Handoff = {
@@ -17,7 +18,46 @@ type Handoff = {
   error?: unknown
   finish?: () => Promise<void>
 }
-export type ProviderReturn = { readonly consume: (config: AccountConfig) => Handoff }
+export type ProviderResume = {
+  operation: Schema['CredentialOperation']
+  account: string
+  input: Record<string, string>
+  challenge: string
+  expiresAt: string
+  destination?: string
+}
+export function checkedInput(value: unknown) {
+  const invalid = new AccountError(0, 'invalid')
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    ![Object.prototype, null].includes(Object.getPrototypeOf(value))
+  )
+    throw invalid
+  const input: Record<string, string> = {}
+  for (const key of Reflect.ownKeys(value)) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key)
+    if (
+      typeof key !== 'string' ||
+      ['__proto__', 'constructor', 'prototype'].includes(key) ||
+      !descriptor?.enumerable ||
+      typeof descriptor.value !== 'string'
+    )
+      throw invalid
+    input[key] = descriptor.value
+  }
+  if (new TextEncoder().encode(JSON.stringify(input)).length > 2048) throw invalid
+  return input
+}
+function providerInput(flow: Intent['flow'], action: Command['action'], input: unknown) {
+  if (input === undefined) return
+  if (flow !== 'verify' || action === 'deletion') throw new AccountError(0, 'invalid')
+  return checkedInput(input)
+}
+export type ProviderReturn = {
+  readonly resume?: ProviderResume
+  readonly consume: (config: AccountConfig) => Handoff
+}
 const attemptPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const key = (config: AccountConfig) =>
   'accounts:provider:' + new URL(config.mount, location.origin).pathname.replace(/\/+$/, '')
@@ -81,7 +121,9 @@ export function prepareProvider(
   cmd: Command,
   flow: Intent['flow'],
   account?: string,
+  input?: Record<string, string>,
 ) {
+  const stored = providerInput(flow, cmd.action, input)
   if (config.mobile) throw new AccountError(0, 'unsupported')
   if (config.authorize) return
   const name = key(config)
@@ -105,6 +147,7 @@ export function prepareProvider(
       throw new AccountError(0)
     const { action, target, subject, issuer } = cmd
     const intent: Intent = {
+      input: stored,
       action,
       target,
       subject,
@@ -201,11 +244,35 @@ export async function takeProviderReturn(
   let marker: symbol | undefined
   let handoff: Handoff | undefined = {}
   const result: ProviderReturn = {
+    get resume() {
+      const intent = handoff?.intent
+      const proof = handoff?.challenge
+      if (
+        !intent?.input ||
+        !proof?.operation ||
+        !intent.account ||
+        attempts.get(name) !== marker ||
+        !matchesProviderReturnPath(location.pathname, path) ||
+        intent.expires <= Date.now() ||
+        Date.parse(proof.expires_at) <= Date.now()
+      )
+        return
+      handoff = undefined
+      return {
+        operation: proof.operation,
+        account: intent.account,
+        input: intent.input,
+        challenge: proof.challenge,
+        expiresAt: proof.expires_at,
+        destination: intent.destination,
+      }
+    },
     consume(current) {
       const value = handoff
       handoff = undefined
       if (
         !value ||
+        value.intent?.input ||
         (marker && attempts.get(name) !== marker) ||
         key(current) !== name ||
         current.providerReturnPath !== path ||
@@ -235,8 +302,10 @@ export async function takeProviderReturn(
     attempts.set(name, marker)
     const intent: Intent = JSON.parse(raw)
     if (intent.path !== path) throw new AccountError(0)
+    intent.input = providerInput(intent.flow, intent.action, intent.input)
     if (intent.destination !== undefined) {
       const destination = local(intent.destination, path)
+      intent.destination = destination
       handoff.finish = async () => {
         if (!matchesProviderReturnPath(location.pathname, path)) return
         const base = router.options.history.base.replace(/\/$/, '')

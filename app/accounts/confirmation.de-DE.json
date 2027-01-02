@@ -1,0 +1,7 @@
+{
+  "title": "Kurz bestätigen, dass du es bist",
+  "text": "So kann niemand anderes dein Konto ändern.",
+  "passkey": "Mit Passkey bestätigen",
+  "password": "Mit Passwort bestätigen",
+  "provider": "Mit {provider} anmelden"
+}

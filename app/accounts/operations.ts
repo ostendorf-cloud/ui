@@ -8,8 +8,8 @@ import {
   checkResponse,
   type AccountConfig,
   type Schema,
-} from './client'
-import { prepareProvider, providerAccountUrl } from './provider'
+} from './client.ts'
+import { prepareProvider, providerAccountUrl } from './provider.ts'
 import type {
   AccountActions,
   Command,
@@ -230,6 +230,7 @@ export function operations(
     cmd: Command,
     account: string | undefined,
     provider?: string,
+    input?: Record<string, string>,
   ): Promise<Result> {
     if (config.mobile) {
       const verify = config.mobile.verify
@@ -240,7 +241,7 @@ export function operations(
     const operation = cmd.proof!
     const deleting = operation === 'deletion'
     if (provider) {
-      const redirect = prepareProvider(config, signal, cmd, 'verify', account)
+      const redirect = prepareProvider(config, signal, cmd, 'verify', account, input)
       const choice = redirect ? { provider, redirect: true } : { provider }
       const start = deleting
         ? await api.POST('/v1/accounts/current/deletion/oidc/start', { params, body: choice })
@@ -260,7 +261,7 @@ export function operations(
     const finish = deleting
       ? await api.POST('/v1/accounts/current/deletion/passkeys/finish', { params, body })
       : await api.POST('/v1/accounts/current/credential-changes/passkeys/finish', { params, body })
-    return { challenge: finish.data!.challenge }
+    return { challenge: finish.data!.challenge, expiresAt: finish.data!.expires_at }
   }
 
   async function run(
@@ -446,6 +447,9 @@ export function operations(
     },
     run,
     verify,
+    async current() {
+      return (await api.GET('/v1/sessions/current')).data!.id
+    },
     saveProfile,
     async preview(body: Schema['InvitationProof']) {
       return (await api.POST('/v1/invitations/preview', { params, body })).data!
