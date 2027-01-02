@@ -2084,7 +2084,10 @@ export async function checkIdentity(page: Page, origin: string) {
     await password()
     await start(labels.setup_totp)
     await password()
-    await dialog.getByRole('textbox').first().focus()
+    // Typed earlier, the code is lost in the confirmation that is still open.
+    await expect(
+      dialog.getByRole('textbox', { name: labels.otp, exact: true }).first(),
+    ).toBeFocused()
     await page.keyboard.type('123456')
     await submit(labels.confirmTotp)
     await expect(dialog).toContainText('abcde-23456')
