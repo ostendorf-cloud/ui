@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { effectScope } from 'vue'
+import { english } from '../.playground/app/accounts/labels.ts'
 import { identityFlow, useIdentityConfirmation } from '../app/accounts/confirmation.ts'
 import {
   checkedInput,
@@ -11,7 +12,7 @@ import {
   type ProviderResume,
 } from '../app/accounts/provider.ts'
 import type { Schema, MobileConfig } from '../app/accounts/client.ts'
-import type { Snapshot } from '../app/accounts/actions.ts'
+import { problemText, type Snapshot } from '../app/accounts/actions.ts'
 import type { Router } from 'vue-router'
 
 const operation = 'create_api_key'
@@ -295,4 +296,12 @@ test('provider return validates storage and hands out app input only once', asyn
       ),
     { code: 'invalid' },
   )
+})
+
+test('app errors use translated codes or a readable fallback', () => {
+  const labels = { ...english, problems: { fresh_authentication_required: 'Confirm' } }
+  Object.defineProperty(labels.problems, 'missing', { value: undefined })
+  assert.equal(problemText(labels, new Refusal()), 'Confirm')
+  assert.equal(problemText(labels, { code: 'missing' }), labels.error)
+  assert.equal(problemText(labels, { reason: 'missing' }), 'missing')
 })

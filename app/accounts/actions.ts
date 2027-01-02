@@ -282,15 +282,16 @@ export function fields(action: Action): Field[] {
   }
 }
 
-export function problemText(l: AccountLabels, error: unknown) {
+export function problemText(l: AccountLabels, error: unknown): string {
   if (error instanceof DOMException && ['NotAllowedError', 'AbortError'].includes(error.name))
     return l.canceled
   if (error && typeof error === 'object') {
     const { status, code, reason } = error as Record<string, unknown>
     if (!status && (code === 'unsupported' || code === 'canceled')) return l[code]
     if (typeof reason === 'string' && reason)
-      return Object.hasOwn(l.problems, reason) ? l.problems[reason] : reason
-    if (typeof code === 'string' && Object.hasOwn(l.problems, code)) return l.problems[code]
+      return Object.hasOwn(l.problems, reason) ? (l.problems[reason] ?? reason) : reason
+    if (typeof code === 'string' && Object.hasOwn(l.problems, code))
+      return l.problems[code] ?? l.error
   }
   return l.error
 }
