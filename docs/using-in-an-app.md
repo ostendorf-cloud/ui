@@ -126,6 +126,18 @@ Upgrade the UI first. Add `labels.accountDeletion`, translated consequences, and
 
 Pass the same labels and `deletion` prop on the provider landing page. Map refusal reasons such as `last_owner` in `labels.problems`. Keep the account active until the server accepts deletion. An outstanding request can be withdrawn. The status has no expiry date in v0.6.0.
 
+#### Delete an account without a password
+
+People who sign in by email link or through their organization can have no password, passkey or linked provider to confirm with. With accounts-go v0.10.0 or later they can still request the deletion email. Upgrade every server replica first. An older server answers 400 `invalid`, and the account stays as it is.
+
+1. The panel checks the loaded account. A password, a passkey or a linked provider that you offer always has to be confirmed first. This also holds when there is only one of them.
+2. Without any of them, and only while deletion is confirmed by email, **Send link** posts `{}` once. The server checks that the sign-in is recent, ten minutes by default.
+3. The link disables the account after the person confirms on your deletion page. Until then the session stays valid and the request can be withdrawn.
+
+If the sign-in is too old, the server answers 403 `fresh_authentication_required` and the dialog offers **Sign in again**. The button ends the current session, or calls `mobile.signOut` on a phone. Show your sign-in page when the `account` event reports no account. After signing in, the person opens the deletion again and requests the link. The panel never repeats the request itself.
+
+`accountConfirmationLabels` contains the texts for this dialog. If you keep your own copy of `labels.confirmation`, add `signInAgain` and `signInAgainText`. Without them the dialog uses `labels.login` and `labels.problems.fresh_authentication_required`.
+
 Here the app supplies its translated account labels, mount configuration and export action.
 
 ```vue

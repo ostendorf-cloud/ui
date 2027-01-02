@@ -3,5 +3,7 @@
   "text": "So kann niemand anderes dein Konto ändern.",
   "passkey": "Mit Passkey bestätigen",
   "password": "Mit Passwort bestätigen",
-  "provider": "Mit {provider} anmelden"
+  "provider": "Mit {provider} anmelden",
+  "signInAgain": "Erneut anmelden",
+  "signInAgainText": "Deine Anmeldung ist zu lange her, um das Konto zu löschen. Melde dich erneut an und fordere danach den Link zum Löschen noch einmal an."
 }

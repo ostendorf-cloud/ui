@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { identityFlow } from './confirmation'
+import { identityFlow, recentDeletion } from './confirmation'
 import { useInvitation, validProof } from './invitation'
 import { useSessionPages } from './management'
 import type { ProviderReturn } from './provider'
@@ -215,7 +215,7 @@ export function useAccounts(
       s.methods!.identities.items.some((i) => i.provider?.id === p.id),
     )
     return [
-      ...(selected.value?.action === 'deletion' || fresh.value
+      ...(fresh.value || (selected.value?.action === 'deletion' && !recentDeletion(s))
         ? []
         : [{ id: 'recent', label: labels().recent }]),
       ...(s.methods.password_set ? [{ id: 'password', label: labels().currentPassword }] : []),
@@ -650,6 +650,7 @@ export function useAccounts(
     deletionNotice.value = undefined
     notice.value = undefined
     pending.value = true
+    let signedOut = false
     try {
       if (expires && expires <= Date.now()) {
         clear()
@@ -675,7 +676,8 @@ export function useAccounts(
             (!current.deletion ||
               current.deletion.pending ||
               current.deletion.email_confirmation_required !==
-                s.deletion?.email_confirmation_required)
+                s.deletion?.email_confirmation_required ||
+              (!verified.value && !Object.keys(proof).length && !recentDeletion(current)))
           ) {
             snapshot.value = current
             selected.value = choices.value.find((c) => c.action === 'deletion')
@@ -722,11 +724,24 @@ export function useAccounts(
               send,
               method,
               values: v,
-              snapshot: async () => {
+              snapshot: async () => s,
+              async opening() {
                 fresh.value = true
                 pending.value = false
-                await nextTick()
-                return s
+                // One tick mounts the outer dialog. Two more pass before reka-ui hides the page
+                // behind it, which would otherwise include the confirmation dialog.
+                for (let tick = 0; tick < 3; tick++) await nextTick()
+              },
+              async signOut() {
+                try {
+                  await api.run({ action: 'logout' }, {}, {}, '')
+                } catch (error) {
+                  // The host can end the session, and with it this dialog, before its cleanup fails.
+                  if (version !== generation && closed.value) problem.value = error
+                  if (!(error instanceof AccountError && error.status === 401)) throw error
+                }
+                signedOut = true
+                return {}
               },
               provider(result) {
                 challenge = result.challenge!
@@ -759,7 +774,8 @@ export function useAccounts(
       if (cmd.action === mail.value?.action || endsSession) mail.value = undefined
       if (endsSession) {
         if (config.mobile) {
-          await signOut(cmd.action === 'deletion')
+          if (signedOut) closeSession()
+          else await signOut(cmd.action === 'deletion')
           return
         }
         snapshot.value = { offered: s.offered, keys: [], passkeys: [] }
@@ -788,6 +804,7 @@ export function useAccounts(
       }
       if (version !== generation) return
       if (
+        !signedOut &&
         !loginReturn.value &&
         !['login', 'provider', 'passkey', 'complete', 'mailLogin'].includes(cmd.action)
       )

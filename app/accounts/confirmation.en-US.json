@@ -3,5 +3,7 @@
   "text": "This keeps anyone else from changing your account.",
   "passkey": "Confirm with passkey",
   "password": "Confirm with password",
-  "provider": "Sign in with {provider}"
+  "provider": "Sign in with {provider}",
+  "signInAgain": "Sign in again",
+  "signInAgainText": "You signed in too long ago to delete your account. Sign in again, then request the deletion link once more."
 }

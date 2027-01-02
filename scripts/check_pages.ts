@@ -17,6 +17,7 @@ import {
   checkMobile,
   checkMobilePrivacy,
   checkDeletion,
+  checkEmailDeletion,
   checkMailHistory,
   checkProvider,
   checkProviderAddress,
@@ -301,6 +302,7 @@ try {
         await checkAccounts(page)
         await checkMobile(page)
         await checkDeletion(page, origin)
+        await checkEmailDeletion(page, origin)
         await checkAccountManagement(page, origin)
         await waitForScripts(page)
       }

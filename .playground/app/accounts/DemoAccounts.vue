@@ -33,6 +33,10 @@ const examples = [
   'mobileRepeatedCursor',
   'mobileChangingCursor',
   'mobileSlow',
+  'mobileStale',
+  'mobileStaleLate',
+  'mobileStaleRetry',
+  'mobileStaleError',
   'mailOnly',
   'mailMixed',
   'mailLogin',
@@ -174,6 +178,19 @@ const panel = ref<HTMLElement>()
           'deleteChange',
           'deleteMissing',
           'deleteBlocked',
+          'deleteOnlyPassword',
+          'deleteOnlyPasskey',
+          'deleteOnlyProvider',
+          'deleteRecent',
+          'deleteRecentUnlinked',
+          'deleteRecentAppears',
+          'deleteRecentPending',
+          'deleteRecentChange',
+          'deleteRecentOld',
+          'deleteStale',
+          'deleteStaleRetry',
+          'deleteStaleEnded',
+          'deleteStaleLegacy',
           'legacyMail',
           ...examples,
           'sessions',
@@ -248,7 +265,9 @@ const panel = ref<HTMLElement>()
           : {
               ...labels,
               provider: mode === 'legacy' ? 'Sign in with' : labels.provider,
-              confirmation: mode === 'legacy' ? undefined : labels.confirmation,
+              confirmation: ['legacy', 'deleteStaleLegacy'].includes(mode)
+                ? undefined
+                : labels.confirmation,
               accountDeletion:
                 mode.startsWith('delete') || (mode === 'redirect' && redirectDeletion)
                   ? accountDeletionLabels[locale.startsWith('de') ? 'de-DE' : 'en-US']
