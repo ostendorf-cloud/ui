@@ -261,6 +261,7 @@ export async function checkMailHistory(page: Page) {
       await page.evaluate((value) => JSON.stringify(history.state).includes(value), fragment),
     ).toBe(false)
   }
+  await waitForScripts(page)
   await page.goto(landing + '#' + fragment, { waitUntil: 'networkidle' })
   const reset = page.getByRole('button', { name: 'Reset password', exact: true })
   await expect(reset).toBeVisible()
@@ -657,6 +658,7 @@ export async function checkAccounts(page: Page) {
   )
   await close()
   const reloadInGerman = async () => {
+    await waitForScripts(page)
     await page.reload({ waitUntil: 'networkidle' })
     await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible()
     await waitForScripts(page)
@@ -1570,6 +1572,7 @@ export async function checkInvitations(page: Page) {
     await expect(button(labels.login)).toBeVisible()
   }
   const confirmation = new URL('/custom?mail=invitation', page.url()).href
+  await waitForScripts(page)
   await page.goto(confirmation + '#confirmation=' + 'c'.repeat(43), { waitUntil: 'networkidle' })
   await expect(page).toHaveURL(confirmation)
   await expect(page.getByLabel(english.invitations!.paste)).toHaveValue('c'.repeat(43))
@@ -1577,6 +1580,7 @@ export async function checkInvitations(page: Page) {
   for (const action of ['mailLogin', 'invitation']) {
     const landing = new URL('/custom?mail=' + action + '&keep=yes', page.url()).href
     const fragment = 'z'.repeat(43)
+    await waitForScripts(page)
     await page.goto(landing + '#' + fragment, { waitUntil: 'networkidle' })
     await expect(page).toHaveURL(landing)
     await expect(requests('POST invitations/accept')).toHaveCount(0)
@@ -1603,6 +1607,7 @@ export async function checkInvitations(page: Page) {
 }
 
 export async function checkDeletion(page: Page, origin: string) {
+  await waitForScripts(page)
   await page.goto(origin + '/custom', { waitUntil: 'networkidle' })
   await page.locator('#account-language').selectOption('en-US')
   const demo = page.getByLabel('Account demo')
@@ -1721,6 +1726,7 @@ export async function checkDeletion(page: Page, origin: string) {
   )
   let visit = 0
   const open = async (token: string) => {
+    await waitForScripts(page)
     await page.goto(origin + '/account-deletion?visit=' + ++visit + '#' + token, {
       waitUntil: 'networkidle',
     })

@@ -19,6 +19,9 @@ function label(method: string, name = '') {
   if (method === 'passkey') return text.value?.passkey ?? props.labels.passkey
   return text.value?.provider.replace('{provider}', () => name) ?? name
 }
+const submitLabel = computed(() =>
+  props.state.view === 'password' ? label('password') : props.labels.verify,
+)
 function reset() {
   password.value = ''
   code.value = ''
@@ -125,9 +128,7 @@ function confirm(method: string) {
                 >{{ recovery ? labels.otp : labels.recovery }}</UiButton
               >
             </template>
-            <UiButton type="submit" :disabled="state.pending">{{
-              state.view === 'password' ? label('password') : labels.verify
-            }}</UiButton>
+            <UiButton type="submit" :disabled="state.pending">{{ submitLabel }}</UiButton>
           </template>
           <UiButton
             v-for="(item, index) in choices"

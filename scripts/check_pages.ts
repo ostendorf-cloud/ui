@@ -302,6 +302,7 @@ try {
         await checkMobile(page)
         await checkDeletion(page, origin)
         await checkAccountManagement(page, origin)
+        await waitForScripts(page)
       }
     } catch (error) {
       report(`the check failed: ${error instanceof Error ? error.message : String(error)}`)
